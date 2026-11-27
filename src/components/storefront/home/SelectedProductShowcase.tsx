@@ -1,0 +1,86 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+import { ProductCard } from '@/components/storefront/product/ProductCard';
+import type { CatalogProduct } from '@/features/products/types';
+
+interface SelectedProductShowcaseProps {
+  products: CatalogProduct[];
+}
+
+const SHOWCASE_TABS = [
+  { id: 'featured', label: 'Featured Edit' },
+  { id: 'kurtis', label: 'Kurtis' },
+  { id: 'kurti-sets', label: 'Kurti Sets' },
+  { id: 'trending', label: 'Trending Now' },
+] as const;
+
+type ShowcaseTabId = (typeof SHOWCASE_TABS)[number]['id'];
+
+export function SelectedProductShowcase({ products }: SelectedProductShowcaseProps) {
+  const [activeTab, setActiveTab] = useState<ShowcaseTabId>('featured');
+
+  const filtered = products.filter((p) => {
+    if (activeTab === 'kurtis') return p.categoryId.toLowerCase() === 'kurtis';
+    if (activeTab === 'kurti-sets') return p.categoryId.toLowerCase() === 'kurti-sets';
+    if (activeTab === 'trending') return p.isTrending;
+    return p.isFeatured;
+  });
+
+  const displayList = (filtered.length > 0 ? filtered : products).slice(0, 8);
+
+  return (
+    <section className="bg-[#FBFBF9] py-10 sm:py-12 lg:py-14 border-b border-[#E8E5DF]">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-6 sm:mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.2em] text-[#9E8975] uppercase">
+              Signature Selection
+            </span>
+            <h2 className="mt-1 font-serif text-2xl sm:text-3xl lg:text-4xl font-normal tracking-tight text-[#141413]">
+              Selected Product Showcase
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {SHOWCASE_TABS.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3.5 py-2 text-[11px] font-medium tracking-[0.12em] uppercase border transition cursor-pointer ${
+                    active
+                      ? 'border-[#141413] bg-[#141413] text-[#FBFBF9]'
+                      : 'border-[#E8E5DF] bg-[#F4F1EA] text-[#55534E] hover:border-[#9E8975] hover:text-[#141413]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-5 lg:gap-6">
+          {displayList.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+
+        <div className="mt-7 flex justify-center sm:justify-end">
+          <Link
+            href="/products"
+            className="inline-flex items-center gap-2 border border-[#141413] px-6 py-3 text-xs font-medium tracking-[0.16em] text-[#141413] uppercase transition hover:bg-[#141413] hover:text-[#FBFBF9]"
+          >
+            <span>Browse Full Catalog</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}

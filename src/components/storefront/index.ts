@@ -8,9 +8,10 @@ export { Footer } from './layout/Footer';
 export { ProductCard } from './product/ProductCard';
 
 export { HeroSection } from './home/HeroSection';
-export { CategorySection } from './home/CategorySection';
-export { NewArrivalsSection } from './home/NewArrivalsSection';
-export { EditorialSection } from './home/EditorialSection';
-export { TrendingCollections } from './home/TrendingCollections';
-export { BrandStorySection } from './home/BrandStorySection';
-export { NewsletterSection } from './home/NewsletterSection';
+export { ShopByCategorySection } from './home/ShopByCategorySection';
+export { NewArrivalsShowcase } from './home/NewArrivalsShowcase';
+export { VarietyShowcaseSection } from './home/VarietyShowcaseSection';
+export { CuratedCollectionsSection } from './home/CuratedCollectionsSection';
+export { SelectedProductShowcase } from './home/SelectedProductShowcase';
+export { CraftQualityStory } from './home/CraftQualityStory';
+export { FinalShoppingCTA } from './home/FinalShoppingCTA';

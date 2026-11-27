@@ -100,26 +100,26 @@ export const FALLBACK_PRODUCTS: CatalogProduct[] = [
     isTrending: true,
     isNew: true,
     images: [
-      `${STORAGE_BASE}/kurtis/printed-straight-kurti/crimson-red/view-1.jpg`,
-      `${STORAGE_BASE}/kurtis/printed-straight-kurti/crimson-red/view-2.jpg`,
-      `${STORAGE_BASE}/kurtis/printed-straight-kurti/crimson-red/view-3.jpg`,
-      `${STORAGE_BASE}/kurtis/printed-straight-kurti/crimson-red/view-4.jpg`,
-      `${STORAGE_BASE}/kurtis/printed-straight-kurti/crimson-red/view-5.jpg`,
+      `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-1.jpg`,
+      `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-2.jpg`,
+      `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-3.jpg`,
+      `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-4.jpg`,
+      `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-5.jpg`,
     ],
-    colorName: 'Crimson Red',
-    colorHex: '#A62C2B',
+    colorName: 'Indigo Blue',
+    colorHex: '#243B6B',
     colors: [
       {
-        name: 'Crimson Red',
-        hex: '#A62C2B',
-        sku: 'KR-STR-01-RED',
+        name: 'Indigo Blue',
+        hex: '#243B6B',
+        sku: 'ELV-KRT-PSK-IND',
         sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
         images: [
-          `${STORAGE_BASE}/kurtis/printed-straight-kurti/crimson-red/view-1.jpg`,
-          `${STORAGE_BASE}/kurtis/printed-straight-kurti/crimson-red/view-2.jpg`,
-          `${STORAGE_BASE}/kurtis/printed-straight-kurti/crimson-red/view-3.jpg`,
-          `${STORAGE_BASE}/kurtis/printed-straight-kurti/crimson-red/view-4.jpg`,
-          `${STORAGE_BASE}/kurtis/printed-straight-kurti/crimson-red/view-5.jpg`,
+          `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-1.jpg`,
+          `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-2.jpg`,
+          `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-3.jpg`,
+          `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-4.jpg`,
+          `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-5.jpg`,
         ],
         inStock: true,
       },
@@ -162,26 +162,26 @@ export const FALLBACK_PRODUCTS: CatalogProduct[] = [
     isTrending: true,
     isNew: true,
     images: [
-      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/ivory-cream/view-1.jpg`,
-      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/ivory-cream/view-2.jpg`,
-      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/ivory-cream/view-3.jpg`,
-      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/ivory-cream/view-4.jpg`,
-      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/ivory-cream/view-5.jpg`,
+      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-1.jpg`,
+      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-2.jpg`,
+      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-3.jpg`,
+      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-4.jpg`,
+      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-5.jpg`,
     ],
-    colorName: 'Ivory Cream',
-    colorHex: '#ECE6DA',
+    colorName: 'Midnight Navy',
+    colorHex: '#1E2C4A',
     colors: [
       {
-        name: 'Ivory Cream',
-        hex: '#ECE6DA',
-        sku: 'KS-STP-01-IVR',
+        name: 'Midnight Navy',
+        hex: '#1E2C4A',
+        sku: 'ELV-SET-SKP-NVY',
         sizes: ['S', 'M', 'L', 'XL', 'XXL'],
         images: [
-          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/ivory-cream/view-1.jpg`,
-          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/ivory-cream/view-2.jpg`,
-          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/ivory-cream/view-3.jpg`,
-          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/ivory-cream/view-4.jpg`,
-          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/ivory-cream/view-5.jpg`,
+          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-1.jpg`,
+          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-2.jpg`,
+          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-3.jpg`,
+          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-4.jpg`,
+          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-5.jpg`,
         ],
         inStock: true,
       },
@@ -375,7 +375,7 @@ export function filterAndSortProducts(
 /**
  * Transform a Supabase `products` row into a strongly typed CatalogProduct
  */
-function mapDbRowToCatalogProduct(row: Record<string, unknown>): CatalogProduct {
+export function mapDbRowToCatalogProduct(row: Record<string, unknown>): CatalogProduct {
   const colorsList: ProductColorOption[] = [];
   if (Array.isArray(row.colors) && row.colors.length > 0) {
     for (const c of row.colors) {
@@ -504,6 +504,14 @@ function mapDbRowToCatalogProduct(row: Record<string, unknown>): CatalogProduct 
   const basePrice = Number(row.base_price) || 0;
   const computedDefaultGst = basePrice > 1000 ? 12 : 5;
 
+  const originalPriceNum = row.original_price ? Number(row.original_price) : undefined;
+  const computedDiscountBadge =
+    typeof row.discount_badge === 'string' && row.discount_badge.trim()
+      ? row.discount_badge.trim()
+      : originalPriceNum && originalPriceNum > basePrice && basePrice > 0
+      ? `-${Math.round(((originalPriceNum - basePrice) / originalPriceNum) * 100)}%`
+      : undefined;
+
   return {
     id: String(row.id),
     slug: String(row.slug || row.id),
@@ -518,8 +526,8 @@ function mapDbRowToCatalogProduct(row: Record<string, unknown>): CatalogProduct 
     collectionIds,
     tags,
     basePrice,
-    originalPrice: row.original_price ? Number(row.original_price) : undefined,
-    discountBadge: typeof row.discount_badge === 'string' ? row.discount_badge : undefined,
+    originalPrice: originalPriceNum,
+    discountBadge: computedDiscountBadge,
     status: (typeof row.status === 'string' ? row.status : 'PUBLISHED') as ProductPublishStatus,
     isArchived: Boolean(row.is_archived),
     isFeatured: Boolean(row.is_featured),

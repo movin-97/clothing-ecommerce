@@ -79,7 +79,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
             fill
             priority
             sizes="(max-width: 1024px) 100vw, 55vw"
-            className={`object-cover object-center transition-transform duration-200 ease-out ${
+            className={`object-cover object-top transition-transform duration-200 ease-out ${
               isZoomed ? 'scale-150' : 'scale-100'
             }`}
             style={
