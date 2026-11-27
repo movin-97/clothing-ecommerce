@@ -1,0 +1,5830 @@
+{
+  "createdAt": "2026-11-27T10:13:42.867Z",
+  "supabaseUrl": "https://oiagnrfirvhvvjzlnvbo.supabase.co",
+  "authUsers": [
+    {
+      "id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+      "email": "movin@gmail.com",
+      "user_metadata": {
+        "cart": [
+          {
+            "addedAt": "2026-11-27T05:36:37.600Z",
+            "colorHex": "#F4F1EA",
+            "gstRate": 18,
+            "id": "173cbc75-1d24-4754-8074-4af9170cf4dc_L_Ivory Sand",
+            "image": "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?q=80&w=800",
+            "maxStock": 15,
+            "name": "[E2E_TEST] Chanderi Gold Tunic 695631",
+            "price": 15000,
+            "productId": "173cbc75-1d24-4754-8074-4af9170cf4dc",
+            "productSlug": "prod-tunic-695631",
+            "quantity": 1,
+            "selectedColor": "Ivory Sand",
+            "selectedSize": "L",
+            "sku": "SKU-173CBC-L",
+            "stockStatus": "IN_STOCK"
+          }
+        ],
+        "email_verified": true
+      },
+      "app_metadata": {
+        "provider": "email",
+        "providers": [
+          "email"
+        ]
+      },
+      "email_confirmed_at": "2026-11-23T10:12:49.554742Z",
+      "created_at": "2026-11-23T10:12:49.533378Z"
+    },
+    {
+      "id": "1db9385d-e785-4730-97cf-9fe7e1aff83e",
+      "email": "thanamovin1997@gmail.com",
+      "user_metadata": {
+        "cart": [],
+        "display_name": "MoviN D",
+        "email": "thanamovin1997@gmail.com",
+        "email_verified": true,
+        "full_name": "MoviN D",
+        "phone_verified": false,
+        "sub": "1db9385d-e785-4730-97cf-9fe7e1aff83e",
+        "wishlist": [
+          {
+            "addedAt": "2026-11-19T11:15:00.100Z",
+            "categoryName": "Dresses & Gowns",
+            "image": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?q=80&w=1200&auto=format&fit=crop",
+            "name": "Mulberry Silk Wrap Maxi Dress",
+            "originalPrice": 17990,
+            "price": 14990,
+            "productId": "prod-w-05",
+            "slug": "mulberry-silk-wrap-maxi-dress",
+            "stockStatus": "IN_STOCK"
+          },
+          {
+            "addedAt": "2026-11-19T11:14:43.221Z",
+            "categoryName": "Trousers & Skirts",
+            "image": "https://images.unsplash.com/photo-1509631179647-0177331693ae?q=80&w=1200&auto=format&fit=crop",
+            "name": "Wide-Leg High-Waist Pleated Trousers",
+            "price": 5990,
+            "productId": "prod-w-04",
+            "slug": "wide-leg-high-waist-pleated-trousers",
+            "stockStatus": "IN_STOCK"
+          },
+          {
+            "addedAt": "2026-11-19T11:14:24.549Z",
+            "categoryName": "Dresses & Gowns",
+            "image": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=1200&auto=format&fit=crop",
+            "name": "Pleated Silk Crepe Midi Dress",
+            "originalPrice": 13990,
+            "price": 11490,
+            "productId": "prod-w-02",
+            "slug": "pleated-silk-crepe-midi-dress",
+            "stockStatus": "IN_STOCK"
+          }
+        ]
+      },
+      "app_metadata": {
+        "provider": "email",
+        "providers": [
+          "email"
+        ]
+      },
+      "email_confirmed_at": "2026-11-18T10:08:40.821492Z",
+      "created_at": "2026-11-18T10:08:23.792115Z"
+    }
+  ],
+  "counts": {
+    "profiles": 2,
+    "user_addresses": 2,
+    "staff_roles": 1,
+    "categories": 8,
+    "collections": 6,
+    "products": 7,
+    "inventory": 27,
+    "stock_movements": 2,
+    "orders": 16,
+    "order_status_history": 23,
+    "order_requests": 2,
+    "payment_events": 6,
+    "carts": 2,
+    "cart_items": 0,
+    "wishlists": 1,
+    "wishlist_items": 0,
+    "product_reviews": 0,
+    "customer_notifications": 0,
+    "vendors": 2,
+    "purchase_orders": 1,
+    "purchase_order_items": 1,
+    "goods_receipts": 0,
+    "goods_receipt_items": 0,
+    "supplier_invoices": 1,
+    "supplier_payments": 1,
+    "vendor_returns": 2,
+    "coupons": 2,
+    "order_coupon_redemptions": 0,
+    "campaigns": 1,
+    "banners": 1,
+    "store_settings": 3,
+    "shipping_state_rates": 36,
+    "pincode_state_prefixes": 576,
+    "audit_logs": 10
+  },
+  "tables": {
+    "profiles": [
+      {
+        "id": "1db9385d-e785-4730-97cf-9fe7e1aff83e",
+        "display_name": "MoviN D",
+        "email": "thanamovin1997@gmail.com",
+        "phone_number": "8903716155",
+        "account_status": "ACTIVE",
+        "created_at": "2026-11-18T10:08:23.790337+00:00",
+        "updated_at": "2026-11-18T12:19:50.448+00:00"
+      },
+      {
+        "id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "display_name": "movin",
+        "email": "movin@gmail.com",
+        "phone_number": "",
+        "account_status": "ACTIVE",
+        "created_at": "2026-11-23T10:12:49.532162+00:00",
+        "updated_at": "2026-11-24T16:10:38.808+00:00"
+      }
+    ],
+    "user_addresses": [
+      {
+        "id": "c056e240-08cc-4814-9712-5bc0190091e0",
+        "user_id": "1db9385d-e785-4730-97cf-9fe7e1aff83e",
+        "name": "MoviN D",
+        "phone": "8903716144",
+        "address_line1": "3/21 Duraisamy, Thoddapavali Vill, Amani Mallapuram (Post), Palacode (Taluka), Dharmapuri (District)",
+        "address_line2": null,
+        "landmark": null,
+        "city": "DHARMAPURI",
+        "state": "Tamil Nadu",
+        "state_code": null,
+        "pincode": "636801",
+        "country": "India",
+        "is_default": true,
+        "address_type": "HOME",
+        "created_at": "2026-11-18T14:11:25.985609+00:00",
+        "updated_at": "2026-11-18T14:11:24.244+00:00"
+      },
+      {
+        "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+        "user_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "name": "MoviN D",
+        "phone": "8903716144",
+        "address_line1": "3 21 Thottapavali village",
+        "address_line2": null,
+        "landmark": null,
+        "city": "DHARMAPURI",
+        "state": "Tamil Nadu",
+        "state_code": null,
+        "pincode": "636801",
+        "country": "India",
+        "is_default": true,
+        "address_type": "HOME",
+        "created_at": "2026-11-24T06:32:04.429225+00:00",
+        "updated_at": "2026-11-24T06:32:04.379+00:00"
+      }
+    ],
+    "staff_roles": [
+      {
+        "id": "4fc5e663-9445-4781-8d7f-ebdd2f79ecb6",
+        "user_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "role": "SuperAdmin",
+        "permissions": [
+          "DASHBOARD_VIEW",
+          "PRODUCT_VIEW",
+          "PRODUCT_CREATE",
+          "PRODUCT_UPDATE",
+          "PRODUCT_DELETE",
+          "PRODUCT_PRICE_EDIT",
+          "CATEGORY_MANAGE",
+          "COLLECTION_MANAGE",
+          "INVENTORY_VIEW",
+          "INVENTORY_ADJUST",
+          "STOCK_MOVEMENT_VIEW",
+          "LOW_STOCK_MANAGE",
+          "ORDER_VIEW",
+          "ORDER_STATUS_UPDATE",
+          "ORDER_DISPATCH",
+          "AWB_TRACKING_ENTER",
+          "ORDER_INVOICE_PRINT",
+          "CUSTOMER_VIEW",
+          "CUSTOMER_EDIT",
+          "CUSTOMER_SUSPEND",
+          "PAYMENT_VIEW",
+          "PAYMENT_REFUND_EXECUTE",
+          "PAYMENT_RECONCILE",
+          "RETURN_VIEW",
+          "RETURN_STATUS_UPDATE",
+          "QC_INSPECT",
+          "EXCHANGE_MANAGE",
+          "MARKETING_MANAGE",
+          "COUPON_VIEW",
+          "COUPON_CREATE",
+          "COUPON_STATUS_TOGGLE",
+          "CAMPAIGN_MANAGE",
+          "BANNER_MANAGE",
+          "REPORT_VIEW",
+          "FINANCE_REPORT_VIEW",
+          "STORE_SETTINGS_VIEW",
+          "STORE_SETTINGS_UPDATE",
+          "STAFF_VIEW",
+          "STAFF_INVITE",
+          "STAFF_ROLE_ASSIGN",
+          "STAFF_DEACTIVATE",
+          "ROLE_MANAGE",
+          "AUDIT_LOG_VIEW",
+          "AUDIT_LOG_EXPORT",
+          "PROCUREMENT_VIEW",
+          "VENDOR_CREATE",
+          "VENDOR_UPDATE",
+          "VENDOR_DELETE",
+          "PURCHASE_ORDER_CREATE",
+          "PURCHASE_ORDER_UPDATE",
+          "PURCHASE_ORDER_ISSUE",
+          "PROCUREMENT_RECEIVE",
+          "SUPPLIER_INVOICE_RECORD",
+          "SUPPLIER_PAYMENT_RECORD",
+          "MEDIA_UPLOAD",
+          "SYSTEM_CACHE_PURGE",
+          "MAINTENANCE_TOGGLE"
+        ],
+        "created_at": "2026-11-23T10:19:16.520075+00:00",
+        "updated_at": "2026-11-24T16:10:39.448+00:00",
+        "is_active": true
+      }
+    ],
+    "categories": [
+      {
+        "id": "2982e481-d671-4a23-9d55-f7e4caf29bd4",
+        "slug": "test-silks-834513",
+        "name": "[ATELIER_TEST_2026_834513] Chanderi & Mulberry Silks",
+        "description": "Artisan handcrafted Chanderi and pure Mulberry silk garments",
+        "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80",
+        "item_count": 0,
+        "is_active": true,
+        "sort_order": 90,
+        "created_at": "2026-11-24T14:50:36.116595+00:00",
+        "updated_at": "2026-11-24T14:50:36.116595+00:00",
+        "gst_rate": 0.12
+      },
+      {
+        "id": "1442ff8d-14ec-470e-a1bf-56a7aa8f0074",
+        "slug": "test-linens-834513",
+        "name": "[ATELIER_TEST_2026_834513] Artisan Handloom Linens",
+        "description": "Breathable, structured handwoven Belgian & organic Indian linens",
+        "image": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=80",
+        "item_count": 0,
+        "is_active": true,
+        "sort_order": 91,
+        "created_at": "2026-11-24T14:50:36.116595+00:00",
+        "updated_at": "2026-11-24T14:50:36.116595+00:00",
+        "gst_rate": 0.12
+      },
+      {
+        "id": "d8a62e6a-564b-452e-b459-0454ba3543ed",
+        "slug": "test-benarasi-292329",
+        "name": "[ATELIER_E2E_TEST_292329] Royal Benarasi Brocade (Heritage Edition)",
+        "description": "Exclusive handwoven Benarasi brocade silk with zari craftsmanship",
+        "image": null,
+        "item_count": 0,
+        "is_active": true,
+        "sort_order": 0,
+        "created_at": "2026-11-24T17:06:05.465294+00:00",
+        "updated_at": "2026-11-24T17:06:13.069+00:00",
+        "gst_rate": 0.12
+      },
+      {
+        "id": "9296ffb8-bccb-4ca6-bc91-fce67615bf6d",
+        "slug": "growgym",
+        "name": "GrowGym",
+        "description": "dgfdhgfhgf   g",
+        "image": null,
+        "item_count": 0,
+        "is_active": true,
+        "sort_order": 0,
+        "created_at": "2026-11-25T05:16:31.459997+00:00",
+        "updated_at": "2026-11-25T05:17:26.792+00:00",
+        "gst_rate": 0.12
+      },
+      {
+        "id": "5dda5aaa-5fd4-41cb-858e-c733e2e0f8b5",
+        "slug": "cat-silk-test-229945",
+        "name": "[E2E_TEST] Handloom Silk Pashmina 229945",
+        "description": "Artisan mulberry silk and pashmina woven in Kashmir.",
+        "image": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=800",
+        "item_count": 0,
+        "is_active": true,
+        "sort_order": 0,
+        "created_at": "2026-11-25T07:03:53.525572+00:00",
+        "updated_at": "2026-11-25T07:03:53.525572+00:00",
+        "gst_rate": 0.12
+      },
+      {
+        "id": "6aa50f72-2df7-4557-9bfc-4d3413b53641",
+        "slug": "cat-silk-test-501327",
+        "name": "[E2E_TEST] Handloom Silk Pashmina 501327",
+        "description": "Artisan mulberry silk and pashmina woven in Kashmir.",
+        "image": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=800",
+        "item_count": 0,
+        "is_active": true,
+        "sort_order": 0,
+        "created_at": "2026-11-25T07:08:24.625458+00:00",
+        "updated_at": "2026-11-25T07:08:24.625458+00:00",
+        "gst_rate": 0.12
+      },
+      {
+        "id": "a25194d9-acfe-4a2f-b6d4-f3ff8dc5c7bb",
+        "slug": "others",
+        "name": "Others",
+        "description": "Speciality, artisanal, and miscellaneous garment classifications",
+        "image": null,
+        "item_count": 0,
+        "is_active": true,
+        "sort_order": 99,
+        "created_at": "2026-11-25T07:09:03.989578+00:00",
+        "updated_at": "2026-11-25T07:09:03.989578+00:00",
+        "gst_rate": 0.12
+      },
+      {
+        "id": "55088c78-ad4b-47f6-9ec2-780e2ed8684b",
+        "slug": "cat-silk-test-695631",
+        "name": "[E2E_TEST] Handloom Silk Pashmina 695631",
+        "description": "Artisan mulberry silk and pashmina woven in Kashmir.",
+        "image": "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=800",
+        "item_count": 0,
+        "is_active": true,
+        "sort_order": 0,
+        "created_at": "2026-11-25T07:11:38.973911+00:00",
+        "updated_at": "2026-11-25T07:11:38.973911+00:00",
+        "gst_rate": 0.12
+      }
+    ],
+    "collections": [
+      {
+        "id": "acbc5244-4f45-40df-bca3-fdcb2620362e",
+        "slug": "kurta-sets",
+        "title": "Kurta Sets",
+        "subtitle": "Kurta Sets",
+        "description": "Kurta SetsKurta SetsKurta SetsKurta SetsKurta Sets",
+        "hero_image": null,
+        "accent_tag": null,
+        "is_active": true,
+        "created_at": "2026-11-24T13:31:18.443404+00:00",
+        "updated_at": "2026-11-24T13:31:18.443404+00:00"
+      },
+      {
+        "id": "a667bc93-1043-4bed-9e13-a90da5ff4995",
+        "slug": "test-festive-834513",
+        "title": "[ATELIER_TEST_2026_834513] Heritage Festive 2026",
+        "subtitle": "Limited artisan capsule collection",
+        "description": "Rooted in heritage craft with contemporary minimalist silhouettes",
+        "hero_image": "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1200&q=80",
+        "accent_tag": "Limited Capsule",
+        "is_active": true,
+        "created_at": "2026-11-24T14:50:36.450768+00:00",
+        "updated_at": "2026-11-24T14:50:36.450768+00:00"
+      },
+      {
+        "id": "18f00fae-bc87-4ec0-a125-85f7f18c0036",
+        "slug": "test-solstice-292329",
+        "title": "[ATELIER_E2E_TEST_292329] Summer Solstice Silk Edit (Curated)",
+        "subtitle": "Limited artisan resortwear",
+        "description": "Handwoven mulberry silks curated for luxury resort living",
+        "hero_image": null,
+        "accent_tag": null,
+        "is_active": true,
+        "created_at": "2026-11-24T17:14:15.202199+00:00",
+        "updated_at": "2026-11-24T17:14:23.398+00:00"
+      },
+      {
+        "id": "3eb62f06-e45c-4066-9b3f-f90a47d4d878",
+        "slug": "dfgfdg",
+        "title": "dfgfdg",
+        "subtitle": "dddd",
+        "description": "dddddddddd",
+        "hero_image": null,
+        "accent_tag": "dfdd",
+        "is_active": true,
+        "created_at": "2026-11-25T05:21:42.710712+00:00",
+        "updated_at": "2026-11-25T05:21:42.710712+00:00"
+      },
+      {
+        "id": "beff9cdd-d018-40e3-91ec-613fd1ea910f",
+        "slug": "col-summer-501327",
+        "title": "[E2E_TEST] Royal Summer Soiree 501327",
+        "subtitle": "Spring/Summer 2026 Collection",
+        "description": "Radiant handloom organza and lightweight mulberry silk ensembles.",
+        "hero_image": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=1200",
+        "accent_tag": null,
+        "is_active": true,
+        "created_at": "2026-11-25T07:08:41.192613+00:00",
+        "updated_at": "2026-11-25T07:08:49.464+00:00"
+      },
+      {
+        "id": "6862a698-bdd3-429b-98c5-5c5a51b23c6e",
+        "slug": "col-summer-695631",
+        "title": "[E2E_TEST] Royal Summer Soiree 695631",
+        "subtitle": "Spring/Summer 2026 Collection",
+        "description": "Radiant handloom organza and lightweight mulberry silk ensembles.",
+        "hero_image": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=1200",
+        "accent_tag": null,
+        "is_active": true,
+        "created_at": "2026-11-25T07:11:56.119136+00:00",
+        "updated_at": "2026-11-25T07:12:02.607+00:00"
+      }
+    ],
+    "products": [
+      {
+        "id": "47568e4c-2970-4092-a11e-30dfa9baddf2",
+        "slug": "growgym",
+        "sku": "AT-G-790",
+        "name": "GrowGym",
+        "tagline": "gfhgfhgf",
+        "description": "gfhgfhgf",
+        "details": [
+          "100% artisan handcrafted garment",
+          "ryyr"
+        ],
+        "fabric_details": "tytytyt",
+        "wash_care": "tyty",
+        "origin": "Handcrafted in India",
+        "category_slug": "test-benarasi-292329",
+        "collection_slug": null,
+        "base_price": 786,
+        "original_price": 6767,
+        "primary_image": "https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/products/1795584539568_050efbec.avif",
+        "gallery_images": [],
+        "colors": [
+          {
+            "hex": "#F4F1EA",
+            "name": "Ivory Sand",
+            "inStock": true
+          }
+        ],
+        "sizes": [
+          "XS",
+          "S",
+          "M",
+          "L",
+          "XL"
+        ],
+        "stock_status": "IN_STOCK",
+        "total_stock": 19,
+        "is_featured": true,
+        "is_trending": true,
+        "is_archived": false,
+        "status": "PUBLISHED",
+        "created_at": "2026-11-25T05:29:06.260088+00:00",
+        "updated_at": "2026-11-25T14:50:32.394+00:00",
+        "rating": 0,
+        "review_count": 0,
+        "is_new": false,
+        "tags": [],
+        "collection_slugs": [],
+        "gst_rate": 12,
+        "weight_grams": 500
+      },
+      {
+        "id": "68191ade-960a-4904-9ff6-20232db63f7a",
+        "slug": "test-zari-kurta-292329",
+        "sku": "SKU-E2E-292329",
+        "name": "[ATELIER_E2E_TEST_292329] Pure Zari Chanderi Kurta",
+        "tagline": "Fine Chanderi silk adorned with artisanal zari embroidery",
+        "description": "Handcrafted in Madhya Pradesh using traditional warp and weft looms with authentic silver zari border.",
+        "details": [
+          "100% artisan handcrafted garment"
+        ],
+        "fabric_details": null,
+        "wash_care": null,
+        "origin": "Handcrafted in India",
+        "category_slug": null,
+        "collection_slug": null,
+        "base_price": 14500,
+        "original_price": 18000,
+        "primary_image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=1200",
+        "gallery_images": [],
+        "colors": [
+          {
+            "hex": "#F4F1EA",
+            "name": "Ivory Sand",
+            "inStock": true
+          }
+        ],
+        "sizes": [
+          "S",
+          "M",
+          "L"
+        ],
+        "stock_status": "IN_STOCK",
+        "total_stock": 15,
+        "is_featured": false,
+        "is_trending": false,
+        "is_archived": false,
+        "status": "PUBLISHED",
+        "created_at": "2026-11-24T17:18:13.31311+00:00",
+        "updated_at": "2026-11-24T17:18:13.31311+00:00",
+        "rating": 0,
+        "review_count": 0,
+        "is_new": false,
+        "tags": [],
+        "collection_slugs": [],
+        "gst_rate": 12,
+        "weight_grams": 500
+      },
+      {
+        "id": "173cbc75-1d24-4754-8074-4af9170cf4dc",
+        "slug": "prod-tunic-695631",
+        "sku": "SKU-TUN-695631",
+        "name": "[E2E_TEST] Chanderi Gold Tunic 695631",
+        "tagline": null,
+        "description": "Exquisite Chanderi silk tunic with artisanal hand embroidery.",
+        "details": [
+          "100% artisan handcrafted garment",
+          "gst_rate:18",
+          "category_custom:Artisan Tunics & Capes"
+        ],
+        "fabric_details": null,
+        "wash_care": null,
+        "origin": "Handcrafted in India",
+        "category_slug": "others",
+        "collection_slug": null,
+        "base_price": 15000,
+        "original_price": null,
+        "primary_image": "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?q=80&w=800",
+        "gallery_images": [],
+        "colors": [
+          {
+            "hex": "#F4F1EA",
+            "name": "Ivory Sand",
+            "inStock": true
+          },
+          {
+            "hex": "#141413",
+            "name": "red",
+            "inStock": true
+          },
+          {
+            "hex": "#00ff33",
+            "name": "green",
+            "inStock": true
+          }
+        ],
+        "sizes": [
+          "S",
+          "M",
+          "L"
+        ],
+        "stock_status": "IN_STOCK",
+        "total_stock": 15,
+        "is_featured": false,
+        "is_trending": false,
+        "is_archived": false,
+        "status": "PUBLISHED",
+        "created_at": "2026-11-25T07:12:15.508191+00:00",
+        "updated_at": "2026-11-27T05:27:15.382+00:00",
+        "rating": 0,
+        "review_count": 0,
+        "is_new": false,
+        "tags": [],
+        "collection_slugs": [],
+        "gst_rate": 12,
+        "weight_grams": 500
+      },
+      {
+        "id": "363c3b9d-4965-4d26-8c83-e09dc387d7f5",
+        "slug": "prod-tunic-501327",
+        "sku": "SKU-TUN-501327",
+        "name": "[E2E_TEST] Chanderi Gold Tunic 501327",
+        "tagline": null,
+        "description": "Exquisite Chanderi silk tunic with artisanal hand embroidery.",
+        "details": [
+          "100% artisan handcrafted garment",
+          "gst_rate:18",
+          "category_custom:Artisan Tunics & Capes"
+        ],
+        "fabric_details": null,
+        "wash_care": null,
+        "origin": "Handcrafted in India",
+        "category_slug": "others",
+        "collection_slug": null,
+        "base_price": 15000,
+        "original_price": null,
+        "primary_image": "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?q=80&w=800",
+        "gallery_images": [],
+        "colors": [
+          {
+            "hex": "#F4F1EA",
+            "name": "Ivory Sand",
+            "inStock": true
+          }
+        ],
+        "sizes": [
+          "S",
+          "M",
+          "L"
+        ],
+        "stock_status": "IN_STOCK",
+        "total_stock": 15,
+        "is_featured": false,
+        "is_trending": false,
+        "is_archived": false,
+        "status": "PUBLISHED",
+        "created_at": "2026-11-25T07:09:04.273017+00:00",
+        "updated_at": "2026-11-25T07:09:04.273017+00:00",
+        "rating": 0,
+        "review_count": 0,
+        "is_new": false,
+        "tags": [],
+        "collection_slugs": [],
+        "gst_rate": 12,
+        "weight_grams": 500
+      },
+      {
+        "id": "1c254e6e-72ec-447b-91fd-99ae117ff7c0",
+        "slug": "zari-woven-chanderi-anarkali-834513",
+        "sku": "SKU-AW-ZCA-834513",
+        "name": "[ATELIER_TEST_2026_834513] Zari Woven Chanderi Anarkali Set",
+        "tagline": "Handwoven pure Chanderi silk with antique gold zari",
+        "description": "Floor-length anarkali cut from pure Chanderi silk with delicate hand-embroidered zari along neckline and hem. Paired with tailored churidar and lightweight tissue dupatta.",
+        "details": [
+          "100% Pure Chanderi Silk",
+          "Antique Gold Zari Hand-Embroidered Hem",
+          "Includes Pure Silk Lining",
+          "Concealed Side Zipper"
+        ],
+        "fabric_details": "Pure Chanderi Silk (70% Silk, 30% Cotton core) with Zari",
+        "wash_care": "Strictly dry clean only. Store wrapped in muslin cloth.",
+        "origin": "Handcrafted in Chanderi, Madhya Pradesh",
+        "category_slug": "test-silks-834513",
+        "collection_slug": "test-festive-834513",
+        "base_price": 24600,
+        "original_price": 28000,
+        "primary_image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80",
+        "gallery_images": [
+          "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1200&q=80",
+          "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=80"
+        ],
+        "colors": [
+          {
+            "hex": "#F4F1EA",
+            "code": "IVG",
+            "name": "Ivory Gold"
+          },
+          {
+            "hex": "#0B3B2B",
+            "code": "EMR",
+            "name": "Royal Emerald"
+          }
+        ],
+        "sizes": [
+          "XS",
+          "S",
+          "M",
+          "L",
+          "XL"
+        ],
+        "stock_status": "IN_STOCK",
+        "total_stock": 18,
+        "is_featured": true,
+        "is_trending": true,
+        "is_archived": false,
+        "status": "PUBLISHED",
+        "created_at": "2026-11-24T14:50:36.853507+00:00",
+        "updated_at": "2026-11-24T14:51:36.805+00:00",
+        "rating": 0,
+        "review_count": 0,
+        "is_new": false,
+        "tags": [],
+        "collection_slugs": [
+          "test-festive-834513"
+        ],
+        "gst_rate": 12,
+        "weight_grams": 500
+      },
+      {
+        "id": "cb2d6210-30c1-47b9-a77b-04b47936b911",
+        "slug": "mulberry-silk-asymmetric-tunic-834513",
+        "sku": "SKU-AW-MSA-834513",
+        "name": "[ATELIER_TEST_2026_834513] Mulberry Silk Asymmetric Tunic",
+        "tagline": "Fluid drape with architectural cowl neckline",
+        "description": "Cut on the bias from heavy Mulberry silk charmeuse, this asymmetric tunic falls effortlessly over trousers or skirts with high side slits.",
+        "details": [
+          "100% Mulberry Silk Charmeuse",
+          "High Side Slits for Fluid Movement",
+          "Hand-rolled French Seams",
+          "gst_rate:12"
+        ],
+        "fabric_details": "Pure Mulberry Silk 22 Momme",
+        "wash_care": "Gentle hand wash with pH-neutral detergent or dry clean.",
+        "origin": "Tailored at our Mumbai Atelier",
+        "category_slug": "cat-silk-test-695631",
+        "collection_slug": null,
+        "base_price": 16800,
+        "original_price": 19500,
+        "primary_image": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=80",
+        "gallery_images": [
+          "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80",
+          "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=80"
+        ],
+        "colors": [
+          {
+            "hex": "#9E8975",
+            "code": "TPE",
+            "name": "Warm Taupe"
+          },
+          {
+            "hex": "#141413",
+            "code": "NOIR",
+            "name": "Onyx Noir"
+          },
+          {
+            "hex": "#ff0000",
+            "name": "RED",
+            "inStock": true
+          }
+        ],
+        "sizes": [
+          "S",
+          "M",
+          "L"
+        ],
+        "stock_status": "IN_STOCK",
+        "total_stock": 15,
+        "is_featured": true,
+        "is_trending": true,
+        "is_archived": false,
+        "status": "DRAFT",
+        "created_at": "2026-11-24T14:50:36.853507+00:00",
+        "updated_at": "2026-11-25T14:49:28.026+00:00",
+        "rating": 0,
+        "review_count": 0,
+        "is_new": false,
+        "tags": [],
+        "collection_slugs": [],
+        "gst_rate": 12,
+        "weight_grams": 500
+      },
+      {
+        "id": "54f7ae81-65c2-4a4c-b3a9-5acc858fbdfd",
+        "slug": "tailored-pure-linen-trouser-834513",
+        "sku": "SKU-AW-PLT-834513",
+        "name": "[ATELIER_TEST_2026_834513] Tailored Pure Linen Trouser",
+        "tagline": "High-waisted pleated wide-leg silhouette",
+        "description": "Precision-tailored trouser cut from European flax linen with deep front pleats, horn buttons, and an elasticated back waistband for comfort.",
+        "details": [
+          "100% Pure European Flax Linen",
+          "Double Front Knife Pleats",
+          "Side Slash Pockets",
+          "Unlined for Maximum Breathability"
+        ],
+        "fabric_details": "100% Pre-washed European Flax Linen 240 GSM",
+        "wash_care": "Machine wash delicate cold. Line dry in shade.",
+        "origin": "Crafted in Bengaluru, India",
+        "category_slug": "test-linens-834513",
+        "collection_slug": null,
+        "base_price": 9500,
+        "original_price": 12000,
+        "primary_image": "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1200&q=80",
+        "gallery_images": [],
+        "colors": [
+          {
+            "hex": "#EFECE6",
+            "code": "SND",
+            "name": "Natural Sand"
+          },
+          {
+            "hex": "#141413",
+            "code": "CHR",
+            "name": "Charcoal Black"
+          }
+        ],
+        "sizes": [
+          "XS",
+          "S",
+          "M",
+          "L",
+          "XL"
+        ],
+        "stock_status": "IN_STOCK",
+        "total_stock": 30,
+        "is_featured": false,
+        "is_trending": false,
+        "is_archived": false,
+        "status": "PUBLISHED",
+        "created_at": "2026-11-24T14:50:36.853507+00:00",
+        "updated_at": "2026-11-25T12:09:23.486+00:00",
+        "rating": 0,
+        "review_count": 0,
+        "is_new": false,
+        "tags": [],
+        "collection_slugs": [],
+        "gst_rate": 12,
+        "weight_grams": 500
+      }
+    ],
+    "inventory": [
+      {
+        "sku": "SKU-AW-PLT-834513",
+        "product_id": "54f7ae81-65c2-4a4c-b3a9-5acc858fbdfd",
+        "size": "M",
+        "available_stock": 4,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-24T14:50:36.128+00:00"
+      },
+      {
+        "sku": "SKU-AW-PLT-834513",
+        "product_id": "54f7ae81-65c2-4a4c-b3a9-5acc858fbdfd",
+        "size": "L",
+        "available_stock": 4,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-24T14:50:36.128+00:00"
+      },
+      {
+        "sku": "SKU-AW-PLT-834513",
+        "product_id": "54f7ae81-65c2-4a4c-b3a9-5acc858fbdfd",
+        "size": "XL",
+        "available_stock": 4,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-24T14:50:36.128+00:00"
+      },
+      {
+        "sku": "SKU-AW-ZCA-834513",
+        "product_id": "1c254e6e-72ec-447b-91fd-99ae117ff7c0",
+        "size": "XS",
+        "available_stock": 6,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-24T15:36:49.872+00:00"
+      },
+      {
+        "sku": "SKU-AW-ZCA-834513",
+        "product_id": "1c254e6e-72ec-447b-91fd-99ae117ff7c0",
+        "size": "S",
+        "available_stock": 6,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-24T15:54:38.049+00:00"
+      },
+      {
+        "sku": "SKU-AW-ZCA-834513",
+        "product_id": "1c254e6e-72ec-447b-91fd-99ae117ff7c0",
+        "size": "M",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-24T16:05:28.244+00:00"
+      },
+      {
+        "sku": "SKU-AW-ZCA-834513",
+        "product_id": "1c254e6e-72ec-447b-91fd-99ae117ff7c0",
+        "size": "L",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-24T16:07:16.865+00:00"
+      },
+      {
+        "sku": "SKU-AW-ZCA-834513",
+        "product_id": "1c254e6e-72ec-447b-91fd-99ae117ff7c0",
+        "size": "XL",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-24T16:10:37.971+00:00"
+      },
+      {
+        "sku": "SKU-E2E-292329",
+        "product_id": "68191ade-960a-4904-9ff6-20232db63f7a",
+        "size": "S",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-24T17:18:13.811508+00:00"
+      },
+      {
+        "sku": "SKU-E2E-292329",
+        "product_id": "68191ade-960a-4904-9ff6-20232db63f7a",
+        "size": "M",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-24T17:18:13.811508+00:00"
+      },
+      {
+        "sku": "SKU-E2E-292329",
+        "product_id": "68191ade-960a-4904-9ff6-20232db63f7a",
+        "size": "L",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-24T17:18:13.811508+00:00"
+      },
+      {
+        "sku": "AT-G-790",
+        "product_id": "47568e4c-2970-4092-a11e-30dfa9baddf2",
+        "size": "S",
+        "available_stock": 1,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-25T05:29:06.640088+00:00"
+      },
+      {
+        "sku": "AT-G-790",
+        "product_id": "47568e4c-2970-4092-a11e-30dfa9baddf2",
+        "size": "M",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-25T05:29:06.640088+00:00"
+      },
+      {
+        "sku": "AT-G-790",
+        "product_id": "47568e4c-2970-4092-a11e-30dfa9baddf2",
+        "size": "L",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-25T05:29:06.640088+00:00"
+      },
+      {
+        "sku": "AT-G-790",
+        "product_id": "47568e4c-2970-4092-a11e-30dfa9baddf2",
+        "size": "XL",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-25T05:29:06.640088+00:00"
+      },
+      {
+        "sku": "SKU-TUN-501327",
+        "product_id": "363c3b9d-4965-4d26-8c83-e09dc387d7f5",
+        "size": "S",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-25T07:09:04.555483+00:00"
+      },
+      {
+        "sku": "SKU-TUN-501327",
+        "product_id": "363c3b9d-4965-4d26-8c83-e09dc387d7f5",
+        "size": "M",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-25T07:09:04.555483+00:00"
+      },
+      {
+        "sku": "SKU-TUN-501327",
+        "product_id": "363c3b9d-4965-4d26-8c83-e09dc387d7f5",
+        "size": "L",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-25T07:09:04.555483+00:00"
+      },
+      {
+        "sku": "SKU-AW-PLT-834513",
+        "product_id": "54f7ae81-65c2-4a4c-b3a9-5acc858fbdfd",
+        "size": "XS",
+        "available_stock": 9,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-25T09:28:31.074+00:00"
+      },
+      {
+        "sku": "SKU-AW-PLT-834513",
+        "product_id": "54f7ae81-65c2-4a4c-b3a9-5acc858fbdfd",
+        "size": "S",
+        "available_stock": 9,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-25T12:09:22.299+00:00"
+      },
+      {
+        "sku": "SKU-AW-MSA-834513",
+        "product_id": "cb2d6210-30c1-47b9-a77b-04b47936b911",
+        "size": "S",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-24T14:50:36.128+00:00"
+      },
+      {
+        "sku": "SKU-AW-MSA-834513",
+        "product_id": "cb2d6210-30c1-47b9-a77b-04b47936b911",
+        "size": "M",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-24T14:50:36.128+00:00"
+      },
+      {
+        "sku": "SKU-AW-MSA-834513",
+        "product_id": "cb2d6210-30c1-47b9-a77b-04b47936b911",
+        "size": "L",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 2,
+        "updated_at": "2026-11-24T14:50:36.128+00:00"
+      },
+      {
+        "sku": "AT-G-790",
+        "product_id": "47568e4c-2970-4092-a11e-30dfa9baddf2",
+        "size": "XS",
+        "available_stock": 3,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-25T14:50:29.694+00:00"
+      },
+      {
+        "sku": "SKU-TUN-695631",
+        "product_id": "173cbc75-1d24-4754-8074-4af9170cf4dc",
+        "size": "S",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-25T07:12:15.765177+00:00"
+      },
+      {
+        "sku": "SKU-TUN-695631",
+        "product_id": "173cbc75-1d24-4754-8074-4af9170cf4dc",
+        "size": "M",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-25T07:12:15.765177+00:00"
+      },
+      {
+        "sku": "SKU-TUN-695631",
+        "product_id": "173cbc75-1d24-4754-8074-4af9170cf4dc",
+        "size": "L",
+        "available_stock": 5,
+        "reserved_stock": 0,
+        "safety_stock": 1,
+        "updated_at": "2026-11-25T07:12:15.765177+00:00"
+      }
+    ],
+    "stock_movements": [
+      {
+        "id": "5eaf02be-545b-462f-83d4-1dda8d030915",
+        "sku": "U6UYT",
+        "product_id": null,
+        "movement_type": "DAMAGE",
+        "quantity_change": -1,
+        "previous_stock": 0,
+        "new_stock": 0,
+        "reference_id": "baaf2d15-6272-4492-9ac9-911189a654a4",
+        "reason": "Vendor return: Fabric Defect / QC Rejection",
+        "notes": "ghg",
+        "staff_id": null,
+        "created_at": "2026-11-26T13:12:06.623182+00:00"
+      },
+      {
+        "id": "6ec482cd-4d81-4052-a6a3-94340eb6fc16",
+        "sku": "TRYH",
+        "product_id": null,
+        "movement_type": "DAMAGE",
+        "quantity_change": -1,
+        "previous_stock": 0,
+        "new_stock": 0,
+        "reference_id": "9ab1ac61-1e41-4e4c-93b1-bcdbe11938a1",
+        "reason": "Vendor return: Fabric Defect / QC Rejection",
+        "notes": "fgf",
+        "staff_id": null,
+        "created_at": "2026-11-26T13:12:41.536893+00:00"
+      }
+    ],
+    "orders": [
+      {
+        "id": "60c96b47-a769-4e45-8dc1-eb04dbb804a7",
+        "customer_id": null,
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-AW-CHK-01-M",
+            "name": "Zari Embroidered Chanderi Kurta Set (Test)",
+            "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80",
+            "price": 18500,
+            "gstRate": 0.12,
+            "colorHex": "#F4F1EA",
+            "maxStock": 5,
+            "quantity": 1,
+            "gstAmount": 2220,
+            "lineTotal": 20720,
+            "productId": "prod_test_chanderi_01",
+            "productSlug": "zari-embroidered-chanderi-kurta-set",
+            "selectedSize": "M",
+            "originalPrice": 22000,
+            "selectedColor": "Ivory Gold",
+            "taxableAmount": 18500
+          }
+        ],
+        "delivery_address": {
+          "id": "80e848da-be07-4b19-a465-b181175aa714",
+          "city": "Mumbai",
+          "name": "Ananya Singhania (Test)",
+          "phone": "9876543210",
+          "state": "Maharashtra",
+          "country": "India",
+          "pincode": "400026",
+          "isDefault": true,
+          "stateCode": "27",
+          "addressType": "HOME",
+          "addressLine1": "Flat 1204, Altamount Residency",
+          "addressLine2": "Altamount Road, Cumballa Hill"
+        },
+        "subtotal": 18500,
+        "shipping_fee": 0,
+        "tax_amount": 2220,
+        "tax_rate": 0.12,
+        "estimated_total": 20720,
+        "razorpay_order_id": "order_RZP_TEST_1795531316390",
+        "razorpay_payment_id": "pay_TEST_1795531317710",
+        "razorpay_signature": "sig_TEST_1795531317710",
+        "payment_status": "PAID",
+        "order_status": "PACKED",
+        "checkout_session_id": "cs_test_session_1795531316390",
+        "created_at": "2026-11-24T14:41:56.39+00:00",
+        "updated_at": "2026-11-25T15:46:36.625+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-60C96B47",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "d77f2764-7a65-4f14-a5d4-d399dc604298",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-PROD-W-M",
+            "name": "Zari Embroidered Chanderi Kurta Set",
+            "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=1200&auto=format&fit=crop",
+            "price": 8990,
+            "gstRate": 0.12,
+            "colorHex": "#8A9A86",
+            "maxStock": 18,
+            "quantity": 1,
+            "gstAmount": 1079,
+            "lineTotal": 10069,
+            "productId": "prod-w-01",
+            "productSlug": "zari-embroidered-chanderi-kurta-set",
+            "selectedSize": "M",
+            "originalPrice": 10990,
+            "selectedColor": "Sage Green",
+            "taxableAmount": 8990
+          }
+        ],
+        "delivery_address": {
+          "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+          "city": "DHARMAPURI",
+          "name": "MoviN D",
+          "phone": "8903716144",
+          "state": "Tamil Nadu",
+          "country": "India",
+          "pincode": "636801",
+          "isDefault": true,
+          "addressType": "HOME",
+          "addressLine1": "3 21 Thottapavali village"
+        },
+        "subtotal": 8990,
+        "shipping_fee": 0,
+        "tax_amount": 1079,
+        "tax_rate": 0.12,
+        "estimated_total": 10069,
+        "razorpay_order_id": "order_U4TiaBYPPhCm7N",
+        "razorpay_payment_id": null,
+        "razorpay_signature": null,
+        "payment_status": "PENDING",
+        "order_status": "PENDING_PAYMENT",
+        "checkout_session_id": "cs_1795625013864_xc5o0gp5p",
+        "created_at": "2026-11-25T16:43:34.506+00:00",
+        "updated_at": "2026-11-25T16:43:34.506+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-D77F2764",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "7458101d-e760-446e-9a93-aa4b78106da5",
+        "customer_id": null,
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-AW-PLT-834513",
+            "name": "[ATELIER_TEST_2026_834513] Tailored Pure Linen Trouser",
+            "image": "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1200&q=80",
+            "price": 9500,
+            "gstRate": 0.12,
+            "colorHex": "#EFECE6",
+            "maxStock": 5,
+            "quantity": 1,
+            "gstAmount": 1140,
+            "lineTotal": 10640,
+            "productId": "54f7ae81-65c2-4a4c-b3a9-5acc858fbdfd",
+            "productSlug": "tailored-pure-linen-trouser-834513",
+            "selectedSize": "L",
+            "originalPrice": 12000,
+            "selectedColor": "Natural Sand",
+            "taxableAmount": 9500
+          }
+        ],
+        "delivery_address": {
+          "id": "2a78f974-ee75-41a6-b1db-a4ac77a75e91",
+          "city": "Mumbai",
+          "name": "Tara Sutaria",
+          "phone": "9820011223",
+          "state": "Maharashtra",
+          "country": "India",
+          "pincode": "400050",
+          "isDefault": true,
+          "stateCode": "27",
+          "addressType": "HOME",
+          "addressLine1": "Bungalow 7, Bandra Bandstand",
+          "addressLine2": "Near Mannat"
+        },
+        "subtotal": 9500,
+        "shipping_fee": 0,
+        "tax_amount": 1140,
+        "tax_rate": 0.12,
+        "estimated_total": 10640,
+        "razorpay_order_id": "order_RZP_ATELIER_TEST_2026_834513_03",
+        "razorpay_payment_id": "pay_RZP_ATELIER_TEST_2026_834513_03",
+        "razorpay_signature": "sig_RZP_ATELIER_TEST_2026_834513_03",
+        "payment_status": "PAID",
+        "order_status": "DELIVERED",
+        "checkout_session_id": "cs_ATELIER_TEST_2026_834513_03",
+        "created_at": "2026-11-23T14:50:36.683+00:00",
+        "updated_at": "2026-11-24T16:05:28.731+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-7458101D",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "b33da7b8-3fbd-4fc3-a642-c45b970a91ae",
+        "customer_id": null,
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-AW-ZCA-834513",
+            "name": "[ATELIER_TEST_2026_834513] Zari Woven Chanderi Anarkali Set",
+            "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80",
+            "price": 24500,
+            "gstRate": 0.12,
+            "colorHex": "#F4F1EA",
+            "maxStock": 5,
+            "quantity": 1,
+            "gstAmount": 2940,
+            "lineTotal": 27440,
+            "productId": "1c254e6e-72ec-447b-91fd-99ae117ff7c0",
+            "productSlug": "zari-woven-chanderi-anarkali-834513",
+            "selectedSize": "M",
+            "originalPrice": 28000,
+            "selectedColor": "Ivory Gold",
+            "taxableAmount": 24500
+          }
+        ],
+        "delivery_address": {
+          "id": "c0a954a6-a994-4edc-80b8-b452991c6b64",
+          "city": "Mumbai",
+          "name": "Ananya Singhania",
+          "phone": "9876543210",
+          "state": "Maharashtra",
+          "country": "India",
+          "pincode": "400026",
+          "isDefault": true,
+          "stateCode": "27",
+          "addressType": "HOME",
+          "addressLine1": "Flat 1204, Altamount Residency",
+          "addressLine2": "Altamount Road, Cumballa Hill"
+        },
+        "subtotal": 24500,
+        "shipping_fee": 0,
+        "tax_amount": 2940,
+        "tax_rate": 0.12,
+        "estimated_total": 27440,
+        "razorpay_order_id": "order_RZP_ATELIER_TEST_2026_834513_01",
+        "razorpay_payment_id": "pay_RZP_ATELIER_TEST_2026_834513_01",
+        "razorpay_signature": "sig_RZP_ATELIER_TEST_2026_834513_01",
+        "payment_status": "PAID",
+        "order_status": "ALLOCATED",
+        "checkout_session_id": "cs_ATELIER_TEST_2026_834513_01",
+        "created_at": "2026-11-24T12:50:36.683+00:00",
+        "updated_at": "2026-11-24T15:36:50.389+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-B33DA7B8",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "8878b48d-fcc2-491d-b860-a3edf7d42e31",
+        "customer_id": null,
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-AW-MSA-834513",
+            "name": "[ATELIER_TEST_2026_834513] Mulberry Silk Asymmetric Tunic",
+            "image": "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=80",
+            "price": 16800,
+            "gstRate": 0.12,
+            "colorHex": "#9E8975",
+            "maxStock": 5,
+            "quantity": 1,
+            "gstAmount": 2016,
+            "lineTotal": 18816,
+            "productId": "cb2d6210-30c1-47b9-a77b-04b47936b911",
+            "productSlug": "mulberry-silk-asymmetric-tunic-834513",
+            "selectedSize": "S",
+            "originalPrice": 19500,
+            "selectedColor": "Warm Taupe",
+            "taxableAmount": 16800
+          }
+        ],
+        "delivery_address": {
+          "id": "747f88d3-b8d5-4c14-b2ef-564906b85cb5",
+          "city": "New Delhi",
+          "name": "Rhea Kapoor",
+          "phone": "9811223344",
+          "state": "Delhi",
+          "country": "India",
+          "pincode": "110003",
+          "isDefault": true,
+          "stateCode": "07",
+          "addressType": "HOME",
+          "addressLine1": "Villa 14, Amrita Shergill Marg",
+          "addressLine2": "Lutyens Bungalow Zone"
+        },
+        "subtotal": 16800,
+        "shipping_fee": 0,
+        "tax_amount": 2016,
+        "tax_rate": 0.12,
+        "estimated_total": 18816,
+        "razorpay_order_id": "order_RZP_ATELIER_TEST_2026_834513_02",
+        "razorpay_payment_id": "pay_RZP_ATELIER_TEST_2026_834513_02",
+        "razorpay_signature": "sig_RZP_ATELIER_TEST_2026_834513_02",
+        "payment_status": "PAID",
+        "order_status": "CONFIRMED",
+        "checkout_session_id": "cs_ATELIER_TEST_2026_834513_02",
+        "created_at": "2026-11-24T09:50:36.683+00:00",
+        "updated_at": "2026-11-24T16:10:38.382+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-8878B48D",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "2ea7cb2f-1a1a-4286-9c16-593cdf99b421",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-47568E-M",
+            "name": "GrowGym",
+            "image": "https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/products/1795584539568_050efbec.avif",
+            "price": 786,
+            "gstRate": 0.12,
+            "colorHex": "#141413",
+            "maxStock": 5,
+            "quantity": 1,
+            "gstAmount": 94,
+            "lineTotal": 880,
+            "productId": "47568e4c-2970-4092-a11e-30dfa9baddf2",
+            "productSlug": "growgym",
+            "selectedSize": "M",
+            "originalPrice": 6767,
+            "selectedColor": "Atelier Hue",
+            "taxableAmount": 786
+          }
+        ],
+        "delivery_address": {
+          "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+          "city": "DHARMAPURI",
+          "name": "MoviN D",
+          "phone": "8903716144",
+          "state": "Tamil Nadu",
+          "country": "India",
+          "pincode": "636801",
+          "isDefault": true,
+          "addressType": "HOME",
+          "addressLine1": "3 21 Thottapavali village"
+        },
+        "subtotal": 786,
+        "shipping_fee": 0,
+        "tax_amount": 94,
+        "tax_rate": 0.12,
+        "estimated_total": 880,
+        "razorpay_order_id": "order_RZP_1795621631682_7F9A414F",
+        "razorpay_payment_id": null,
+        "razorpay_signature": null,
+        "payment_status": "PENDING",
+        "order_status": "PENDING_PAYMENT",
+        "checkout_session_id": "cs_1795621628227_sz2r4it1y",
+        "created_at": "2026-11-25T15:47:11.682+00:00",
+        "updated_at": "2026-11-25T15:47:11.682+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-2EA7CB2F",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "da65db0f-2a3f-419b-a52b-e75a49e64064",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-47568E-M",
+            "name": "GrowGym",
+            "image": "https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/products/1795584539568_050efbec.avif",
+            "price": 786,
+            "gstRate": 0.12,
+            "colorHex": "#141413",
+            "maxStock": 5,
+            "quantity": 1,
+            "gstAmount": 94,
+            "lineTotal": 880,
+            "productId": "47568e4c-2970-4092-a11e-30dfa9baddf2",
+            "productSlug": "growgym",
+            "selectedSize": "M",
+            "originalPrice": 6767,
+            "selectedColor": "Atelier Hue",
+            "taxableAmount": 786
+          }
+        ],
+        "delivery_address": {
+          "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+          "city": "DHARMAPURI",
+          "name": "MoviN D",
+          "phone": "8903716144",
+          "state": "Tamil Nadu",
+          "country": "India",
+          "pincode": "636801",
+          "isDefault": true,
+          "addressType": "HOME",
+          "addressLine1": "3 21 Thottapavali village"
+        },
+        "subtotal": 786,
+        "shipping_fee": 0,
+        "tax_amount": 94,
+        "tax_rate": 0.12,
+        "estimated_total": 880,
+        "razorpay_order_id": "order_RZP_1795621653451_F45CEC3A",
+        "razorpay_payment_id": null,
+        "razorpay_signature": null,
+        "payment_status": "PENDING",
+        "order_status": "PENDING_PAYMENT",
+        "checkout_session_id": "cs_1795621649224_mutgwzroi",
+        "created_at": "2026-11-25T15:47:33.451+00:00",
+        "updated_at": "2026-11-25T15:47:33.451+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-DA65DB0F",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "0f30fc82-2e21-444f-9462-b4da01f6698e",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-47568E-M",
+            "name": "GrowGym",
+            "image": "https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/products/1795584539568_050efbec.avif",
+            "price": 786,
+            "gstRate": 0.12,
+            "colorHex": "#141413",
+            "maxStock": 5,
+            "quantity": 1,
+            "gstAmount": 94,
+            "lineTotal": 880,
+            "productId": "47568e4c-2970-4092-a11e-30dfa9baddf2",
+            "productSlug": "growgym",
+            "selectedSize": "M",
+            "originalPrice": 6767,
+            "selectedColor": "Atelier Hue",
+            "taxableAmount": 786
+          }
+        ],
+        "delivery_address": {
+          "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+          "city": "DHARMAPURI",
+          "name": "MoviN D",
+          "phone": "8903716144",
+          "state": "Tamil Nadu",
+          "country": "India",
+          "pincode": "636801",
+          "isDefault": true,
+          "addressType": "HOME",
+          "addressLine1": "3 21 Thottapavali village"
+        },
+        "subtotal": 786,
+        "shipping_fee": 0,
+        "tax_amount": 94,
+        "tax_rate": 0.12,
+        "estimated_total": 880,
+        "razorpay_order_id": "order_RZP_1795621698121_AB94930D",
+        "razorpay_payment_id": null,
+        "razorpay_signature": null,
+        "payment_status": "PENDING",
+        "order_status": "PENDING_PAYMENT",
+        "checkout_session_id": "cs_1795621689846_ppbp4b40s",
+        "created_at": "2026-11-25T15:48:18.121+00:00",
+        "updated_at": "2026-11-25T15:48:18.121+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-0F30FC82",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "504a3574-078a-483c-8c67-4a8f15e0afd5",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-47568E-M",
+            "name": "GrowGym",
+            "image": "https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/products/1795584539568_050efbec.avif",
+            "price": 786,
+            "gstRate": 0.12,
+            "colorHex": "#141413",
+            "maxStock": 5,
+            "quantity": 1,
+            "gstAmount": 94,
+            "lineTotal": 880,
+            "productId": "47568e4c-2970-4092-a11e-30dfa9baddf2",
+            "productSlug": "growgym",
+            "selectedSize": "M",
+            "originalPrice": 6767,
+            "selectedColor": "Atelier Hue",
+            "taxableAmount": 786
+          }
+        ],
+        "delivery_address": {
+          "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+          "city": "DHARMAPURI",
+          "name": "MoviN D",
+          "phone": "8903716144",
+          "state": "Tamil Nadu",
+          "country": "India",
+          "pincode": "636801",
+          "isDefault": true,
+          "addressType": "HOME",
+          "addressLine1": "3 21 Thottapavali village"
+        },
+        "subtotal": 786,
+        "shipping_fee": 0,
+        "tax_amount": 94,
+        "tax_rate": 0.12,
+        "estimated_total": 880,
+        "razorpay_order_id": "order_RZP_1795621731430_596BF3FC",
+        "razorpay_payment_id": null,
+        "razorpay_signature": null,
+        "payment_status": "PENDING",
+        "order_status": "PENDING_PAYMENT",
+        "checkout_session_id": "cs_1795621727702_9chfz3iu5",
+        "created_at": "2026-11-25T15:48:51.43+00:00",
+        "updated_at": "2026-11-25T15:48:51.43+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-504A3574",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "34cde288-4372-4ab0-8963-8e16a78cfd0b",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-PROD-W-M",
+            "name": "Zari Embroidered Chanderi Kurta Set",
+            "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=1200&auto=format&fit=crop",
+            "price": 8990,
+            "gstRate": 0.12,
+            "colorHex": "#8A9A86",
+            "maxStock": 18,
+            "quantity": 1,
+            "gstAmount": 1079,
+            "lineTotal": 10069,
+            "productId": "prod-w-01",
+            "productSlug": "zari-embroidered-chanderi-kurta-set",
+            "selectedSize": "M",
+            "originalPrice": 10990,
+            "selectedColor": "Sage Green",
+            "taxableAmount": 8990
+          }
+        ],
+        "delivery_address": {
+          "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+          "city": "DHARMAPURI",
+          "name": "MoviN D",
+          "phone": "8903716144",
+          "state": "Tamil Nadu",
+          "country": "India",
+          "pincode": "636801",
+          "isDefault": true,
+          "addressType": "HOME",
+          "addressLine1": "3 21 Thottapavali village"
+        },
+        "subtotal": 8990,
+        "shipping_fee": 0,
+        "tax_amount": 1079,
+        "tax_rate": 0.12,
+        "estimated_total": 10069,
+        "razorpay_order_id": "order_U4TiJTKYC7Qvn6",
+        "razorpay_payment_id": null,
+        "razorpay_signature": null,
+        "payment_status": "PENDING",
+        "order_status": "PENDING_PAYMENT",
+        "checkout_session_id": "cs_1795624998564_m2vzvzrdi",
+        "created_at": "2026-11-25T16:43:19.196+00:00",
+        "updated_at": "2026-11-25T16:43:19.196+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-34CDE288",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "a1bfc8db-f10f-46fb-ad3f-76adbc11dd16",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-1C254E-M",
+            "name": "[ATELIER_TEST_2026_834513] Zari Woven Chanderi Anarkali Set",
+            "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80",
+            "price": 24600,
+            "gstRate": 0.12,
+            "colorHex": "#F4F1EA",
+            "maxStock": 5,
+            "quantity": 1,
+            "gstAmount": 2952,
+            "lineTotal": 27552,
+            "productId": "1c254e6e-72ec-447b-91fd-99ae117ff7c0",
+            "productSlug": "zari-woven-chanderi-anarkali-834513",
+            "selectedSize": "M",
+            "originalPrice": 28000,
+            "selectedColor": "Ivory Gold",
+            "taxableAmount": 24600
+          },
+          {
+            "sku": "SKU-PROD-W-M",
+            "name": "Zari Embroidered Chanderi Kurta Set",
+            "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=1200&auto=format&fit=crop",
+            "price": 8990,
+            "gstRate": 0.12,
+            "colorHex": "#8A9A86",
+            "maxStock": 18,
+            "quantity": 1,
+            "gstAmount": 1079,
+            "lineTotal": 10069,
+            "productId": "prod-w-01",
+            "productSlug": "zari-embroidered-chanderi-kurta-set",
+            "selectedSize": "M",
+            "originalPrice": 10990,
+            "selectedColor": "Sage Green",
+            "taxableAmount": 8990
+          }
+        ],
+        "delivery_address": {
+          "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+          "city": "DHARMAPURI",
+          "name": "MoviN D",
+          "phone": "8903716144",
+          "state": "Tamil Nadu",
+          "country": "India",
+          "pincode": "636801",
+          "isDefault": true,
+          "addressType": "HOME",
+          "addressLine1": "3 21 Thottapavali village"
+        },
+        "subtotal": 33590,
+        "shipping_fee": 0,
+        "tax_amount": 4031,
+        "tax_rate": 0.12,
+        "estimated_total": 37621,
+        "razorpay_order_id": "order_U4Tr11dwdyFtbk",
+        "razorpay_payment_id": null,
+        "razorpay_signature": null,
+        "payment_status": "PENDING",
+        "order_status": "PENDING_PAYMENT",
+        "checkout_session_id": "cs_1795625492836_lha6lisqq",
+        "created_at": "2026-11-25T16:51:33.478+00:00",
+        "updated_at": "2026-11-25T16:51:33.478+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-A1BFC8DB",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "11a98762-76f9-4c89-b535-e5ac2039af69",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-1C254E-M",
+            "name": "[ATELIER_TEST_2026_834513] Zari Woven Chanderi Anarkali Set",
+            "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80",
+            "price": 24600,
+            "gstRate": 0.12,
+            "colorHex": "#F4F1EA",
+            "maxStock": 5,
+            "quantity": 2,
+            "gstAmount": 5904,
+            "lineTotal": 55104,
+            "productId": "1c254e6e-72ec-447b-91fd-99ae117ff7c0",
+            "productSlug": "zari-woven-chanderi-anarkali-834513",
+            "selectedSize": "M",
+            "originalPrice": 28000,
+            "selectedColor": "Ivory Gold",
+            "taxableAmount": 49200
+          },
+          {
+            "sku": "SKU-PROD-W-M",
+            "name": "Zari Embroidered Chanderi Kurta Set",
+            "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=1200&auto=format&fit=crop",
+            "price": 8990,
+            "gstRate": 0.12,
+            "colorHex": "#8A9A86",
+            "maxStock": 18,
+            "quantity": 1,
+            "gstAmount": 1079,
+            "lineTotal": 10069,
+            "productId": "prod-w-01",
+            "productSlug": "zari-embroidered-chanderi-kurta-set",
+            "selectedSize": "M",
+            "originalPrice": 10990,
+            "selectedColor": "Sage Green",
+            "taxableAmount": 8990
+          }
+        ],
+        "delivery_address": {
+          "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+          "city": "DHARMAPURI",
+          "name": "MoviN D",
+          "phone": "8903716144",
+          "state": "Tamil Nadu",
+          "country": "India",
+          "pincode": "636801",
+          "isDefault": true,
+          "addressType": "HOME",
+          "addressLine1": "3 21 Thottapavali village"
+        },
+        "subtotal": 58190,
+        "shipping_fee": 0,
+        "tax_amount": 6983,
+        "tax_rate": 0.12,
+        "estimated_total": 65173,
+        "razorpay_order_id": "order_U4U4RsFBNgZrQ4",
+        "razorpay_payment_id": null,
+        "razorpay_signature": null,
+        "payment_status": "PENDING",
+        "order_status": "PENDING_PAYMENT",
+        "checkout_session_id": "cs_1795626255828_suu6nxpi6",
+        "created_at": "2026-11-25T17:04:16.464+00:00",
+        "updated_at": "2026-11-25T17:04:16.464+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-11A98762",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "2f544fb2-f1fc-4d17-a686-5c2484a7de6c",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-PROD-W-M",
+            "name": "Zari Embroidered Chanderi Kurta Set",
+            "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=1200&auto=format&fit=crop",
+            "price": 8990,
+            "gstRate": 0.12,
+            "colorHex": "#8A9A86",
+            "maxStock": 18,
+            "quantity": 1,
+            "gstAmount": 1079,
+            "lineTotal": 10069,
+            "productId": "prod-w-01",
+            "productSlug": "zari-embroidered-chanderi-kurta-set",
+            "selectedSize": "M",
+            "originalPrice": 10990,
+            "selectedColor": "Sage Green",
+            "taxableAmount": 8990
+          }
+        ],
+        "delivery_address": {
+          "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+          "city": "DHARMAPURI",
+          "name": "MoviN D",
+          "phone": "8903716144",
+          "state": "Tamil Nadu",
+          "country": "India",
+          "pincode": "636801",
+          "isDefault": true,
+          "addressType": "HOME",
+          "addressLine1": "3 21 Thottapavali village"
+        },
+        "subtotal": 8990,
+        "shipping_fee": 0,
+        "tax_amount": 1079,
+        "tax_rate": 0.12,
+        "estimated_total": 10069,
+        "razorpay_order_id": "order_U4ofzt6hviEVj4",
+        "razorpay_payment_id": "pay_U4ohBnmY3rDOwu",
+        "razorpay_signature": "3f8641ce8f5a032b871827da07ade917d45c5c2f4b53ba00b282128d3ca17be8",
+        "payment_status": "PAID",
+        "order_status": "RTO_DELIVERED",
+        "checkout_session_id": "cs_1795698821639_8d6p8og0u",
+        "created_at": "2026-11-26T13:13:42.54+00:00",
+        "updated_at": "2026-11-26T13:16:59.389+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-2F544FB2",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-PROD-W-M",
+            "name": "Zari Embroidered Chanderi Kurta Set",
+            "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=1200&auto=format&fit=crop",
+            "price": 8990,
+            "gstRate": 0.12,
+            "colorHex": "#8A9A86",
+            "maxStock": 18,
+            "quantity": 1,
+            "gstAmount": 1079,
+            "lineTotal": 10069,
+            "productId": "prod-w-01",
+            "productSlug": "zari-embroidered-chanderi-kurta-set",
+            "selectedSize": "M",
+            "originalPrice": 10990,
+            "selectedColor": "Sage Green",
+            "taxableAmount": 8990
+          }
+        ],
+        "delivery_address": {
+          "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+          "city": "DHARMAPURI",
+          "name": "MoviN D",
+          "phone": "8903716144",
+          "state": "Tamil Nadu",
+          "country": "India",
+          "pincode": "636801",
+          "isDefault": true,
+          "addressType": "HOME",
+          "addressLine1": "3 21 Thottapavali village"
+        },
+        "subtotal": 8990,
+        "shipping_fee": 0,
+        "tax_amount": 1079,
+        "tax_rate": 0.12,
+        "estimated_total": 10069,
+        "razorpay_order_id": "order_U4ofraXktmfLIx",
+        "razorpay_payment_id": null,
+        "razorpay_signature": null,
+        "payment_status": "PENDING",
+        "order_status": "RETURNED",
+        "checkout_session_id": "cs_1795698814261_6m7f0x1rz",
+        "created_at": "2026-11-26T13:13:34.971+00:00",
+        "updated_at": "2026-11-26T13:25:05.495+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": "2026-11-26T13:22:22.063+00:00",
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "COMPLETED",
+        "refund_amount": 10069,
+        "refund_notes": "okkk",
+        "order_number": "ORD-87B05416",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "bdc5cc5c-2cf6-4887-86c7-7e89ae387a40",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-PROD-W-S",
+            "name": "Tailored Double-Breasted Wool Blazer",
+            "image": "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1200&auto=format&fit=crop",
+            "price": 9990,
+            "gstRate": 0.12,
+            "colorHex": "#141413",
+            "maxStock": 11,
+            "quantity": 4,
+            "gstAmount": 4795,
+            "lineTotal": 44755,
+            "productId": "prod-w-07",
+            "productSlug": "tailored-double-breasted-wool-blazer",
+            "selectedSize": "S",
+            "originalPrice": 11990,
+            "selectedColor": "Atelier Hue",
+            "taxableAmount": 39960
+          }
+        ],
+        "delivery_address": {
+          "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+          "city": "DHARMAPURI",
+          "name": "MoviN D",
+          "phone": "8903716144",
+          "state": "Tamil Nadu",
+          "country": "India",
+          "pincode": "636801",
+          "isDefault": true,
+          "addressType": "HOME",
+          "addressLine1": "3 21 Thottapavali village"
+        },
+        "subtotal": 39960,
+        "shipping_fee": 0,
+        "tax_amount": 4795,
+        "tax_rate": 0.12,
+        "estimated_total": 44755,
+        "razorpay_order_id": "order_U552V0EZBmiPPd",
+        "razorpay_payment_id": null,
+        "razorpay_signature": null,
+        "payment_status": "PENDING",
+        "order_status": "PENDING_PAYMENT",
+        "checkout_session_id": "cs_1795756444999_5ja3s8olw",
+        "created_at": "2026-11-27T05:14:05.809+00:00",
+        "updated_at": "2026-11-27T05:14:05.809+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": null,
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-BDC5CC5C",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      },
+      {
+        "id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "brand_id": "atelier-women",
+        "items": [
+          {
+            "sku": "SKU-PROD-W-S",
+            "name": "Tailored Double-Breasted Wool Blazer",
+            "image": "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=1200&auto=format&fit=crop",
+            "price": 9990,
+            "gstRate": 0.12,
+            "colorHex": "#141413",
+            "maxStock": 11,
+            "quantity": 1,
+            "gstAmount": 1199,
+            "lineTotal": 11189,
+            "productId": "prod-w-07",
+            "productSlug": "tailored-double-breasted-wool-blazer",
+            "selectedSize": "S",
+            "originalPrice": 11990,
+            "selectedColor": "Atelier Hue",
+            "taxableAmount": 9990
+          }
+        ],
+        "delivery_address": {
+          "id": "e67c7f14-5768-487b-b216-d83f1e2ac679",
+          "city": "DHARMAPURI",
+          "name": "MoviN D",
+          "phone": "8903716144",
+          "state": "Tamil Nadu",
+          "country": "India",
+          "pincode": "636801",
+          "isDefault": true,
+          "addressType": "HOME",
+          "addressLine1": "3 21 Thottapavali village"
+        },
+        "subtotal": 9990,
+        "shipping_fee": 0,
+        "tax_amount": 1199,
+        "tax_rate": 0.12,
+        "estimated_total": 11189,
+        "razorpay_order_id": "order_U55JdC2GcegGaU",
+        "razorpay_payment_id": "pay_U55Jw6MUfsVLqi",
+        "razorpay_signature": "c4d25746f06d91bed51eb40cf492aecc420dfc626672531b5b2e89b8ddbe0cbf",
+        "payment_status": "PAID",
+        "order_status": "RETURNED",
+        "checkout_session_id": "cs_1795757418021_80m1rh1gt",
+        "created_at": "2026-11-27T05:30:18.846+00:00",
+        "updated_at": "2026-11-27T05:33:09.473+00:00",
+        "courier_name": null,
+        "tracking_number": null,
+        "tracking_url": null,
+        "estimated_delivery_at": null,
+        "dispatched_at": null,
+        "delivered_at": "2026-11-27T05:32:47.357+00:00",
+        "cancellation_reason": null,
+        "cancellation_requested_at": null,
+        "refund_status": "NONE",
+        "refund_amount": 0,
+        "refund_notes": null,
+        "order_number": "ORD-6147A263",
+        "coupon_code": null,
+        "discount_amount": 0,
+        "cancelled_by": null,
+        "cancelled_at": null,
+        "shipping_state": null,
+        "shipping_pincode": null,
+        "razorpay_refund_id": null,
+        "refund_error": null
+      }
+    ],
+    "order_status_history": [
+      {
+        "id": "40d01780-5da4-41b5-85c0-c23fc2f43279",
+        "order_id": "2f544fb2-f1fc-4d17-a686-5c2484a7de6c",
+        "status": "ALLOCATED",
+        "title": "Allocated to Atelier Workshop",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:16:07.683567+00:00"
+      },
+      {
+        "id": "024d29dd-274b-4dd8-bcc3-9bc4d04b2033",
+        "order_id": "2f544fb2-f1fc-4d17-a686-5c2484a7de6c",
+        "status": "PACKED",
+        "title": "Inspected & Packaged in Luxury Box",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:16:14.736393+00:00"
+      },
+      {
+        "id": "f436de06-30d1-4e32-9b8b-48226265e753",
+        "order_id": "2f544fb2-f1fc-4d17-a686-5c2484a7de6c",
+        "status": "SHIPPED",
+        "title": "Dispatched via Premium Courier",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:16:19.361851+00:00"
+      },
+      {
+        "id": "5caf6589-ff25-495a-9b58-8a5da15ba96e",
+        "order_id": "2f544fb2-f1fc-4d17-a686-5c2484a7de6c",
+        "status": "OUT_FOR_DELIVERY",
+        "title": "Courier Out for Doorstep Delivery",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:16:38.775644+00:00"
+      },
+      {
+        "id": "10d74630-f33d-4e72-b2f1-f54657de7a73",
+        "order_id": "2f544fb2-f1fc-4d17-a686-5c2484a7de6c",
+        "status": "RTO_INITIATED",
+        "title": "Return to Origin (RTO) Initiated",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:16:45.766608+00:00"
+      },
+      {
+        "id": "851d64b9-937b-411f-9912-79ac8db7b91b",
+        "order_id": "2f544fb2-f1fc-4d17-a686-5c2484a7de6c",
+        "status": "RTO_DELIVERED",
+        "title": "RTO Parcel Returned to Atelier Vault",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:17:00.302558+00:00"
+      },
+      {
+        "id": "72b0255f-f6a1-4462-a35d-761b2544e7a0",
+        "order_id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "status": "CONFIRMED",
+        "title": "Payment Verified & Order Confirmed",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:20:02.885553+00:00"
+      },
+      {
+        "id": "ffede4f0-c8c2-40f9-a23a-09d52f3dbacf",
+        "order_id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "status": "ALLOCATED",
+        "title": "Allocated to Atelier Workshop",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:20:11.756378+00:00"
+      },
+      {
+        "id": "042b98ea-e3f5-4a0b-a927-cc9b573e0a42",
+        "order_id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "status": "PACKED",
+        "title": "Inspected & Packaged in Luxury Box",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:20:15.394793+00:00"
+      },
+      {
+        "id": "e858121b-e269-4727-a059-9b574a641d6d",
+        "order_id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "status": "SHIPPED",
+        "title": "Dispatched via Premium Courier",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:22:15.680679+00:00"
+      },
+      {
+        "id": "907288de-79d5-4547-9d64-f95c5ba80367",
+        "order_id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "status": "OUT_FOR_DELIVERY",
+        "title": "Courier Out for Doorstep Delivery",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:22:19.912413+00:00"
+      },
+      {
+        "id": "6fbaf860-f2ab-4d21-917f-debc18d5eeaf",
+        "order_id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "status": "DELIVERED",
+        "title": "Delivered to Customer Doorstep",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:22:23.009981+00:00"
+      },
+      {
+        "id": "2375fe2f-3636-4957-bfd4-da360ac09a45",
+        "order_id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "status": "RETURN_INITIATED",
+        "title": "Return & Refund Approved",
+        "description": "Size exchange marked as APPROVED via exchanges ledger.",
+        "location": null,
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:24:01.15884+00:00"
+      },
+      {
+        "id": "764e8f65-a0d5-44b5-8a6d-474c7b3e9777",
+        "order_id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "status": "RETURNED",
+        "title": "Return Completed & Settled",
+        "description": "Size exchange marked as COMPLETED via exchanges ledger.",
+        "location": null,
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:24:16.847675+00:00"
+      },
+      {
+        "id": "aa7de10e-370b-43f3-a8c4-3da570c976c2",
+        "order_id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "status": "RETURN_INITIATED",
+        "title": "Return & Refund Approved",
+        "description": "Size exchange marked as APPROVED via exchanges ledger.",
+        "location": null,
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:24:59.57598+00:00"
+      },
+      {
+        "id": "c5d20886-ebd6-44ee-97f3-cf9d90200b78",
+        "order_id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "status": "RETURNED",
+        "title": "Return Completed & Settled",
+        "description": "Size exchange marked as COMPLETED via exchanges ledger.",
+        "location": null,
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:25:06.696485+00:00"
+      },
+      {
+        "id": "78d85ac6-9c8f-492b-901f-867d8d9aab5f",
+        "order_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "status": "ALLOCATED",
+        "title": "Allocated to Atelier Workshop",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-27T05:31:54.319423+00:00"
+      },
+      {
+        "id": "f1598226-91a2-4274-8f9c-f9f9982e863b",
+        "order_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "status": "PACKED",
+        "title": "Inspected & Packaged in Luxury Box",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-27T05:32:05.859713+00:00"
+      },
+      {
+        "id": "e2d1e636-0ea7-48af-96b5-4175af51eecd",
+        "order_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "status": "SHIPPED",
+        "title": "Dispatched via Premium Courier",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-27T05:32:13.673107+00:00"
+      },
+      {
+        "id": "39498739-e2ca-4419-a870-4948cf5d923a",
+        "order_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "status": "OUT_FOR_DELIVERY",
+        "title": "Courier Out for Doorstep Delivery",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-27T05:32:43.469149+00:00"
+      },
+      {
+        "id": "092ec252-d7c3-4202-8cbd-24454aacc625",
+        "order_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "status": "DELIVERED",
+        "title": "Delivered to Customer Doorstep",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-27T05:32:49.124305+00:00"
+      },
+      {
+        "id": "27ffe623-b7d5-4f23-955c-672af92bd4d7",
+        "order_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "status": "RETURN_INITIATED",
+        "title": "7-Day Luxury Return Requested",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-27T05:33:04.403321+00:00"
+      },
+      {
+        "id": "889dd4ce-8e68-46d4-b363-d9c7c2c88fea",
+        "order_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "status": "RETURNED",
+        "title": "QC Inspection Passed & Return Settled",
+        "description": null,
+        "location": "Main Atelier Fulfillment Center, Mumbai",
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-27T05:33:11.230786+00:00"
+      }
+    ],
+    "order_requests": [
+      {
+        "id": "d30aa919-9540-4826-b40e-97eef08447fb",
+        "order_id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "request_type": "CANCELLATION",
+        "status": "UNDER_REVIEW",
+        "items": [],
+        "reason": "Ordered wrong size or color variant",
+        "customer_notes": "noooooo",
+        "photos": [],
+        "requested_exchange_size": null,
+        "refund_amount": 10069,
+        "admin_notes": "okkk",
+        "reviewed_by": null,
+        "reviewed_at": "2026-11-26T13:24:42.643+00:00",
+        "created_at": "2026-11-26T13:19:26.28055+00:00",
+        "updated_at": "2026-11-26T13:24:42.642+00:00",
+        "replacement_sku": null,
+        "replacement_size": null,
+        "notes": null,
+        "refund_status": "NONE",
+        "received_at": null,
+        "inspected_at": null,
+        "inspection_outcome": null,
+        "replacement_order_id": null,
+        "razorpay_refund_id": null,
+        "refund_error": null,
+        "refund_initiated_at": null,
+        "refund_completed_at": null
+      },
+      {
+        "id": "8b9e70a9-ef8a-4428-a1ae-b4b17adad307",
+        "order_id": "87b05416-3265-45f1-ae65-c7b21bec1df3",
+        "customer_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "request_type": "EXCHANGE",
+        "status": "COMPLETED",
+        "items": [
+          {
+            "sku": "SKU-PROD-W-M",
+            "name": "Zari Embroidered Chanderi Kurta Set",
+            "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=1200&auto=format&fit=crop",
+            "price": 8990,
+            "gstRate": 0.12,
+            "colorHex": "#8A9A86",
+            "maxStock": 18,
+            "quantity": 1,
+            "gstAmount": 1079,
+            "lineTotal": 10069,
+            "productId": "prod-w-01",
+            "productSlug": "zari-embroidered-chanderi-kurta-set",
+            "selectedSize": "M",
+            "originalPrice": 10990,
+            "selectedColor": "Sage Green",
+            "taxableAmount": 8990
+          }
+        ],
+        "reason": "Garment is too snug in the bust/waist",
+        "customer_notes": null,
+        "photos": [],
+        "requested_exchange_size": "XXL",
+        "refund_amount": 10069,
+        "admin_notes": "Size exchange marked as COMPLETED via exchanges ledger.",
+        "reviewed_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "reviewed_at": "2026-11-26T13:25:05.088+00:00",
+        "created_at": "2026-11-26T13:22:36.730277+00:00",
+        "updated_at": "2026-11-26T13:25:05.088+00:00",
+        "replacement_sku": null,
+        "replacement_size": null,
+        "notes": null,
+        "refund_status": "NONE",
+        "received_at": null,
+        "inspected_at": null,
+        "inspection_outcome": null,
+        "replacement_order_id": null,
+        "razorpay_refund_id": null,
+        "refund_error": null,
+        "refund_initiated_at": null,
+        "refund_completed_at": null
+      }
+    ],
+    "payment_events": [
+      {
+        "id": "evt_pay_TEST_1795531317710",
+        "type": "payment.captured",
+        "payload": {
+          "amount": 2072000,
+          "orderId": "60c96b47-a769-4e45-8dc1-eb04dbb804a7",
+          "verifiedAt": "2026-11-24T14:41:57.978Z",
+          "razorpayOrderId": "order_RZP_TEST_1795531316390",
+          "razorpayPaymentId": "pay_TEST_1795531317710"
+        },
+        "processed_at": "2026-11-24T14:41:57.978+00:00"
+      },
+      {
+        "id": "evt_pay_RZP_ATELIER_TEST_2026_834513_01",
+        "type": "payment.captured",
+        "payload": {
+          "amount": 2744000,
+          "orderId": "b33da7b8-3fbd-4fc3-a642-c45b970a91ae",
+          "currency": "INR",
+          "verifiedAt": "2026-11-24T12:50:36.683+00:00",
+          "customerName": "Ananya Singhania",
+          "razorpayOrderId": "order_RZP_ATELIER_TEST_2026_834513_01",
+          "razorpayPaymentId": "pay_RZP_ATELIER_TEST_2026_834513_01"
+        },
+        "processed_at": "2026-11-24T12:50:36.683+00:00"
+      },
+      {
+        "id": "evt_pay_RZP_ATELIER_TEST_2026_834513_02",
+        "type": "payment.captured",
+        "payload": {
+          "amount": 1881600,
+          "orderId": "8878b48d-fcc2-491d-b860-a3edf7d42e31",
+          "currency": "INR",
+          "verifiedAt": "2026-11-24T09:50:36.683+00:00",
+          "customerName": "Rhea Kapoor",
+          "razorpayOrderId": "order_RZP_ATELIER_TEST_2026_834513_02",
+          "razorpayPaymentId": "pay_RZP_ATELIER_TEST_2026_834513_02"
+        },
+        "processed_at": "2026-11-24T09:50:36.683+00:00"
+      },
+      {
+        "id": "evt_pay_RZP_ATELIER_TEST_2026_834513_03",
+        "type": "payment.captured",
+        "payload": {
+          "amount": 1064000,
+          "orderId": "7458101d-e760-446e-9a93-aa4b78106da5",
+          "currency": "INR",
+          "verifiedAt": "2026-11-23T14:50:36.683+00:00",
+          "customerName": "Tara Sutaria",
+          "razorpayOrderId": "order_RZP_ATELIER_TEST_2026_834513_03",
+          "razorpayPaymentId": "pay_RZP_ATELIER_TEST_2026_834513_03"
+        },
+        "processed_at": "2026-11-23T14:50:36.683+00:00"
+      },
+      {
+        "id": "evt_pay_U4ohBnmY3rDOwu_1795698909655",
+        "type": "payment.captured",
+        "payload": {
+          "orderId": "2f544fb2-f1fc-4d17-a686-5c2484a7de6c",
+          "verifiedAt": "2026-11-26T13:15:09.105Z",
+          "razorpayOrderId": "order_U4ofzt6hviEVj4",
+          "razorpayPaymentId": "pay_U4ohBnmY3rDOwu"
+        },
+        "processed_at": "2026-11-26T13:15:09.105+00:00"
+      },
+      {
+        "id": "evt_pay_U55Jw6MUfsVLqi_1795757456777",
+        "type": "payment.captured",
+        "payload": {
+          "orderId": "6147a263-85d0-4786-9f1a-152120a4988b",
+          "verifiedAt": "2026-11-27T05:30:56.220Z",
+          "razorpayOrderId": "order_U55JdC2GcegGaU",
+          "razorpayPaymentId": "pay_U55Jw6MUfsVLqi"
+        },
+        "processed_at": "2026-11-27T05:30:56.22+00:00"
+      }
+    ],
+    "carts": [
+      {
+        "id": "fa8a1242-88ac-47e0-a889-37611e3526af",
+        "user_id": "1db9385d-e785-4730-97cf-9fe7e1aff83e",
+        "applied_coupon_code": null,
+        "created_at": "2026-11-19T11:09:30.667+00:00",
+        "updated_at": "2026-11-19T11:09:30.608+00:00"
+      },
+      {
+        "id": "4c8daed5-7a74-4890-872c-263421408046",
+        "user_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "applied_coupon_code": null,
+        "created_at": "2026-11-24T06:31:11.939435+00:00",
+        "updated_at": "2026-11-24T06:31:11.852+00:00"
+      }
+    ],
+    "cart_items": [],
+    "wishlists": [
+      {
+        "id": "1db9385d-e785-4730-97cf-9fe7e1aff83e",
+        "user_id": "1db9385d-e785-4730-97cf-9fe7e1aff83e",
+        "created_at": "2026-11-18T10:08:42.721736+00:00",
+        "updated_at": "2026-11-19T11:11:34.674+00:00"
+      }
+    ],
+    "wishlist_items": [],
+    "product_reviews": [],
+    "customer_notifications": [],
+    "vendors": [
+      {
+        "id": "b2616c35-9935-4921-9aec-cf602645569a",
+        "code": "VND-168",
+        "name": "Yectra Technologies",
+        "contact_person": "MoviN D",
+        "phone": "+918903716144",
+        "email": "thanamovin1997@gmail.com",
+        "gstin": null,
+        "pan": null,
+        "address": "Main Studio / Unspecified Address",
+        "state": "Tamil Nadu",
+        "pincode": "636801",
+        "payment_terms": "Net 30",
+        "bank_details": {
+          "ifsc": "",
+          "bankName": "",
+          "accountHolder": "",
+          "accountNumber": ""
+        },
+        "notes": null,
+        "status": "INACTIVE",
+        "created_at": "2026-11-26T13:08:27.05416+00:00",
+        "updated_at": "2026-11-26T13:09:14.845+00:00"
+      },
+      {
+        "id": "6b240d80-f0d1-4977-bcbd-42a5676adbb7",
+        "code": "VND-999",
+        "name": "Yectra Technologies",
+        "contact_person": "MoviN D",
+        "phone": "+918903716144",
+        "email": "thanamovin1997@gmail.com",
+        "gstin": null,
+        "pan": null,
+        "address": "Main Studio / Unspecified Address",
+        "state": "Tamil Nadu",
+        "pincode": "636801",
+        "payment_terms": "Net 30",
+        "bank_details": {
+          "ifsc": "",
+          "bankName": "",
+          "accountHolder": "",
+          "accountNumber": ""
+        },
+        "notes": null,
+        "status": "ACTIVE",
+        "created_at": "2026-11-26T13:11:19.861106+00:00",
+        "updated_at": "2026-11-26T13:11:19.861106+00:00"
+      }
+    ],
+    "purchase_orders": [
+      {
+        "id": "f71de696-a2db-42e6-afba-af2bdbdec0ca",
+        "po_number": "PO-2026-2692",
+        "vendor_id": "b2616c35-9935-4921-9aec-cf602645569a",
+        "order_date": "2026-11-26",
+        "expected_delivery_date": "2026-12-10",
+        "delivery_location": "Main Atelier Vault, Mumbai",
+        "payment_terms": "Net 30",
+        "status": "ORDERED",
+        "subtotal": 80000,
+        "tax_amount": 9600,
+        "grand_total": 89600,
+        "notes": null,
+        "created_by": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "created_at": "2026-11-26T13:08:41.417217+00:00",
+        "updated_at": "2026-11-26T13:08:41.417217+00:00"
+      }
+    ],
+    "purchase_order_items": [
+      {
+        "id": "23d439a6-9bc3-4ac7-be72-02936b430be6",
+        "po_id": "f71de696-a2db-42e6-afba-af2bdbdec0ca",
+        "product_id": null,
+        "sku": "ATL-DRS-001-S",
+        "product_name": "Chanderi Silk Anarkali Gown",
+        "size": "S",
+        "ordered_quantity": 25,
+        "received_quantity": 0,
+        "unit_cost": 3200,
+        "gst_rate": 0.12,
+        "gst_amount": 9600,
+        "line_total": 89600,
+        "created_at": "2026-11-26T13:08:41.922167+00:00"
+      }
+    ],
+    "goods_receipts": [],
+    "goods_receipt_items": [],
+    "supplier_invoices": [
+      {
+        "id": "2066dbd5-a059-47dc-bc58-d1787169c17b",
+        "invoice_number": "56RTRYTRY",
+        "vendor_id": "6b240d80-f0d1-4977-bcbd-42a5676adbb7",
+        "po_id": null,
+        "invoice_date": "2026-11-26",
+        "due_date": "2026-12-26",
+        "taxable_amount": 454,
+        "gst_amount": 54.48,
+        "total_amount": 508.48,
+        "paid_amount": 508.48,
+        "status": "PAID",
+        "document_url": null,
+        "verification_notes": null,
+        "created_at": "2026-11-26T13:11:34.273325+00:00",
+        "updated_at": "2026-11-26T13:11:51.804+00:00"
+      }
+    ],
+    "supplier_payments": [
+      {
+        "id": "3390cd3d-a939-4cc6-880a-c38f25f9800b",
+        "payment_reference": "SPY-2026-82026",
+        "vendor_id": "6b240d80-f0d1-4977-bcbd-42a5676adbb7",
+        "invoice_id": "2066dbd5-a059-47dc-bc58-d1787169c17b",
+        "payment_date": "2026-11-26",
+        "amount": 508.48,
+        "payment_method": "NEFT",
+        "transaction_reference": null,
+        "notes": "fggfhf",
+        "created_by": null,
+        "created_at": "2026-11-26T13:11:51.866865+00:00"
+      }
+    ],
+    "vendor_returns": [
+      {
+        "id": "baaf2d15-6272-4492-9ac9-911189a654a4",
+        "return_number": "VRT-2026-3387",
+        "vendor_id": "6b240d80-f0d1-4977-bcbd-42a5676adbb7",
+        "grn_id": null,
+        "po_id": null,
+        "sku": "U6UYT",
+        "quantity": 1,
+        "reason": "Fabric Defect / QC Rejection",
+        "return_date": "2026-11-26",
+        "credit_note_reference": "rtrt",
+        "status": "ACCEPTED",
+        "notes": "ghg",
+        "created_by": null,
+        "created_at": "2026-11-26T13:12:06.235194+00:00"
+      },
+      {
+        "id": "9ab1ac61-1e41-4e4c-93b1-bcdbe11938a1",
+        "return_number": "VRT-2026-5108",
+        "vendor_id": "6b240d80-f0d1-4977-bcbd-42a5676adbb7",
+        "grn_id": null,
+        "po_id": null,
+        "sku": "TRYH",
+        "quantity": 1,
+        "reason": "Fabric Defect / QC Rejection",
+        "return_date": "2026-11-26",
+        "credit_note_reference": "fgf",
+        "status": "REJECTED",
+        "notes": "fgf",
+        "created_by": null,
+        "created_at": "2026-11-26T13:12:41.256144+00:00"
+      }
+    ],
+    "coupons": [
+      {
+        "id": "4d179e29-0616-4bed-969f-86a2dc83f9c3",
+        "code": "PRIVACYATELIERWOMENCOM",
+        "description": "retfg",
+        "discount_type": "PERCENTAGE",
+        "discount_value": 15,
+        "min_order_value": 4,
+        "max_discount": 5,
+        "usage_limit": 1,
+        "used_count": 0,
+        "valid_from": "2026-11-26T00:00:00+00:00",
+        "valid_until": "2026-11-28T00:00:00+00:00",
+        "is_active": true,
+        "created_at": "2026-11-26T13:26:35.652845+00:00",
+        "updated_at": "2026-11-26T13:26:34.863+00:00",
+        "per_customer_limit": null,
+        "eligible_product_ids": [],
+        "eligible_category_slugs": []
+      },
+      {
+        "id": "d486cd0c-5a7d-439a-bd59-3ae7f21f43fa",
+        "code": "ADMINGREENMARTCOM00",
+        "description": "tuutututu",
+        "discount_type": "PERCENTAGE",
+        "discount_value": 15,
+        "min_order_value": 8555,
+        "max_discount": 4445,
+        "usage_limit": 1,
+        "used_count": 0,
+        "valid_from": "2026-11-27T00:00:00+00:00",
+        "valid_until": "2026-11-29T00:00:00+00:00",
+        "is_active": true,
+        "created_at": "2026-11-27T05:19:01.831544+00:00",
+        "updated_at": "2026-11-27T05:18:59.767+00:00",
+        "per_customer_limit": null,
+        "eligible_product_ids": [],
+        "eligible_category_slugs": []
+      }
+    ],
+    "order_coupon_redemptions": [],
+    "campaigns": [
+      {
+        "id": "d26bcccd-8527-4a24-8794-28dc35aa6d17",
+        "name": "rtetret",
+        "slug": "rtetret",
+        "description": "retret",
+        "start_date": "2026-11-26",
+        "end_date": null,
+        "is_active": true,
+        "created_at": "2026-11-26T13:26:55.238959+00:00",
+        "updated_at": "2026-11-26T13:26:54.459+00:00",
+        "subtitle": null,
+        "hero_image": null,
+        "provenance_title": null,
+        "provenance_desc": null,
+        "cta_label": null,
+        "cta_href": null,
+        "featured_product_ids": [],
+        "featured_collection_slugs": []
+      }
+    ],
+    "banners": [
+      {
+        "id": "38303d74-87b3-4a53-8b94-898361edd71b",
+        "title": "fdsfss",
+        "image_url": "https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/products/1795699638970_6b83b93d.jpg",
+        "mobile_image_url": null,
+        "alt_text": "fdsfss",
+        "destination_url": "/",
+        "display_order": 0,
+        "is_active": false,
+        "start_date": "2026-11-26T13:27:31.306+00:00",
+        "end_date": null,
+        "created_at": "2026-11-26T13:27:32.231154+00:00",
+        "updated_at": "2026-11-26T13:27:50.096+00:00"
+      }
+    ],
+    "store_settings": [
+      {
+        "key": "tax",
+        "value": {
+          "defaultGstRate": 0.12,
+          "apparelLowGstRate": 0.05,
+          "apparelLowThreshold": 1000,
+          "apparelStandardGstRate": 0.12
+        },
+        "description": "GST and tax calculation parameters",
+        "updated_at": "2026-11-26T09:15:32.426516+00:00",
+        "updated_by": null
+      },
+      {
+        "key": "shipping",
+        "value": {
+          "maxShippingCap": 250,
+          "weightSlabGrams": 500,
+          "returnWindowDays": 7,
+          "expressDeliveryDays": 3,
+          "standardShippingFee": 0,
+          "freeShippingThreshold": 1500
+        },
+        "description": "Shipping and delivery business rules",
+        "updated_at": "2026-11-27T07:05:00.087157+00:00",
+        "updated_by": null
+      },
+      {
+        "key": "general",
+        "value": {
+          "address": "Elavin House, 42 Altamount Road, Cumballa Hill, Mumbai, MH 400026, India",
+          "dpoName": "Priya V. Sharma, Head of Governance",
+          "logoUrl": "",
+          "tagline": "Refined Women’s Couture & Contemporary Silhouettes",
+          "currency": "INR",
+          "dpoEmail": "privacy@elavinfashionhub.com",
+          "timezone": "Asia/Kolkata",
+          "storeName": "Elavin Fashion Hub",
+          "supportEmail": "concierge@elavinfashionhub.com",
+          "supportPhone": "+91 22 6900 4800",
+          "operatingHours": "Monday – Saturday, 10:00 AM – 7:00 PM IST",
+          "maintenanceMode": false
+        },
+        "description": "General brand and operating settings",
+        "updated_at": "2026-11-27T09:07:46.933+00:00",
+        "updated_by": null
+      }
+    ],
+    "shipping_state_rates": [
+      {
+        "state_code": "AP",
+        "state_name": "Andhra Pradesh",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 120,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "AR",
+        "state_name": "Arunachal Pradesh",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 180,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "AS",
+        "state_name": "Assam",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 160,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "BR",
+        "state_name": "Bihar",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 140,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "CG",
+        "state_name": "Chhattisgarh",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 130,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "GA",
+        "state_name": "Goa",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 100,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "GJ",
+        "state_name": "Gujarat",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 100,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "HR",
+        "state_name": "Haryana",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 110,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "HP",
+        "state_name": "Himachal Pradesh",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 140,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "JH",
+        "state_name": "Jharkhand",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 140,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "KA",
+        "state_name": "Karnataka",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 110,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "KL",
+        "state_name": "Kerala",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 120,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "MP",
+        "state_name": "Madhya Pradesh",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 120,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "MH",
+        "state_name": "Maharashtra",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 80,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "MN",
+        "state_name": "Manipur",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 180,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "ML",
+        "state_name": "Meghalaya",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 170,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "MZ",
+        "state_name": "Mizoram",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 180,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "NL",
+        "state_name": "Nagaland",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 180,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "OD",
+        "state_name": "Odisha",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 130,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "PB",
+        "state_name": "Punjab",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 120,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "RJ",
+        "state_name": "Rajasthan",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 110,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "SK",
+        "state_name": "Sikkim",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 170,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "TN",
+        "state_name": "Tamil Nadu",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 120,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "TS",
+        "state_name": "Telangana",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 110,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "TR",
+        "state_name": "Tripura",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 180,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "UP",
+        "state_name": "Uttar Pradesh",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 120,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "UK",
+        "state_name": "Uttarakhand",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 130,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "WB",
+        "state_name": "West Bengal",
+        "is_ut": false,
+        "base_weight_grams": 500,
+        "rate_per_slab": 130,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "AN",
+        "state_name": "Andaman and Nicobar Islands",
+        "is_ut": true,
+        "base_weight_grams": 500,
+        "rate_per_slab": 220,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "CH",
+        "state_name": "Chandigarh",
+        "is_ut": true,
+        "base_weight_grams": 500,
+        "rate_per_slab": 110,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "DN",
+        "state_name": "Dadra and Nagar Haveli and Daman and Diu",
+        "is_ut": true,
+        "base_weight_grams": 500,
+        "rate_per_slab": 100,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "DL",
+        "state_name": "Delhi",
+        "is_ut": true,
+        "base_weight_grams": 500,
+        "rate_per_slab": 100,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "JK",
+        "state_name": "Jammu and Kashmir",
+        "is_ut": true,
+        "base_weight_grams": 500,
+        "rate_per_slab": 160,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "LA",
+        "state_name": "Ladakh",
+        "is_ut": true,
+        "base_weight_grams": 500,
+        "rate_per_slab": 200,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "LD",
+        "state_name": "Lakshadweep",
+        "is_ut": true,
+        "base_weight_grams": 500,
+        "rate_per_slab": 220,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      },
+      {
+        "state_code": "PY",
+        "state_name": "Puducherry",
+        "is_ut": true,
+        "base_weight_grams": 500,
+        "rate_per_slab": 120,
+        "is_enabled": true,
+        "updated_at": "2026-11-27T07:05:00.087157+00:00"
+      }
+    ],
+    "pincode_state_prefixes": [
+      {
+        "prefix": "110",
+        "state_code": "DL"
+      },
+      {
+        "prefix": "121",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "122",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "123",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "124",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "125",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "126",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "127",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "128",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "129",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "130",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "131",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "132",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "133",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "134",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "135",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "136",
+        "state_code": "HR"
+      },
+      {
+        "prefix": "140",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "141",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "142",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "143",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "144",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "145",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "146",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "147",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "148",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "149",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "150",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "151",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "152",
+        "state_code": "PB"
+      },
+      {
+        "prefix": "160",
+        "state_code": "CH"
+      },
+      {
+        "prefix": "171",
+        "state_code": "HP"
+      },
+      {
+        "prefix": "172",
+        "state_code": "HP"
+      },
+      {
+        "prefix": "173",
+        "state_code": "HP"
+      },
+      {
+        "prefix": "174",
+        "state_code": "HP"
+      },
+      {
+        "prefix": "175",
+        "state_code": "HP"
+      },
+      {
+        "prefix": "176",
+        "state_code": "HP"
+      },
+      {
+        "prefix": "177",
+        "state_code": "HP"
+      },
+      {
+        "prefix": "180",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "181",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "182",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "183",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "184",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "185",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "186",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "187",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "188",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "189",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "190",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "191",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "192",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "193",
+        "state_code": "JK"
+      },
+      {
+        "prefix": "194",
+        "state_code": "LA"
+      },
+      {
+        "prefix": "201",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "202",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "203",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "204",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "205",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "206",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "207",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "208",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "209",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "210",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "211",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "212",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "213",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "214",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "215",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "216",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "217",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "218",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "219",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "220",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "221",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "222",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "223",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "224",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "225",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "226",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "227",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "228",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "229",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "230",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "231",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "232",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "233",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "234",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "235",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "236",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "237",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "238",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "239",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "240",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "241",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "242",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "243",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "244",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "245",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "246",
+        "state_code": "UK"
+      },
+      {
+        "prefix": "247",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "248",
+        "state_code": "UK"
+      },
+      {
+        "prefix": "249",
+        "state_code": "UK"
+      },
+      {
+        "prefix": "250",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "251",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "252",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "253",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "254",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "255",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "256",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "257",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "258",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "259",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "260",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "261",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "262",
+        "state_code": "UK"
+      },
+      {
+        "prefix": "263",
+        "state_code": "UK"
+      },
+      {
+        "prefix": "271",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "272",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "273",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "274",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "275",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "276",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "277",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "278",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "279",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "280",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "281",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "282",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "283",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "284",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "285",
+        "state_code": "UP"
+      },
+      {
+        "prefix": "301",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "302",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "303",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "304",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "305",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "306",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "307",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "308",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "309",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "310",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "311",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "312",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "313",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "314",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "315",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "316",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "317",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "318",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "319",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "320",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "321",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "322",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "323",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "324",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "325",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "326",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "327",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "328",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "329",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "330",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "331",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "332",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "333",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "334",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "335",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "336",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "337",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "338",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "339",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "340",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "341",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "342",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "343",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "344",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "345",
+        "state_code": "RJ"
+      },
+      {
+        "prefix": "360",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "361",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "362",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "363",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "364",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "365",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "366",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "367",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "368",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "369",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "370",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "371",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "372",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "373",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "374",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "375",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "376",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "377",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "378",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "379",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "380",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "381",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "382",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "383",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "384",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "385",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "386",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "387",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "388",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "389",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "390",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "391",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "392",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "393",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "394",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "395",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "396",
+        "state_code": "GJ"
+      },
+      {
+        "prefix": "400",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "401",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "402",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "403",
+        "state_code": "GA"
+      },
+      {
+        "prefix": "404",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "405",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "406",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "407",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "408",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "409",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "410",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "411",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "412",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "413",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "414",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "415",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "416",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "417",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "418",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "419",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "420",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "421",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "422",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "423",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "424",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "425",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "426",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "427",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "428",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "429",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "430",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "431",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "432",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "433",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "434",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "435",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "436",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "437",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "438",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "439",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "440",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "441",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "442",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "443",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "444",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "445",
+        "state_code": "MH"
+      },
+      {
+        "prefix": "450",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "451",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "452",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "453",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "454",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "455",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "456",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "457",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "458",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "459",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "460",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "461",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "462",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "463",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "464",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "465",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "466",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "467",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "468",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "469",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "470",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "471",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "472",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "473",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "474",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "475",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "476",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "477",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "478",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "479",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "480",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "481",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "482",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "483",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "484",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "485",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "486",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "487",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "488",
+        "state_code": "MP"
+      },
+      {
+        "prefix": "490",
+        "state_code": "CG"
+      },
+      {
+        "prefix": "491",
+        "state_code": "CG"
+      },
+      {
+        "prefix": "492",
+        "state_code": "CG"
+      },
+      {
+        "prefix": "493",
+        "state_code": "CG"
+      },
+      {
+        "prefix": "494",
+        "state_code": "CG"
+      },
+      {
+        "prefix": "495",
+        "state_code": "CG"
+      },
+      {
+        "prefix": "496",
+        "state_code": "CG"
+      },
+      {
+        "prefix": "497",
+        "state_code": "CG"
+      },
+      {
+        "prefix": "500",
+        "state_code": "TS"
+      },
+      {
+        "prefix": "501",
+        "state_code": "TS"
+      },
+      {
+        "prefix": "502",
+        "state_code": "TS"
+      },
+      {
+        "prefix": "503",
+        "state_code": "TS"
+      },
+      {
+        "prefix": "504",
+        "state_code": "TS"
+      },
+      {
+        "prefix": "505",
+        "state_code": "TS"
+      },
+      {
+        "prefix": "506",
+        "state_code": "TS"
+      },
+      {
+        "prefix": "507",
+        "state_code": "TS"
+      },
+      {
+        "prefix": "508",
+        "state_code": "TS"
+      },
+      {
+        "prefix": "509",
+        "state_code": "TS"
+      },
+      {
+        "prefix": "515",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "516",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "517",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "518",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "519",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "520",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "521",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "522",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "523",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "524",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "525",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "526",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "527",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "528",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "529",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "530",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "531",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "532",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "533",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "534",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "535",
+        "state_code": "AP"
+      },
+      {
+        "prefix": "560",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "561",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "562",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "563",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "564",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "565",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "566",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "567",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "568",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "569",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "570",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "571",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "572",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "573",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "574",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "575",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "576",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "577",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "578",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "579",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "580",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "581",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "582",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "583",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "584",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "585",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "586",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "587",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "588",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "589",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "590",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "591",
+        "state_code": "KA"
+      },
+      {
+        "prefix": "600",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "601",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "602",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "603",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "604",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "606",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "607",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "608",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "609",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "610",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "611",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "612",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "613",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "614",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "615",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "616",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "617",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "618",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "619",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "620",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "621",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "622",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "623",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "624",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "625",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "626",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "627",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "628",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "629",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "630",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "631",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "632",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "633",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "634",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "635",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "636",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "637",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "638",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "639",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "640",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "641",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "642",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "643",
+        "state_code": "TN"
+      },
+      {
+        "prefix": "670",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "671",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "672",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "673",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "674",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "675",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "676",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "677",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "678",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "679",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "680",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "681",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "682",
+        "state_code": "LD"
+      },
+      {
+        "prefix": "683",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "684",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "685",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "686",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "687",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "688",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "689",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "690",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "691",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "692",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "693",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "694",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "695",
+        "state_code": "KL"
+      },
+      {
+        "prefix": "700",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "701",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "702",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "703",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "704",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "705",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "706",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "707",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "708",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "709",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "710",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "711",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "712",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "713",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "714",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "715",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "716",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "717",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "718",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "719",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "720",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "721",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "722",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "723",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "724",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "725",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "726",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "727",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "728",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "729",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "730",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "731",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "732",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "733",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "734",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "735",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "736",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "737",
+        "state_code": "SK"
+      },
+      {
+        "prefix": "741",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "742",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "743",
+        "state_code": "WB"
+      },
+      {
+        "prefix": "744",
+        "state_code": "AN"
+      },
+      {
+        "prefix": "751",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "752",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "753",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "754",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "755",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "756",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "757",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "758",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "759",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "760",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "761",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "762",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "763",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "764",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "765",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "766",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "767",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "768",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "769",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "770",
+        "state_code": "OD"
+      },
+      {
+        "prefix": "781",
+        "state_code": "AS"
+      },
+      {
+        "prefix": "782",
+        "state_code": "AS"
+      },
+      {
+        "prefix": "783",
+        "state_code": "AS"
+      },
+      {
+        "prefix": "784",
+        "state_code": "AS"
+      },
+      {
+        "prefix": "785",
+        "state_code": "AS"
+      },
+      {
+        "prefix": "786",
+        "state_code": "AS"
+      },
+      {
+        "prefix": "787",
+        "state_code": "AS"
+      },
+      {
+        "prefix": "788",
+        "state_code": "AS"
+      },
+      {
+        "prefix": "790",
+        "state_code": "AR"
+      },
+      {
+        "prefix": "791",
+        "state_code": "AR"
+      },
+      {
+        "prefix": "792",
+        "state_code": "AR"
+      },
+      {
+        "prefix": "793",
+        "state_code": "ML"
+      },
+      {
+        "prefix": "794",
+        "state_code": "ML"
+      },
+      {
+        "prefix": "795",
+        "state_code": "MN"
+      },
+      {
+        "prefix": "796",
+        "state_code": "MZ"
+      },
+      {
+        "prefix": "797",
+        "state_code": "NL"
+      },
+      {
+        "prefix": "798",
+        "state_code": "NL"
+      },
+      {
+        "prefix": "799",
+        "state_code": "TR"
+      },
+      {
+        "prefix": "800",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "801",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "802",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "803",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "804",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "805",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "806",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "807",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "808",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "809",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "810",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "811",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "812",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "813",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "814",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "815",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "816",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "821",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "822",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "823",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "824",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "825",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "826",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "827",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "828",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "829",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "830",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "831",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "832",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "833",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "834",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "835",
+        "state_code": "JH"
+      },
+      {
+        "prefix": "841",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "842",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "843",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "844",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "845",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "846",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "847",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "848",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "849",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "850",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "851",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "852",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "853",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "854",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "855",
+        "state_code": "BR"
+      },
+      {
+        "prefix": "605",
+        "state_code": "PY"
+      },
+      {
+        "prefix": "6096",
+        "state_code": "PY"
+      },
+      {
+        "prefix": "673310",
+        "state_code": "PY"
+      },
+      {
+        "prefix": "533464",
+        "state_code": "PY"
+      },
+      {
+        "prefix": "396210",
+        "state_code": "DN"
+      },
+      {
+        "prefix": "396220",
+        "state_code": "DN"
+      },
+      {
+        "prefix": "396230",
+        "state_code": "DN"
+      },
+      {
+        "prefix": "396240",
+        "state_code": "DN"
+      },
+      {
+        "prefix": "362520",
+        "state_code": "DN"
+      },
+      {
+        "prefix": "2447",
+        "state_code": "UK"
+      },
+      {
+        "prefix": "2476",
+        "state_code": "UK"
+      }
+    ],
+    "audit_logs": [
+      {
+        "id": "be9498c6-cf5d-4a61-bb33-9aac6e8ae4ea",
+        "user_id": null,
+        "action": "TEST_AUDIT",
+        "entity_type": "SYSTEM",
+        "entity_id": "test-1",
+        "metadata": {
+          "test": true
+        },
+        "created_at": "2026-11-26T15:29:13.734021+00:00",
+        "staff_email": null,
+        "actor_id": null,
+        "actor_role": "ServiceRole"
+      },
+      {
+        "id": "9946896d-87c5-4a48-bfc4-ecb57a15711b",
+        "user_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "action": "COUPON_CREATE",
+        "entity_type": "COUPON",
+        "entity_id": "d486cd0c-5a7d-439a-bd59-3ae7f21f43fa",
+        "metadata": {
+          "code": "ADMINGREENMARTCOM00",
+          "staffEmail": "movin@gmail.com",
+          "discountType": "PERCENTAGE",
+          "discountValue": 15
+        },
+        "created_at": "2026-11-27T05:19:02.343099+00:00",
+        "staff_email": null,
+        "actor_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "actor_role": "SuperAdmin"
+      },
+      {
+        "id": "9a6d0a3f-934d-4fa3-a460-77beedfb236a",
+        "user_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "action": "PRODUCT_UPDATE",
+        "entity_type": "PRODUCT",
+        "entity_id": "173cbc75-1d24-4754-8074-4af9170cf4dc",
+        "metadata": {
+          "sku": "SKU-TUN-695631",
+          "name": "[E2E_TEST] Chanderi Gold Tunic 695631",
+          "totalStock": 15
+        },
+        "created_at": "2026-11-27T05:27:17.482848+00:00",
+        "staff_email": null,
+        "actor_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "actor_role": "SuperAdmin"
+      },
+      {
+        "id": "7da6502b-9358-476d-8b4b-c6a02cb72929",
+        "user_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "action": "ORDER_STATUS_UPDATE",
+        "entity_type": "ORDER",
+        "entity_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "metadata": {
+          "toStatus": "ALLOCATED",
+          "fromStatus": "CONFIRMED"
+        },
+        "created_at": "2026-11-27T05:31:54.942446+00:00",
+        "staff_email": null,
+        "actor_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "actor_role": "SuperAdmin"
+      },
+      {
+        "id": "4c37aec6-163b-459e-90cd-a88e695e25d7",
+        "user_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "action": "ORDER_STATUS_UPDATE",
+        "entity_type": "ORDER",
+        "entity_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "metadata": {
+          "toStatus": "PACKED",
+          "fromStatus": "ALLOCATED"
+        },
+        "created_at": "2026-11-27T05:32:06.068715+00:00",
+        "staff_email": null,
+        "actor_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "actor_role": "SuperAdmin"
+      },
+      {
+        "id": "889a3cdb-41d8-4579-a46a-b0a42836a674",
+        "user_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "action": "ORDER_STATUS_UPDATE",
+        "entity_type": "ORDER",
+        "entity_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "metadata": {
+          "toStatus": "SHIPPED",
+          "fromStatus": "PACKED"
+        },
+        "created_at": "2026-11-27T05:32:13.97004+00:00",
+        "staff_email": null,
+        "actor_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "actor_role": "SuperAdmin"
+      },
+      {
+        "id": "76151a3f-e4c0-41cb-af90-e2cb4dcf15cb",
+        "user_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "action": "ORDER_STATUS_UPDATE",
+        "entity_type": "ORDER",
+        "entity_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "metadata": {
+          "toStatus": "OUT_FOR_DELIVERY",
+          "fromStatus": "SHIPPED"
+        },
+        "created_at": "2026-11-27T05:32:43.885204+00:00",
+        "staff_email": null,
+        "actor_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "actor_role": "SuperAdmin"
+      },
+      {
+        "id": "074213a8-c93e-469b-af5c-aa1ef479babc",
+        "user_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "action": "ORDER_STATUS_UPDATE",
+        "entity_type": "ORDER",
+        "entity_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "metadata": {
+          "toStatus": "DELIVERED",
+          "fromStatus": "OUT_FOR_DELIVERY"
+        },
+        "created_at": "2026-11-27T05:32:49.416118+00:00",
+        "staff_email": null,
+        "actor_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "actor_role": "SuperAdmin"
+      },
+      {
+        "id": "af4574e8-5d72-4475-95fa-ab55eb62483c",
+        "user_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "action": "ORDER_STATUS_UPDATE",
+        "entity_type": "ORDER",
+        "entity_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "metadata": {
+          "toStatus": "RETURN_INITIATED",
+          "fromStatus": "DELIVERED"
+        },
+        "created_at": "2026-11-27T05:33:04.616091+00:00",
+        "staff_email": null,
+        "actor_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "actor_role": "SuperAdmin"
+      },
+      {
+        "id": "c89c4269-48be-4693-80b1-d84de5cbd82b",
+        "user_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "action": "ORDER_STATUS_UPDATE",
+        "entity_type": "ORDER",
+        "entity_id": "6147a263-85d0-4786-9f1a-152120a4988b",
+        "metadata": {
+          "toStatus": "RETURNED",
+          "fromStatus": "RETURN_INITIATED"
+        },
+        "created_at": "2026-11-27T05:33:11.452886+00:00",
+        "staff_email": null,
+        "actor_id": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+        "actor_role": "SuperAdmin"
+      }
+    ]
+  },
+  "storage": {
+    "product-media": [
+      {
+        "path": "products/1795526978030_ec66dc1b.avif",
+        "size": 45977,
+        "mime": "image/avif"
+      },
+      {
+        "path": "products/1795527211372_9f566cf8.avif",
+        "size": 26682,
+        "mime": "image/avif"
+      },
+      {
+        "path": "products/1795527220709_2a0c7ccd.avif",
+        "size": 26682,
+        "mime": "image/avif"
+      },
+      {
+        "path": "products/1795527220709_3b59906b.avif",
+        "size": 73918,
+        "mime": "image/avif"
+      },
+      {
+        "path": "products/1795527220710_acf7292b.avif",
+        "size": 52591,
+        "mime": "image/avif"
+      },
+      {
+        "path": "products/1795583448341_ddabb3e4.avif",
+        "size": 73918,
+        "mime": "image/avif"
+      },
+      {
+        "path": "products/1795583448342_7774e213.avif",
+        "size": 52591,
+        "mime": "image/avif"
+      },
+      {
+        "path": "products/1795583448342_e0ee08e8.avif",
+        "size": 26682,
+        "mime": "image/avif"
+      },
+      {
+        "path": "products/1795583457371_ec2c82c9.avif",
+        "size": 45977,
+        "mime": "image/avif"
+      },
+      {
+        "path": "products/1795584539568_050efbec.avif",
+        "size": 45977,
+        "mime": "image/avif"
+      },
+      {
+        "path": "products/1795683932092_f021ce4b.jpg",
+        "size": 241084,
+        "mime": "image/jpeg"
+      },
+      {
+        "path": "products/1795683966512_5da8847b.jpg",
+        "size": 241084,
+        "mime": "image/jpeg"
+      },
+      {
+        "path": "products/1795699638970_6b83b93d.jpg",
+        "size": 241084,
+        "mime": "image/jpeg"
+      }
+    ],
+    "brand-assets": [],
+    "user-uploads": [],
+    "system-exports": [],
+    "supplier-invoices": []
+  }
+}

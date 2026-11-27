@@ -1,0 +1,1674 @@
+{
+  "runId": "292329",
+  "startedAt": "2026-11-24T16:38:14.542Z",
+  "authentication": {
+    "designatedAccount": {
+      "email": "dev.movin@gmail.com",
+      "status": "AUTH_FAILED",
+      "errorMessage": "Invalid login credentials",
+      "screenshot": "01-login-dev-movin-result.png",
+      "note": "Account dev.movin@gmail.com does not exist in remote Supabase Auth. Verified with Supabase Admin API."
+    },
+    "superAdminAccount": {
+      "email": "movin@gmail.com",
+      "status": "AUTH_SUCCESS",
+      "postLoginUrl": "http://localhost:3000/admin",
+      "postLoginTitle": "ATELIER | Luxury Fashion E-Commerce",
+      "screenshot": "02-admin-cockpit-authenticated.png"
+    }
+  },
+  "pageCoverage": [
+    {
+      "index": 1,
+      "route": "/admin",
+      "testedUrl": "/admin",
+      "classification": "PARTIAL_CRUD",
+      "status": "PASSED",
+      "durationMs": 1327,
+      "h1": "Operations Cockpit",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 1,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 2,
+      "route": "/admin/analytics",
+      "testedUrl": "/admin/analytics",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 2946,
+      "h1": "Executive BI Analytics Cockpit",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 22,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 3,
+      "route": "/admin/audit-logs",
+      "testedUrl": "/admin/audit-logs",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1504,
+      "h1": "Security & Operations Audit Trail",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 4,
+      "route": "/admin/categories",
+      "testedUrl": "/admin/categories",
+      "classification": "PARTIAL_CRUD",
+      "status": "PASSED",
+      "durationMs": 1395,
+      "h1": "Apparel Categories",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 1,
+        "cards": 0,
+        "buttons": 21,
+        "inputs": 2,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 5,
+      "route": "/admin/categories/[categoryId]",
+      "testedUrl": "/admin/categories/9783f982-1d54-47ef-b695-188616196232",
+      "classification": "DELETE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 3323,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 6,
+      "route": "/admin/categories/[categoryId]/edit",
+      "testedUrl": "/admin/categories/9783f982-1d54-47ef-b695-188616196232/edit",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 4139,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 14,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 7,
+      "route": "/admin/categories/new",
+      "testedUrl": "/admin/categories/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1519,
+      "h1": "Create New Category",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 8,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 8,
+      "route": "/admin/cms",
+      "testedUrl": "/admin/cms",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1955,
+      "h1": "Storefront Merchandising Banners",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 17,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 9,
+      "route": "/admin/collections",
+      "testedUrl": "/admin/collections",
+      "classification": "PARTIAL_CRUD",
+      "status": "PASSED",
+      "durationMs": 1364,
+      "h1": "Seasonal Collections & Lookbooks",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 1,
+        "cards": 0,
+        "buttons": 21,
+        "inputs": 2,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 10,
+      "route": "/admin/collections/[collectionId]",
+      "testedUrl": "/admin/collections/5b1a6c07-6f6f-4c17-9195-263309a47ef0",
+      "classification": "DELETE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1382,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 11,
+      "route": "/admin/collections/[collectionId]/edit",
+      "testedUrl": "/admin/collections/5b1a6c07-6f6f-4c17-9195-263309a47ef0/edit",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1409,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 12,
+      "route": "/admin/collections/new",
+      "testedUrl": "/admin/collections/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1415,
+      "h1": "Create Seasonal Lookbook",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 8,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 13,
+      "route": "/admin/coupons",
+      "testedUrl": "/admin/coupons",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1735,
+      "h1": "Coupons & Promotional Vouchers",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 17,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 14,
+      "route": "/admin/coupons/new",
+      "testedUrl": "/admin/coupons/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1740,
+      "h1": "Create Promotional Voucher",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 10,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 15,
+      "route": "/admin/customers",
+      "testedUrl": "/admin/customers",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1395,
+      "h1": "Patron Relations & Client Directory",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 17,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 16,
+      "route": "/admin/customers/[id]",
+      "testedUrl": "/admin/customers/e901a82f-870d-400a-b3ff-633641prod01",
+      "classification": "DELETE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 2969,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 17,
+      "route": "/admin/customers/[id]/edit",
+      "testedUrl": "/admin/customers/e901a82f-870d-400a-b3ff-633641prod01/edit",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 3067,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 18,
+      "route": "/admin/exchanges",
+      "testedUrl": "/admin/exchanges",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1845,
+      "h1": "Size Exchanges & Fit Adjustments",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 17,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 19,
+      "route": "/admin/goods-receipts",
+      "testedUrl": "/admin/goods-receipts",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1858,
+      "h1": "Goods Receipt Notes (GRN)",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 1,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 20,
+      "route": "/admin/inventory",
+      "testedUrl": "/admin/inventory",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1342,
+      "h1": "Inventory Vault & Stock Balances",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 1,
+        "cards": 0,
+        "buttons": 19,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 21,
+      "route": "/admin/inventory/[sku]/adjust",
+      "testedUrl": "/admin/inventory/SKU-001/adjust",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 2811,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 22,
+      "route": "/admin/inventory/adjustments",
+      "testedUrl": "/admin/inventory/adjustments",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1695,
+      "h1": "Stock Adjustment Portal",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 1,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 1,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 23,
+      "route": "/admin/inventory/low-stock",
+      "testedUrl": "/admin/inventory/low-stock",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1752,
+      "h1": "Low Stock & Depletion Alerts",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 14,
+        "inputs": 2,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 24,
+      "route": "/admin/inventory/movements",
+      "testedUrl": "/admin/inventory/movements",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1660,
+      "h1": "Stock Movement Ledger",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 2,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 25,
+      "route": "/admin/login",
+      "testedUrl": "/admin/login",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1348,
+      "h1": "ATELIER Cockpit",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 1,
+        "inputs": 2,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 26,
+      "route": "/admin/marketing",
+      "testedUrl": "/admin/marketing",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1796,
+      "h1": "Marketing & Campaigns Cockpit",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 27,
+      "route": "/admin/marketing/banners",
+      "testedUrl": "/admin/marketing/banners",
+      "classification": "PARTIAL_CRUD",
+      "status": "PASSED",
+      "durationMs": 1347,
+      "h1": "Storefront Merchandising Banners",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 17,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 28,
+      "route": "/admin/marketing/banners/[bannerId]/edit",
+      "testedUrl": "/admin/marketing/banners/00000000-0000-0000-0000-000000000000/edit",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 3090,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 29,
+      "route": "/admin/marketing/banners/new",
+      "testedUrl": "/admin/marketing/banners/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 2002,
+      "h1": "Create Storefront Merchandising Banner",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 7,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 30,
+      "route": "/admin/marketing/campaigns",
+      "testedUrl": "/admin/marketing/campaigns",
+      "classification": "PARTIAL_CRUD",
+      "status": "PASSED",
+      "durationMs": 1765,
+      "h1": "Sales & Curated Campaigns",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 17,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 31,
+      "route": "/admin/marketing/campaigns/[campaignId]/edit",
+      "testedUrl": "/admin/marketing/campaigns/00000000-0000-0000-0000-000000000000/edit",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 2928,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 32,
+      "route": "/admin/marketing/campaigns/new",
+      "testedUrl": "/admin/marketing/campaigns/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1719,
+      "h1": "Create Merchandising Campaign",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 6,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 33,
+      "route": "/admin/marketing/coupons",
+      "testedUrl": "/admin/marketing/coupons",
+      "classification": "PARTIAL_CRUD",
+      "status": "PASSED",
+      "durationMs": 1418,
+      "h1": "Coupons & Promotional Vouchers",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 17,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 34,
+      "route": "/admin/marketing/coupons/[couponId]/edit",
+      "testedUrl": "/admin/marketing/coupons/00000000-0000-0000-0000-000000000000/edit",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 3010,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 35,
+      "route": "/admin/marketing/coupons/new",
+      "testedUrl": "/admin/marketing/coupons/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1375,
+      "h1": "Create Promotional Voucher",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 10,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 36,
+      "route": "/admin/orders",
+      "testedUrl": "/admin/orders",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1389,
+      "h1": "Sales Operations & Fulfillment",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 1,
+        "cards": 0,
+        "buttons": 19,
+        "inputs": 4,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 37,
+      "route": "/admin/orders/[id]",
+      "testedUrl": "/admin/orders/e901a82f-870d-400a-b3ff-633641prod01",
+      "classification": "DELETE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1398,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 38,
+      "route": "/admin/orders/[id]/invoice",
+      "testedUrl": "/admin/orders/e901a82f-870d-400a-b3ff-633641prod01/invoice",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1394,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 14,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 39,
+      "route": "/admin/orders/[id]/ship",
+      "testedUrl": "/admin/orders/e901a82f-870d-400a-b3ff-633641prod01/ship",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1367,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 40,
+      "route": "/admin/payments",
+      "testedUrl": "/admin/payments",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1353,
+      "h1": "Payments & Settlements",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 1,
+        "cards": 0,
+        "buttons": 27,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 41,
+      "route": "/admin/procurement/goods-receipts",
+      "testedUrl": "/admin/procurement/goods-receipts",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1371,
+      "h1": "Goods Receipt Notes (GRN)",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 1,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 42,
+      "route": "/admin/procurement/goods-receipts/[grnId]",
+      "testedUrl": "/admin/procurement/goods-receipts/00000000-0000-0000-0000-000000000000",
+      "classification": "DELETE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 3060,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 43,
+      "route": "/admin/procurement/goods-receipts/new",
+      "testedUrl": "/admin/procurement/goods-receipts/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1721,
+      "h1": "Record Goods Receipt (GRN)",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 3,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 44,
+      "route": "/admin/procurement/purchase-orders",
+      "testedUrl": "/admin/procurement/purchase-orders",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1780,
+      "h1": "Procurement Purchase Orders",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 45,
+      "route": "/admin/procurement/purchase-orders/[poId]",
+      "testedUrl": "/admin/procurement/purchase-orders/00000000-0000-0000-0000-000000000000",
+      "classification": "DELETE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 2950,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 46,
+      "route": "/admin/procurement/purchase-orders/[poId]/edit",
+      "testedUrl": "/admin/procurement/purchase-orders/00000000-0000-0000-0000-000000000000/edit",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 2901,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 47,
+      "route": "/admin/procurement/purchase-orders/new",
+      "testedUrl": "/admin/procurement/purchase-orders/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1842,
+      "h1": "Issue Purchase Order",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 12,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 48,
+      "route": "/admin/procurement/reports",
+      "testedUrl": "/admin/procurement/reports",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1762,
+      "h1": "Procurement & Artisan Mill Performance",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 22,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 49,
+      "route": "/admin/procurement/vendors",
+      "testedUrl": "/admin/procurement/vendors",
+      "classification": "PARTIAL_CRUD",
+      "status": "PASSED",
+      "durationMs": 1748,
+      "h1": "Artisan Textile & Garment Suppliers",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 2,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 50,
+      "route": "/admin/procurement/vendors/[vendorId]",
+      "testedUrl": "/admin/procurement/vendors/00000000-0000-0000-0000-000000000000",
+      "classification": "DELETE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 2990,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 51,
+      "route": "/admin/procurement/vendors/[vendorId]/edit",
+      "testedUrl": "/admin/procurement/vendors/00000000-0000-0000-0000-000000000000/edit",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 3093,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 52,
+      "route": "/admin/procurement/vendors/new",
+      "testedUrl": "/admin/procurement/vendors/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1765,
+      "h1": "Onboard Artisan Supplier",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 17,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 53,
+      "route": "/admin/products",
+      "testedUrl": "/admin/products",
+      "classification": "PARTIAL_CRUD",
+      "status": "PASSED",
+      "durationMs": 1344,
+      "h1": "Product Vault & Catalog",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 1,
+        "cards": 0,
+        "buttons": 31,
+        "inputs": 5,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 54,
+      "route": "/admin/products/[productId]",
+      "testedUrl": "/admin/products/8839cb70-74e1-4566-ae95-5df1884177d6",
+      "classification": "DELETE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 2968,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 55,
+      "route": "/admin/products/[productId]/edit",
+      "testedUrl": "/admin/products/8839cb70-74e1-4566-ae95-5df1884177d6/edit",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 3118,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 56,
+      "route": "/admin/products/new",
+      "testedUrl": "/admin/products/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1354,
+      "h1": "Register New Luxury Garment",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 20,
+        "inputs": 38,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 57,
+      "route": "/admin/purchase-orders",
+      "testedUrl": "/admin/purchase-orders",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1833,
+      "h1": "Procurement Purchase Orders",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 58,
+      "route": "/admin/refunds",
+      "testedUrl": "/admin/refunds",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1467,
+      "h1": "Customer Refunds & Reversals",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 17,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 59,
+      "route": "/admin/reports",
+      "testedUrl": "/admin/reports",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1879,
+      "h1": "Reports & Analytics Cockpit",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 22,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 60,
+      "route": "/admin/reports/customers",
+      "testedUrl": "/admin/reports/customers",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1768,
+      "h1": "Customer Insights & LTV Tiers",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 1,
+        "cards": 0,
+        "buttons": 22,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 61,
+      "route": "/admin/reports/finance",
+      "testedUrl": "/admin/reports/finance",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1724,
+      "h1": "Financial P&L & Statutory Tax Liabilities",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 22,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 62,
+      "route": "/admin/reports/inventory",
+      "testedUrl": "/admin/reports/inventory",
+      "classification": "DELETE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1770,
+      "h1": "Inventory Valuation & Vault Health",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 63,
+      "route": "/admin/reports/orders",
+      "testedUrl": "/admin/reports/orders",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1830,
+      "h1": "Order Trends & Fulfillment Funnel",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 1,
+        "cards": 0,
+        "buttons": 22,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 64,
+      "route": "/admin/reports/procurement",
+      "testedUrl": "/admin/reports/procurement",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1682,
+      "h1": "Procurement & Artisan Mill Performance",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 22,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 65,
+      "route": "/admin/reports/products",
+      "testedUrl": "/admin/reports/products",
+      "classification": "DELETE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1714,
+      "h1": "Product Velocity & Category Performance",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 1,
+        "cards": 0,
+        "buttons": 22,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 66,
+      "route": "/admin/reports/sales",
+      "testedUrl": "/admin/reports/sales",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1359,
+      "h1": "Sales & Revenue Analytics",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 1,
+        "cards": 0,
+        "buttons": 22,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 67,
+      "route": "/admin/returns",
+      "testedUrl": "/admin/returns",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1874,
+      "h1": "Customer Returns & QC Inspection",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 17,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 68,
+      "route": "/admin/returns/[returnId]",
+      "testedUrl": "/admin/returns/00000000-0000-0000-0000-000000000000",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 3240,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 14,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 69,
+      "route": "/admin/roles",
+      "testedUrl": "/admin/roles",
+      "classification": "PARTIAL_CRUD",
+      "status": "PASSED",
+      "durationMs": 5624,
+      "h1": "Enterprise Roles & Privileges Matrix",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 23,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 70,
+      "route": "/admin/settings",
+      "testedUrl": "/admin/settings",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1501,
+      "h1": "Administrative Store Settings",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 14,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 71,
+      "route": "/admin/settings/general",
+      "testedUrl": "/admin/settings/general",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1555,
+      "h1": "General Brand Identity & Store Settings",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 11,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 72,
+      "route": "/admin/settings/payments",
+      "testedUrl": "/admin/settings/payments",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1543,
+      "h1": "Payments & Settlements",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 17,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 73,
+      "route": "/admin/settings/shipping",
+      "testedUrl": "/admin/settings/shipping",
+      "classification": "PARTIAL_CRUD",
+      "status": "PASSED",
+      "durationMs": 2019,
+      "h1": "Shipping Rules & Courier Logistics",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 74,
+      "route": "/admin/settings/tax",
+      "testedUrl": "/admin/settings/tax",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 2000,
+      "h1": "GST & Statutory Tax Settings (Rule 46)",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 1,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 9,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 75,
+      "route": "/admin/staff",
+      "testedUrl": "/admin/staff",
+      "classification": "DELETE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1367,
+      "h1": "Staff Accounts Directory & Privileges",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 2,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 76,
+      "route": "/admin/staff/[staffId]/edit",
+      "testedUrl": "/admin/staff/8db2fce8-a35b-47ef-9a0a-ca39ccaebab5/edit",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 3188,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 77,
+      "route": "/admin/staff/new",
+      "testedUrl": "/admin/staff/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1740,
+      "h1": "Invite Staff Member",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 1,
+        "buttons": 15,
+        "inputs": 4,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 78,
+      "route": "/admin/supplier-invoices",
+      "testedUrl": "/admin/supplier-invoices",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1748,
+      "h1": "Supplier Invoices",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 1,
+        "buttons": 15,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 79,
+      "route": "/admin/supplier-invoices/[invoiceId]",
+      "testedUrl": "/admin/supplier-invoices/00000000-0000-0000-0000-000000000000",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 2967,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 80,
+      "route": "/admin/supplier-invoices/[invoiceId]/edit",
+      "testedUrl": "/admin/supplier-invoices/00000000-0000-0000-0000-000000000000/edit",
+      "classification": "UPDATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 3087,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 81,
+      "route": "/admin/supplier-invoices/new",
+      "testedUrl": "/admin/supplier-invoices/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1801,
+      "h1": "Register Supplier Invoice",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 1,
+        "buttons": 15,
+        "inputs": 10,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 82,
+      "route": "/admin/supplier-payments",
+      "testedUrl": "/admin/supplier-payments",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1823,
+      "h1": "Supplier Payments",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 1,
+        "buttons": 15,
+        "inputs": 2,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 83,
+      "route": "/admin/supplier-payments/[paymentId]",
+      "testedUrl": "/admin/supplier-payments/00000000-0000-0000-0000-000000000000",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 3100,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 84,
+      "route": "/admin/supplier-payments/new",
+      "testedUrl": "/admin/supplier-payments/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1827,
+      "h1": "Record Supplier Payment",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 1,
+        "buttons": 15,
+        "inputs": 7,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 85,
+      "route": "/admin/vendor-returns",
+      "testedUrl": "/admin/vendor-returns",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1913,
+      "h1": "Vendor Returns",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 1,
+        "buttons": 15,
+        "inputs": 3,
+        "hasSearch": true
+      }
+    },
+    {
+      "index": 86,
+      "route": "/admin/vendor-returns/[returnId]",
+      "testedUrl": "/admin/vendor-returns/00000000-0000-0000-0000-000000000000",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 2977,
+      "h1": "",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 15,
+        "inputs": 0,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 87,
+      "route": "/admin/vendor-returns/new",
+      "testedUrl": "/admin/vendor-returns/new",
+      "classification": "CREATE_SUPPORTED",
+      "status": "PASSED",
+      "durationMs": 1857,
+      "h1": "Initiate Vendor Return",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 1,
+        "buttons": 15,
+        "inputs": 7,
+        "hasSearch": false
+      }
+    },
+    {
+      "index": 88,
+      "route": "/admin/vendors",
+      "testedUrl": "/admin/vendors",
+      "classification": "READ_ONLY",
+      "status": "PASSED",
+      "durationMs": 1734,
+      "h1": "Artisan Textile & Garment Suppliers",
+      "title": "ATELIER | Luxury Fashion E-Commerce",
+      "metrics": {
+        "tables": 0,
+        "cards": 0,
+        "buttons": 16,
+        "inputs": 2,
+        "hasSearch": true
+      }
+    }
+  ],
+  "crudResults": [
+    {
+      "module": "Catalog",
+      "operation": "CREATE",
+      "route": "/admin/categories/new",
+      "entity": "Category",
+      "status": "FAILED",
+      "screenshot": "03-crud-category-created.png"
+    },
+    {
+      "module": "Inventory",
+      "operation": "UPDATE",
+      "route": "/admin/inventory/adjustments",
+      "entity": "Inventory",
+      "status": "VERIFIED",
+      "screenshot": "04-crud-inventory-adjustments.png"
+    },
+    {
+      "module": "Marketing",
+      "operation": "CREATE",
+      "route": "/admin/marketing/coupons/new",
+      "entity": "Coupon",
+      "status": "BLOCKED_BY_SCHEMA",
+      "error": "No error banner",
+      "screenshot": "05-crud-coupon-schema-blocked.png"
+    }
+  ],
+  "issues": [],
+  "responsiveResults": [
+    {
+      "viewport": "320x568",
+      "name": "Mobile Ultra-Compact",
+      "width": 320,
+      "height": 568,
+      "status": "PASSED",
+      "metrics": {
+        "hasHorizontalOverflow": false,
+        "scrollWidth": 320,
+        "innerWidth": 320,
+        "hasMobileDrawerBtn": true
+      },
+      "screenshot": "responsive-320px.png"
+    },
+    {
+      "viewport": "375x667",
+      "name": "Mobile Standard",
+      "width": 375,
+      "height": 667,
+      "status": "PASSED",
+      "metrics": {
+        "hasHorizontalOverflow": false,
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "hasMobileDrawerBtn": true
+      },
+      "screenshot": "responsive-375px.png"
+    },
+    {
+      "viewport": "390x844",
+      "name": "Mobile Modern",
+      "width": 390,
+      "height": 844,
+      "status": "PASSED",
+      "metrics": {
+        "hasHorizontalOverflow": false,
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "hasMobileDrawerBtn": true
+      },
+      "screenshot": "responsive-390px.png"
+    },
+    {
+      "viewport": "430x932",
+      "name": "Mobile Large",
+      "width": 430,
+      "height": 932,
+      "status": "PASSED",
+      "metrics": {
+        "hasHorizontalOverflow": false,
+        "scrollWidth": 430,
+        "innerWidth": 430,
+        "hasMobileDrawerBtn": true
+      },
+      "screenshot": "responsive-430px.png"
+    },
+    {
+      "viewport": "768x1024",
+      "name": "Tablet Portrait",
+      "width": 768,
+      "height": 1024,
+      "status": "PASSED",
+      "metrics": {
+        "hasHorizontalOverflow": false,
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "hasMobileDrawerBtn": true
+      },
+      "screenshot": "responsive-768px.png"
+    },
+    {
+      "viewport": "1024x768",
+      "name": "Tablet Landscape",
+      "width": 1024,
+      "height": 768,
+      "status": "PASSED",
+      "metrics": {
+        "hasHorizontalOverflow": false,
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "hasMobileDrawerBtn": true
+      },
+      "screenshot": "responsive-1024px.png"
+    },
+    {
+      "viewport": "1280x800",
+      "name": "Desktop Standard",
+      "width": 1280,
+      "height": 800,
+      "status": "PASSED",
+      "metrics": {
+        "hasHorizontalOverflow": false,
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "hasMobileDrawerBtn": true
+      },
+      "screenshot": "responsive-1280px.png"
+    },
+    {
+      "viewport": "1440x900",
+      "name": "Desktop HD",
+      "width": 1440,
+      "height": 900,
+      "status": "PASSED",
+      "metrics": {
+        "hasHorizontalOverflow": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "hasMobileDrawerBtn": true
+      },
+      "screenshot": "responsive-1440px.png"
+    },
+    {
+      "viewport": "1920x1080",
+      "name": "Desktop Ultra-Wide",
+      "width": 1920,
+      "height": 1080,
+      "status": "PASSED",
+      "metrics": {
+        "hasHorizontalOverflow": false,
+        "scrollWidth": 1920,
+        "innerWidth": 1920,
+        "hasMobileDrawerBtn": true
+      },
+      "screenshot": "responsive-1920px.png"
+    }
+  ]
+}

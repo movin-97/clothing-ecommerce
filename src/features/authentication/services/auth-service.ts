@@ -1,0 +1,557 @@
+// ==============================================================================
+// ENTERPRISE OWN-BRAND FASHION E-COMMERCE PLATFORM
+// Authentication & Customer Profile Service (Elavin Fashion Hub)
+// Supabase Auth & PostgreSQL Data Access Layer
+// ==============================================================================
+
+import type { User } from '@supabase/supabase-js';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import type { CustomerUser, AddressObject, CustomerAccountStatus, AddressType } from '@/types';
+
+export type AuthUser = User & {
+  uid: string;
+  displayName?: string;
+  emailVerified: boolean;
+};
+
+export class AdminAccountStorefrontBlockedError extends Error {
+  readonly code = 'ADMIN_STOREFRONT_BLOCKED';
+  constructor(
+    message = 'Administrative and staff accounts cannot access the customer storefront. Please sign in at the Staff Admin Portal (/admin/login).'
+  ) {
+    super(message);
+    this.name = 'AdminAccountStorefrontBlockedError';
+  }
+}
+
+/**
+ * Checks whether the currently authenticated Supabase user holds an active Staff/Admin role.
+ */
+export async function checkIsCurrentUserStaff(): Promise<boolean> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return false;
+
+  try {
+    const { data, error } = await supabase.rpc('is_current_user_staff');
+    if (!error && typeof data === 'boolean') {
+      return data;
+    }
+  } catch {
+    // Fallback to table check below
+  }
+
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return false;
+
+    const { data: staffRow } = await supabase
+      .from('staff_roles')
+      .select('id, is_active')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    return Boolean(staffRow && staffRow.is_active !== false);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Attaches backward-compatible properties (uid, displayName, emailVerified) to a Supabase User object.
+ */
+export function formatAuthUser(user: User | null): AuthUser | null {
+  if (!user) return null;
+  const authUser = user as AuthUser;
+  authUser.uid = user.id;
+  authUser.displayName =
+    (user.user_metadata?.full_name as string) ||
+    (user.user_metadata?.name as string) ||
+    user.email?.split('@')[0] ||
+    '';
+  authUser.emailVerified = Boolean(user.email_confirmed_at);
+  return authUser;
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/**
+ * Transforms raw Supabase Auth and database errors into elegant, customer-friendly error messages.
+ * Prevents leaking backend stack traces or internal implementation details.
+ */
+export function formatAuthError(error: unknown): string {
+  if (typeof error === 'object' && error !== null) {
+    const err = error as { message?: string; code?: string; status?: number };
+    const msg = (err.message ?? '').toLowerCase();
+
+    if (msg.includes('invalid login credentials') || msg.includes('invalid credentials')) {
+      return 'Invalid email address or password. Please verify your credentials and try again.';
+    }
+    if (msg.includes('already registered') || msg.includes('user already exists')) {
+      return 'An account with this email address already exists. Please sign in or reset your password.';
+    }
+    if (msg.includes('password') && (msg.includes('short') || msg.includes('weak') || msg.includes('characters'))) {
+      return 'Password is too weak. Please ensure it is at least 6 characters with a combination of letters and numbers.';
+    }
+    if (msg.includes('valid email') || msg.includes('invalid email')) {
+      return 'Please enter a valid email address.';
+    }
+    if (msg.includes('rate limit') || msg.includes('too many requests')) {
+      return 'Access to this account has been temporarily disabled due to many failed attempts. Please try again later.';
+    }
+    if (msg.includes('network') || msg.includes('failed to fetch')) {
+      return 'Network connection interrupted. Please check your internet connectivity and try again.';
+    }
+    if (msg.includes('expired') || msg.includes('token has expired')) {
+      return 'This verification link has expired. Please request a fresh link.';
+    }
+    if (msg.includes('invalid input syntax for type uuid') || msg.includes('type uuid')) {
+      return 'Unable to process address identifier. Please refresh the page and try again.';
+    }
+    if (msg.includes('check constraint') || msg.includes('pincode')) {
+      return 'Please verify that all fields, including a valid 6-digit postal code, are correctly entered.';
+    }
+    if (msg.includes('row-level security') || msg.includes('permission denied')) {
+      return 'You do not have authorization to modify this address record.';
+    }
+    if (msg.includes('foreign key') || msg.includes('profiles')) {
+      return 'User profile could not be verified. Please sign in again.';
+    }
+    if (err.message) {
+      return err.message;
+    }
+  }
+
+  if (error instanceof Error) {
+    const msg = error.message.toLowerCase();
+    if (msg.includes('invalid input syntax for type uuid') || msg.includes('type uuid')) {
+      return 'Unable to process address identifier. Please refresh the page and try again.';
+    }
+    return error.message;
+  }
+
+  return 'An unexpected error occurred while processing your request. Please try again.';
+}
+
+export async function loginUser(email: string, password: string): Promise<AuthUser> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Authentication service is currently unavailable.');
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  });
+
+  if (error || !data.user) {
+    throw error || new Error('Authentication failed.');
+  }
+
+  // Strictly block staff/admin accounts from logging into the Customer Storefront
+  const isStaffAccount = await checkIsCurrentUserStaff();
+  if (isStaffAccount) {
+    await supabase.auth.signOut();
+    throw new AdminAccountStorefrontBlockedError();
+  }
+
+  return formatAuthUser(data.user)!;
+}
+
+export async function registerUser(name: string, email: string, password: string): Promise<AuthUser> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Authentication service is currently unavailable.');
+
+  const trimmedName = name.trim();
+  const trimmedEmail = email.trim();
+
+  const { data, error } = await supabase.auth.signUp({
+    email: trimmedEmail,
+    password,
+    options: {
+      data: {
+        full_name: trimmedName,
+        display_name: trimmedName,
+      },
+    },
+  });
+
+  if (error || !data.user) {
+    throw error || new Error('Registration failed.');
+  }
+
+  // Prevent registering/using an existing staff account on the storefront
+  const isStaffAccount = await checkIsCurrentUserStaff();
+  if (isStaffAccount) {
+    await supabase.auth.signOut();
+    throw new AdminAccountStorefrontBlockedError();
+  }
+
+  // Create or update customer profile row in public.profiles table
+  try {
+    await supabase.from('profiles').upsert({
+      id: data.user.id,
+      display_name: trimmedName,
+      email: trimmedEmail,
+      phone_number: '',
+      account_status: 'ACTIVE',
+      updated_at: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.warn('[registerUser] Profile creation error (non-fatal):', err);
+  }
+
+  return formatAuthUser(data.user)!;
+}
+
+export async function sendPasswordReset(email: string): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Authentication service is currently unavailable.');
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${origin}/account/profile/reset-password`,
+  });
+
+  if (error) throw error;
+}
+
+export async function verifyResetCode(_code: string): Promise<string> {
+  // Supabase Auth handles tokens via URL hash exchange automatically
+  return 'verified';
+}
+
+export async function confirmResetPassword(_code: string, newPassword: string): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Authentication service is currently unavailable.');
+
+  const { error } = await supabase.auth.updateUser({
+    password: newPassword,
+  });
+
+  if (error) throw error;
+}
+
+export async function resendVerificationEmail(user: AuthUser | User): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Authentication service is currently unavailable.');
+  if (!user.email) return;
+
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email: user.email,
+  });
+
+  if (error) throw error;
+}
+
+export async function logoutUser(): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return;
+  await supabase.auth.signOut();
+}
+
+export async function getUserProfile(uid: string): Promise<CustomerUser | null> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return null;
+
+  try {
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', uid)
+      .maybeSingle();
+
+    if (profileError) {
+      console.warn('[getUserProfile] Error fetching profile:', profileError.message);
+      return null;
+    }
+
+    if (!profile) return null;
+
+    // Fetch user addresses
+    const { data: addressRows } = await supabase
+      .from('user_addresses')
+      .select('*')
+      .eq('user_id', uid)
+      .order('is_default', { ascending: false })
+      .order('created_at', { ascending: false });
+
+    const addresses: AddressObject[] = (addressRows ?? []).map((row) => ({
+      id: row.id,
+      name: row.name,
+      phone: row.phone,
+      addressLine1: row.address_line1,
+      addressLine2: row.address_line2 ?? undefined,
+      landmark: row.landmark ?? undefined,
+      city: row.city,
+      state: row.state,
+      stateCode: row.state_code ?? undefined,
+      pincode: row.pincode,
+      country: (row.country ?? 'India') as 'India',
+      isDefault: Boolean(row.is_default),
+      addressType: (row.address_type ?? 'HOME') as AddressType,
+    }));
+
+    return {
+      id: profile.id,
+      displayName: profile.display_name ?? '',
+      phoneNumber: profile.phone_number ?? '',
+      email: profile.email ?? null,
+      accountStatus: (profile.account_status ?? 'ACTIVE') as CustomerAccountStatus,
+      addresses,
+      dpdpConsent: profile.dpdp_consent ?? undefined,
+      createdAt: profile.created_at,
+      updatedAt: profile.updated_at,
+    };
+  } catch (err) {
+    console.warn('[getUserProfile] Failed to fetch customer profile:', err);
+    return null;
+  }
+}
+
+export async function updateUserProfile(
+  uid: string,
+  data: Partial<Pick<CustomerUser, 'displayName' | 'phoneNumber'>>
+): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Database service is currently unavailable.');
+
+  const updates: Record<string, unknown> = {
+    updated_at: new Date().toISOString(),
+  };
+
+  if (data.displayName !== undefined) {
+    updates.display_name = data.displayName.trim();
+  }
+  if (data.phoneNumber !== undefined) {
+    updates.phone_number = data.phoneNumber.trim();
+  }
+
+  const { error } = await supabase
+    .from('profiles')
+    .update(updates)
+    .eq('id', uid);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (data.displayName) {
+    try {
+      await supabase.auth.updateUser({
+        data: { full_name: data.displayName.trim() },
+      });
+    } catch {
+      // Non-blocking
+    }
+  }
+}
+
+export async function saveAddress(uid: string, address: AddressObject): Promise<AddressObject[]> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Database service is currently unavailable.');
+  if (!uid || !UUID_REGEX.test(uid)) {
+    throw new Error('User profile could not be verified. Please sign in again.');
+  }
+
+  // If new address is marked default, unset is_default on existing addresses
+  if (address.isDefault) {
+    await supabase
+      .from('user_addresses')
+      .update({ is_default: false, updated_at: new Date().toISOString() })
+      .eq('user_id', uid);
+  } else {
+    // If user has zero existing addresses, automatically make this one default
+    const { count } = await supabase
+      .from('user_addresses')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', uid);
+
+    if (count === 0) {
+      address.isDefault = true;
+    }
+  }
+
+  // Check if target address already exists for this user (UPDATE path vs INSERT path)
+  let isExistingRecord = false;
+  if (address.id && UUID_REGEX.test(address.id)) {
+    const { data: existingRow } = await supabase
+      .from('user_addresses')
+      .select('id')
+      .eq('id', address.id)
+      .eq('user_id', uid)
+      .maybeSingle();
+
+    if (existingRow?.id) {
+      isExistingRecord = true;
+    }
+  }
+
+  if (isExistingRecord) {
+    // Update existing address belonging to this user
+    const { error: updateError } = await supabase
+      .from('user_addresses')
+      .update({
+        name: address.name.trim(),
+        phone: address.phone.trim(),
+        address_line1: address.addressLine1.trim(),
+        address_line2: address.addressLine2?.trim() || null,
+        landmark: address.landmark?.trim() || null,
+        city: address.city.trim(),
+        state: address.state.trim(),
+        state_code: address.stateCode?.trim() || null,
+        pincode: address.pincode.trim(),
+        country: address.country || 'India',
+        is_default: address.isDefault,
+        address_type: address.addressType || 'HOME',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', address.id)
+      .eq('user_id', uid);
+
+    if (updateError) throw new Error(updateError.message);
+  } else {
+    // Insert new address with guaranteed valid UUID
+    const targetAddressId =
+      address.id && UUID_REGEX.test(address.id) ? address.id : crypto.randomUUID();
+
+    const { error: insertError } = await supabase
+      .from('user_addresses')
+      .insert({
+        id: targetAddressId,
+        user_id: uid,
+        name: address.name.trim(),
+        phone: address.phone.trim(),
+        address_line1: address.addressLine1.trim(),
+        address_line2: address.addressLine2?.trim() || null,
+        landmark: address.landmark?.trim() || null,
+        city: address.city.trim(),
+        state: address.state.trim(),
+        state_code: address.stateCode?.trim() || null,
+        pincode: address.pincode.trim(),
+        country: address.country || 'India',
+        is_default: address.isDefault,
+        address_type: address.addressType || 'HOME',
+        updated_at: new Date().toISOString(),
+      });
+
+    if (insertError) throw new Error(insertError.message);
+  }
+
+  const updatedProfile = await getUserProfile(uid);
+  return updatedProfile?.addresses ?? [];
+}
+
+export async function deleteAddress(uid: string, addressId: string): Promise<AddressObject[]> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Database service is currently unavailable.');
+  if (!uid || !UUID_REGEX.test(uid)) {
+    throw new Error('User profile could not be verified. Please sign in again.');
+  }
+
+  // Guard against non-UUID addressId
+  if (!addressId || !UUID_REGEX.test(addressId)) {
+    const updatedProfile = await getUserProfile(uid);
+    return updatedProfile?.addresses ?? [];
+  }
+
+  // Check if deleting default
+  const { data: addressRow } = await supabase
+    .from('user_addresses')
+    .select('is_default')
+    .eq('id', addressId)
+    .eq('user_id', uid)
+    .maybeSingle();
+
+  const wasDefault = addressRow?.is_default ?? false;
+
+  const { error } = await supabase
+    .from('user_addresses')
+    .delete()
+    .eq('id', addressId)
+    .eq('user_id', uid);
+
+  if (error) throw new Error(error.message);
+
+  // If deleted address was default, promote the first remaining address to default
+  if (wasDefault) {
+    const { data: remaining } = await supabase
+      .from('user_addresses')
+      .select('id')
+      .eq('user_id', uid)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (remaining && remaining.length > 0 && remaining[0]) {
+      await supabase
+        .from('user_addresses')
+        .update({ is_default: true, updated_at: new Date().toISOString() })
+        .eq('id', remaining[0].id)
+        .eq('user_id', uid);
+    }
+  }
+
+  const updatedProfile = await getUserProfile(uid);
+  return updatedProfile?.addresses ?? [];
+}
+
+export async function setDefaultAddress(uid: string, addressId: string): Promise<AddressObject[]> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Database service is currently unavailable.');
+  if (!uid || !UUID_REGEX.test(uid)) {
+    throw new Error('User profile could not be verified. Please sign in again.');
+  }
+
+  // Guard against non-UUID addressId
+  if (!addressId || !UUID_REGEX.test(addressId)) {
+    const updatedProfile = await getUserProfile(uid);
+    return updatedProfile?.addresses ?? [];
+  }
+
+  // Unset all defaults
+  await supabase
+    .from('user_addresses')
+    .update({ is_default: false, updated_at: new Date().toISOString() })
+    .eq('user_id', uid);
+
+  // Set selected as default
+  const { error } = await supabase
+    .from('user_addresses')
+    .update({ is_default: true, updated_at: new Date().toISOString() })
+    .eq('id', addressId)
+    .eq('user_id', uid);
+
+  if (error) throw new Error(error.message);
+
+  const updatedProfile = await getUserProfile(uid);
+  return updatedProfile?.addresses ?? [];
+}
+
+export async function changeUserPassword(
+  user: AuthUser | User,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Authentication service is currently unavailable.');
+  if (!user.email) throw new Error('User email not found.');
+
+  // Re-authenticate
+  const { error: reauthError } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
+  });
+
+  if (reauthError) {
+    throw new Error('Current password is incorrect. Please verify and try again.');
+  }
+
+  // Update password
+  const { error: updateError } = await supabase.auth.updateUser({
+    password: newPassword,
+  });
+
+  if (updateError) {
+    throw new Error(updateError.message);
+  }
+}

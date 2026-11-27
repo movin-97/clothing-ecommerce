@@ -1,0 +1,46 @@
+{
+  "runId": "200511",
+  "marker": "ATELIER_CRUD_TEST_200511",
+  "startedAt": "2026-11-24T07:10:00.515Z",
+  "createdEntities": [
+    {
+      "table": "categories",
+      "id": "c0a88185-2c03-4336-934c-4a4eb7b66df9",
+      "slug": "test-cat-200511"
+    },
+    {
+      "table": "collections",
+      "id": "9c7c05b1-5e4f-4814-b4af-11acc56b589f",
+      "slug": "test-col-200511"
+    },
+    {
+      "table": "products",
+      "id": "f4666519-8917-4ec7-a651-0389463136bc",
+      "sku": "SKU-TEST-200511"
+    },
+    {
+      "table": "inventory",
+      "sku": "SKU-TEST-200511"
+    }
+  ],
+  "cleanedUpEntities": [
+    {
+      "table": "inventory",
+      "sku": "SKU-TEST-200511"
+    },
+    {
+      "table": "products",
+      "id": "f4666519-8917-4ec7-a651-0389463136bc"
+    },
+    {
+      "table": "categories",
+      "id": "c0a88185-2c03-4336-934c-4a4eb7b66df9"
+    },
+    {
+      "table": "collections",
+      "id": "9c7c05b1-5e4f-4814-b4af-11acc56b589f"
+    }
+  ],
+  "retainedEntities": [],
+  "completedAt": "2026-11-24T07:10:08.741Z"
+}

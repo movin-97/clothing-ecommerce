@@ -1,0 +1,579 @@
+{
+  "timestamp": "2026-11-25T17:04:23.999Z",
+  "totalAudited": 65,
+  "passedCount": 65,
+  "failedCount": 0,
+  "paymentLifecycleResult": "PASSED",
+  "paymentDetails": {
+    "checkoutInfo": {
+      "onCheckout": true,
+      "btnText": "Place Order & Pay",
+      "btnDisabled": false,
+      "addr": "MoviN DHOME Default3 21 Thottapavali village, DHARMAPURI, Tamil Nadu — 636801Ph:"
+    },
+    "rzpOpen": {
+      "hasIframe": true,
+      "iframeSrc": "https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=be56cc8"
+    },
+    "afterReload": {
+      "isError": false,
+      "isBag": false,
+      "btnText": "Place Order & Pay",
+      "btnDisabled": false
+    }
+  },
+  "pageExceptions": [],
+  "consoleErrors": [
+    {
+      "route": "/admin/products/1c254e6e-72ec-447b-91fd-99ae117ff7c0",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"
+        }
+      ]
+    },
+    {
+      "route": "/admin/categories/2982e481-d671-4a23-9d55-f7e4caf29bd4",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"
+        }
+      ]
+    },
+    {
+      "route": "/admin/procurement/vendors",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list"
+        }
+      ]
+    },
+    {
+      "route": "/admin/procurement/purchase-orders",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] purchase_orders table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] purchase_orders table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] purchase_orders table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] purchase_orders table not yet present in schema, returning empty list"
+        }
+      ]
+    },
+    {
+      "route": "/admin/procurement/purchase-orders/new",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list"
+        }
+      ]
+    },
+    {
+      "route": "/admin/procurement/goods-receipts",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] goods_receipts table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] goods_receipts table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] goods_receipts table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] goods_receipts table not yet present in schema, returning empty list"
+        }
+      ]
+    },
+    {
+      "route": "/admin/supplier-invoices",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] supplier_invoices table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] supplier_invoices table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] supplier_invoices table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] supplier_invoices table not yet present in schema, returning empty list"
+        }
+      ]
+    },
+    {
+      "route": "/admin/supplier-payments",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] supplier_payments table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] supplier_payments table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] supplier_payments table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] supplier_payments table not yet present in schema, returning empty list"
+        }
+      ]
+    },
+    {
+      "route": "/admin/vendor-returns",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendor_returns table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendor_returns table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendors table not yet present in schema, returning empty list"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendor_returns table not yet present in schema, returning empty list",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminProcurementService] vendor_returns table not yet present in schema, returning empty list"
+        }
+      ]
+    },
+    {
+      "route": "/admin/returns",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminReturnService] order_requests table not yet present in schema, returning empty queue",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminReturnService] order_requests table not yet present in schema, returning empty queue"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminReturnService] order_requests table not yet present in schema, returning empty queue",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminReturnService] order_requests table not yet present in schema, returning empty queue"
+        }
+      ]
+    },
+    {
+      "route": "/admin/exchanges",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminReturnService] order_requests table not yet present in schema, returning empty queue",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminReturnService] order_requests table not yet present in schema, returning empty queue"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminReturnService] order_requests table not yet present in schema, returning empty queue",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminReturnService] order_requests table not yet present in schema, returning empty queue"
+        }
+      ]
+    },
+    {
+      "route": "/admin/marketing",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminMarketingService] Coupons read error: [object Object]",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminMarketingService] Coupons read error: Object"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminMarketingService] Coupons read error: [object Object]",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminMarketingService] Coupons read error: Object"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminMarketingService] Campaigns read error: [object Object]",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminMarketingService] Campaigns read error: Object"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminMarketingService] Campaigns read error: [object Object]",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminMarketingService] Campaigns read error: Object"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminMarketingService] Banners read error: [object Object]",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminMarketingService] Banners read error: Object"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminMarketingService] Banners read error: [object Object]",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminMarketingService] Banners read error: Object"
+        }
+      ]
+    },
+    {
+      "route": "/admin/settings/general",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminSettings] Failed to fetch settings for 'general', using defaults: [object Object]",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminSettings] Failed to fetch settings for 'general', using defaults: Object"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminSettings] Failed to fetch settings for 'general', using defaults: [object Object]",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminSettings] Failed to fetch settings for 'general', using defaults: Object"
+        }
+      ]
+    },
+    {
+      "route": "/admin/settings/shipping",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminSettings] Failed to fetch settings for 'shipping', using defaults: [object Object]",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminSettings] Failed to fetch settings for 'shipping', using defaults: Object"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminSettings] Failed to fetch settings for 'shipping', using defaults: [object Object]",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminSettings] Failed to fetch settings for 'shipping', using defaults: Object"
+        }
+      ]
+    },
+    {
+      "route": "/admin/settings/tax",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "[AdminSettings] Failed to fetch settings for 'tax', using defaults: [object Object]",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminSettings] Failed to fetch settings for 'tax', using defaults: Object"
+        },
+        {
+          "type": "warning",
+          "text": "[AdminSettings] Failed to fetch settings for 'tax', using defaults: [object Object]",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "[AdminSettings] Failed to fetch settings for 'tax', using defaults: Object"
+        }
+      ]
+    },
+    {
+      "route": "/products/zari-woven-chanderi-anarkali-834513",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"
+        }
+      ]
+    },
+    {
+      "route": "/categories",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=800\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=800\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"
+        }
+      ]
+    },
+    {
+      "route": "/collections",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=1200\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=1200\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"
+        }
+      ]
+    },
+    {
+      "route": "/search?q=kurta",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=1200\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=1200\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"
+        }
+      ]
+    },
+    {
+      "route": "/bag",
+      "logs": [
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=1200&auto=format&fit=crop\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading",
+          "url": "http://localhost:3000/_next/static/chunks/0if3_next_dist_1tkklyhhy63wz._.js",
+          "line": 761
+        },
+        {
+          "type": "warning",
+          "text": "Image with src \"https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=1200&auto=format&fit=crop\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"
+        }
+      ]
+    }
+  ],
+  "failedRoutes": []
+}

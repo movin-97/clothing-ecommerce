@@ -1,0 +1,13 @@
+// ==============================================================================
+// ELAVIN FASHION HUB — Orders & Tracking Feature Public Barrel
+// ==============================================================================
+
+export * from './types';
+export * from './services/order-service';
+export * from './components/OrderStatusBadge';
+export * from './components/OrderTimeline';
+export * from './components/RefundTracker';
+export * from './components/OrderCard';
+export * from './components/CancellationModal';
+export * from './components/ReturnModal';
+export * from './components/ExchangeModal';

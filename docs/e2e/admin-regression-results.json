@@ -1,0 +1,336 @@
+{
+  "executedAt": "2026-11-25T04:40:47.117Z",
+  "routeResults": [
+    {
+      "route": "/admin",
+      "h1": "Operations Cockpit",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/analytics",
+      "h1": "Executive BI Analytics Cockpit",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": [
+        {
+          "route": "/admin/analytics",
+          "type": "HTTP_ERROR",
+          "status": 404,
+          "url": "https://oiagnrfirvhvvjzlnvbo.supabase.co/rest/v1/order_requests?select=*&status=eq.PENDING"
+        },
+        {
+          "route": "/admin/analytics",
+          "type": "HTTP_ERROR",
+          "status": 404,
+          "url": "https://oiagnrfirvhvvjzlnvbo.supabase.co/rest/v1/order_returns?select=status%2Crefund_amount"
+        },
+        {
+          "route": "/admin/analytics",
+          "type": "HTTP_ERROR",
+          "status": 404,
+          "url": "https://oiagnrfirvhvvjzlnvbo.supabase.co/rest/v1/order_returns?select=status%2Crefund_amount"
+        }
+      ]
+    },
+    {
+      "route": "/admin/audit-logs",
+      "h1": "Security & Operations Audit Trail",
+      "alerts": [],
+      "searchHasLabel": false,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/categories",
+      "h1": "Apparel Categories",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/categories/2982e481-d671-4a23-9d55-f7e4caf29bd4",
+      "h1": "[ATELIER_TEST_2026_834513] Chanderi & Mulberry Silks",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": [
+        {
+          "route": "/admin/categories/2982e481-d671-4a23-9d55-f7e4caf29bd4",
+          "type": "CONSOLE_WARNING",
+          "message": "Image with src \"https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/component"
+        }
+      ]
+    },
+    {
+      "route": "/admin/categories/2982e481-d671-4a23-9d55-f7e4caf29bd4/edit",
+      "h1": "Edit Category: [ATELIER_TEST_2026_834513] Chanderi & Mulberry Silks",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/categories/new",
+      "h1": "Create New Category",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/collections",
+      "h1": "Seasonal Collections & Lookbooks",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/collections/new",
+      "h1": "Create Seasonal Lookbook",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/customers",
+      "h1": "Patron Relations & Client Directory",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/inventory",
+      "h1": "Inventory Vault & Stock Balances",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/inventory/SKU-AW-MSA-834513/adjust",
+      "h1": "Stock Adjustment: SKU-AW-MSA-834513",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": [
+        {
+          "route": "/admin/inventory/SKU-AW-MSA-834513/adjust",
+          "type": "HTTP_ERROR",
+          "status": 404,
+          "url": "https://oiagnrfirvhvvjzlnvbo.supabase.co/rest/v1/stock_movements?select=*&sku=eq.SKU-AW-MSA-834513&order=created_at.desc&limit=20"
+        },
+        {
+          "route": "/admin/inventory/SKU-AW-MSA-834513/adjust",
+          "type": "HTTP_ERROR",
+          "status": 404,
+          "url": "https://oiagnrfirvhvvjzlnvbo.supabase.co/rest/v1/stock_movements?select=*&sku=eq.SKU-AW-MSA-834513&order=created_at.desc&limit=20"
+        }
+      ]
+    },
+    {
+      "route": "/admin/inventory/adjustments",
+      "h1": "Stock Adjustment Portal",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/inventory/low-stock",
+      "h1": "Low Stock & Depletion Alerts",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/orders",
+      "h1": "Sales Operations & Fulfillment",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/orders/7458101d-e760-446e-9a93-aa4b78106da5",
+      "h1": "ORD-7458101D",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": [
+        {
+          "route": "/admin/orders/7458101d-e760-446e-9a93-aa4b78106da5",
+          "type": "HTTP_ERROR",
+          "status": 404,
+          "url": "https://oiagnrfirvhvvjzlnvbo.supabase.co/rest/v1/order_status_history?select=*&order_id=eq.7458101d-e760-446e-9a93-aa4b78106da5&order=created_at.asc"
+        },
+        {
+          "route": "/admin/orders/7458101d-e760-446e-9a93-aa4b78106da5",
+          "type": "HTTP_ERROR",
+          "status": 404,
+          "url": "https://oiagnrfirvhvvjzlnvbo.supabase.co/rest/v1/order_status_history?select=*&order_id=eq.7458101d-e760-446e-9a93-aa4b78106da5&order=created_at.asc"
+        }
+      ]
+    },
+    {
+      "route": "/admin/payments",
+      "h1": "Payments & Settlements",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/products",
+      "h1": "Product Vault & Catalog",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/products/cb2d6210-30c1-47b9-a77b-04b47936b911",
+      "h1": "[ATELIER_TEST_2026_834513] Mulberry Silk Asymmetric Tunic",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": [
+        {
+          "route": "/admin/products/cb2d6210-30c1-47b9-a77b-04b47936b911",
+          "type": "CONSOLE_WARNING",
+          "message": "Image with src \"https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=80\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/component"
+        }
+      ]
+    },
+    {
+      "route": "/admin/products/cb2d6210-30c1-47b9-a77b-04b47936b911/edit",
+      "h1": "Edit Garment: [ATELIER_TEST_2026_834513] Mulberry Silk Asymmetric Tunic",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": [
+        {
+          "route": "/admin/products/cb2d6210-30c1-47b9-a77b-04b47936b911/edit",
+          "type": "CONSOLE_WARNING",
+          "message": "Image with src \"https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=80\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/component"
+        }
+      ]
+    },
+    {
+      "route": "/admin/products/new",
+      "h1": "Register New Luxury Garment",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/refunds",
+      "h1": "Customer Refunds & Reversals",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": [
+        {
+          "route": "/admin/refunds",
+          "type": "HTTP_ERROR",
+          "status": 404,
+          "url": "https://oiagnrfirvhvvjzlnvbo.supabase.co/rest/v1/order_requests?select=order_id%2Crequest_type%2Creason&order=created_at.desc"
+        },
+        {
+          "route": "/admin/refunds",
+          "type": "HTTP_ERROR",
+          "status": 404,
+          "url": "https://oiagnrfirvhvvjzlnvbo.supabase.co/rest/v1/order_requests?select=order_id%2Crequest_type%2Creason&order=created_at.desc"
+        }
+      ]
+    },
+    {
+      "route": "/admin/roles",
+      "h1": "Enterprise Roles & Privileges Matrix",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/settings",
+      "h1": "Administrative Store Settings",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/staff",
+      "h1": "Staff Accounts Directory & Privileges",
+      "alerts": [],
+      "searchHasLabel": false,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "route": "/admin/staff/8db2fce8-a35b-47ef-9a0a-ca39ccaebab5/edit",
+      "h1": "Staff: movin",
+      "alerts": [],
+      "searchHasLabel": true,
+      "overflow": false,
+      "errors": []
+    }
+  ],
+  "responsiveResults": [
+    {
+      "viewport": "320x568",
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "viewport": "375x667",
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "viewport": "390x844",
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "viewport": "430x932",
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "viewport": "768x1024",
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "viewport": "1024x768",
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "viewport": "1280x800",
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "viewport": "1440x900",
+      "overflow": false,
+      "passed": true
+    },
+    {
+      "viewport": "1920x1080",
+      "overflow": false,
+      "passed": true
+    }
+  ]
+}

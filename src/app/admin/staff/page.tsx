@@ -1,0 +1,375 @@
+'use client';
+
+// ==============================================================================
+// ENTERPRISE OWN-BRAND FASHION E-COMMERCE PLATFORM (Elavin Fashion Hub)
+// Admin Staff: Staff Accounts Directory, Roles & Authorization Allocation
+// ==============================================================================
+
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  UserCheck,
+  ShieldCheck,
+  UserX,
+  Search,
+  Filter,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
+  Edit2,
+  X,
+  Save,
+} from 'lucide-react';
+import { AdminPageHeader, ErrorState, StatusBadge, ConfirmationDialog } from '@/components/admin';
+import { Button, Input, Spinner } from '@/components/shared';
+import {
+  PermissionGuard,
+  SettingsSubnav,
+  fetchStaffAccounts,
+  updateStaffRoleAndPermissions,
+  toggleStaffActiveStatus,
+  ALL_ROLES_CATALOG,
+  type StaffAccountItem,
+} from '@/features/admin';
+import type { StaffRole, Permission } from '@/types';
+
+export default function AdminStaffAccountsPage() {
+  const [staffList, setStaffList] = useState<StaffAccountItem[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Filters
+  const [search, setSearch] = useState<string>('');
+  const [roleFilter, setRoleFilter] = useState<string>('ALL');
+
+  // Inline Role Edit Panel state
+  const [editingStaff, setEditingStaff] = useState<StaffAccountItem | null>(null);
+  const [selectedRole, setSelectedRole] = useState<StaffRole>('ProductManager');
+  const [isSavingRole, setIsSavingRole] = useState<boolean>(false);
+
+  // Deactivation confirmation dialog
+  const [deactivatingStaff, setDeactivatingStaff] = useState<StaffAccountItem | null>(null);
+
+  const loadStaff = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      const data = await fetchStaffAccounts({ search, role: roleFilter });
+      setStaffList(data);
+      setError(null);
+    } catch (err) {
+      console.error('[StaffPage] Error fetching staff directory:', err);
+      setError('Unable to load staff directory from database.');
+    } finally {
+      setIsRefreshing(false);
+      setIsLoading(false);
+    }
+  }, [search, roleFilter]);
+
+  useEffect(() => {
+    let isMounted = true;
+    fetchStaffAccounts({ search, role: roleFilter })
+      .then((data) => {
+        if (!isMounted) return;
+        setStaffList(data);
+        setError(null);
+        setIsLoading(false);
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        console.error('[StaffPage] Load error:', err);
+        setError('Unable to load staff directory.');
+        setIsLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [search, roleFilter]);
+
+  const handleOpenEdit = (staff: StaffAccountItem) => {
+    setEditingStaff(staff);
+    setSelectedRole(staff.role);
+  };
+
+  const handleSaveRole = async () => {
+    if (!editingStaff) return;
+    setIsSavingRole(true);
+    try {
+      const roleDef = ALL_ROLES_CATALOG.find((r) => r.role === selectedRole);
+      const defaultPerms = roleDef ? roleDef.permissions : [];
+
+      await updateStaffRoleAndPermissions(editingStaff.id, selectedRole, defaultPerms);
+      setEditingStaff(null);
+      await loadStaff();
+    } catch (err) {
+      console.error('[StaffPage] Failed to save staff role:', err);
+      setError('Failed to update staff role.');
+    } finally {
+      setIsSavingRole(false);
+    }
+  };
+
+  const handleToggleStatus = async (staff: StaffAccountItem) => {
+    try {
+      await toggleStaffActiveStatus(staff.id, !staff.isActive);
+      setDeactivatingStaff(null);
+      await loadStaff();
+    } catch (err) {
+      console.error('[StaffPage] Failed to toggle staff active state:', err);
+      setError('Failed to update staff account state.');
+    }
+  };
+
+  const breadcrumbs = [
+    { label: 'Admin', href: '/admin' },
+    { label: 'Settings', href: '/admin/settings' },
+    { label: 'Staff Accounts' },
+  ];
+
+  return (
+    <PermissionGuard permission="STAFF_VIEW">
+      <div className="space-y-6">
+        <AdminPageHeader
+          title="Staff Accounts Directory & Privileges"
+          subtitle="Authorized personnel, role assignments, operational permissions, and active session status across Elavin Fashion Hub."
+          breadcrumbs={breadcrumbs}
+          actions={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={loadStaff}
+              disabled={isRefreshing}
+              className="border-[#E8E5DF] text-xs h-9 px-3 flex items-center gap-1.5"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-[#9E8975]' : ''}`} />
+              <span>Refresh Directory</span>
+            </Button>
+          }
+        />
+
+        <SettingsSubnav />
+
+        {error && !isLoading && (
+          <ErrorState
+            title="Staff Directory Error"
+            message={error}
+            onRetry={loadStaff}
+          />
+        )}
+
+        {/* Search & Filter Toolbar */}
+        <div className="bg-white border border-[#E8E5DF] p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="relative w-full sm:w-80">
+            <Search className="h-4 w-4 absolute left-3 top-2.5 text-[#706E6B]" />
+            <input
+              type="text"
+              placeholder="Search staff by name or email..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full h-9 pl-9 pr-3 text-xs bg-[#FBFBF9] border border-[#E8E5DF] rounded-xs text-[#141413] focus:outline-hidden focus:border-[#141413]"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Filter className="h-4 w-4 text-[#706E6B] shrink-0" />
+            <select
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="h-9 px-3 text-xs bg-[#FBFBF9] border border-[#E8E5DF] rounded-xs font-sans text-[#141413] focus:outline-hidden focus:border-[#141413] w-full sm:w-auto"
+            >
+              <option value="ALL">All Roles (9 Roles)</option>
+              {ALL_ROLES_CATALOG.map((r) => (
+                <option key={r.role} value={r.role}>
+                  {r.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Inline Role & Privileges Edit Panel (if active) */}
+        {editingStaff && (
+          <div className="bg-[#141413] text-white p-6 rounded-xs shadow-md space-y-4 animate-in fade-in duration-200">
+            <div className="flex items-center justify-between border-b border-[#262624] pb-3">
+              <div>
+                <h3 className="font-serif text-lg text-white">Modify Staff Role & Privileges</h3>
+                <p className="text-xs text-[#9E8975]">
+                  Updating access boundaries for <span className="text-white font-medium">{editingStaff.name}</span> ({editingStaff.email})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingStaff(null)}
+                className="text-[#9E8975] hover:text-white p-1"
+                aria-label="Close edit panel"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <label className="block text-xs font-semibold text-[#D4CFCA] uppercase tracking-wider">
+                Select Enterprise Staff Role
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {ALL_ROLES_CATALOG.map((r) => {
+                  const isSelected = selectedRole === r.role;
+                  return (
+                    <button
+                      key={r.role}
+                      type="button"
+                      onClick={() => setSelectedRole(r.role)}
+                      className={`p-3 text-left border rounded-xs transition-colors ${
+                        isSelected
+                          ? 'bg-[#262624] border-[#9E8975] text-white shadow-xs'
+                          : 'bg-[#1E1E1C] border-[#262624] text-[#D4CFCA] hover:bg-[#262624]'
+                      }`}
+                    >
+                      <div className="font-semibold text-xs flex items-center justify-between">
+                        <span>{r.title}</span>
+                        {isSelected && <CheckCircle2 className="h-3.5 w-3.5 text-[#9E8975]" />}
+                      </div>
+                      <p className="text-[10px] text-[#706E6B] line-clamp-2 mt-1">{r.description}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-[#262624] flex items-center justify-end gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditingStaff(null)}
+                className="border-[#262624] text-white hover:bg-[#262624] text-xs h-8"
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleSaveRole}
+                disabled={isSavingRole}
+                className="bg-white text-[#141413] hover:bg-[#F4F1EA] text-xs h-8 px-4 flex items-center gap-1.5"
+              >
+                {isSavingRole ? <Spinner size="sm" className="text-[#141413]" /> : <Save className="h-3.5 w-3.5" />}
+                <span>Save Staff Role</span>
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Master Staff Directory Table */}
+        <div className="bg-white border border-[#E8E5DF] shadow-xs overflow-hidden">
+          <div className="p-5 border-b border-[#E8E5DF] flex items-center justify-between">
+            <div>
+              <h3 className="font-serif text-lg text-[#141413]">Active Staff Roster</h3>
+              <p className="text-xs text-[#706E6B]">Verified accounts authorized to operate the Admin Console</p>
+            </div>
+            <span className="text-xs text-[#706E6B] font-mono">{staffList.length} Accounts</span>
+          </div>
+
+          {isLoading ? (
+            <div className="p-12 text-center space-y-3">
+              <Spinner size="lg" className="mx-auto text-[#141413]" />
+              <p className="text-sm text-[#706E6B]">Loading staff roster from database...</p>
+            </div>
+          ) : staffList.length === 0 ? (
+            <div className="p-8 text-center text-xs text-[#706E6B]">
+              No staff accounts matched your filter criteria.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-[#FBFBF9] text-[#706E6B] border-b border-[#E8E5DF] uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th className="px-5 py-3 font-semibold">Staff Member</th>
+                    <th className="px-5 py-3 font-semibold">Assigned Role</th>
+                    <th className="px-5 py-3 font-semibold">Granted Privileges</th>
+                    <th className="px-5 py-3 font-semibold text-center">Status</th>
+                    <th className="px-5 py-3 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E8E5DF]">
+                  {staffList.map((staff) => (
+                    <tr key={staff.id} className="hover:bg-[#F4F1EA]/50 transition-colors">
+                      <td className="px-5 py-3">
+                        <div className="font-medium text-[#141413]">{staff.name}</div>
+                        <div className="text-[11px] text-[#706E6B] font-mono mt-0.5">{staff.email}</div>
+                      </td>
+
+                      <td className="px-5 py-3 font-medium text-[#141413]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#F4F1EA] text-[#141413] rounded-xs font-mono text-[11px] font-semibold">
+                          <ShieldCheck className="h-3 w-3 text-[#9E8975]" />
+                          {staff.role}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-3 text-[#706E6B]">
+                        <span className="text-xs font-sans font-medium text-[#141413]">
+                          {staff.permissions.length} granular permissions
+                        </span>
+                        <div className="text-[10px] text-[#706E6B] truncate max-w-xs mt-0.5 font-mono">
+                          {staff.permissions.slice(0, 3).join(', ')}
+                          {staff.permissions.length > 3 ? ` +${staff.permissions.length - 3} more` : ''}
+                        </div>
+                      </td>
+
+                      <td className="px-5 py-3 text-center">
+                        <StatusBadge status={staff.isActive ? 'ACTIVE' : 'ARCHIVED'} />
+                      </td>
+
+                      <td className="px-5 py-3 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleOpenEdit(staff)}
+                            className="border-[#E8E5DF] text-xs h-7 px-2.5 flex items-center gap-1 hover:bg-[#F4F1EA]"
+                          >
+                            <Edit2 className="h-3 w-3 text-[#9E8975]" />
+                            <span>Edit Role</span>
+                          </Button>
+
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              staff.isActive ? setDeactivatingStaff(staff) : handleToggleStatus(staff)
+                            }
+                            className={`border-[#E8E5DF] text-xs h-7 px-2.5 ${
+                              staff.isActive
+                                ? 'text-rose-700 hover:bg-rose-50 border-rose-200'
+                                : 'text-emerald-700 hover:bg-emerald-50 border-emerald-200'
+                            }`}
+                          >
+                            {staff.isActive ? 'Deactivate' : 'Reactivate'}
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Deactivation Confirmation Dialog */}
+        <ConfirmationDialog
+          isOpen={deactivatingStaff !== null}
+          onClose={() => setDeactivatingStaff(null)}
+          onConfirm={() => {
+            if (deactivatingStaff) {
+              return handleToggleStatus(deactivatingStaff);
+            }
+          }}
+          title="Deactivate Staff Account?"
+          message={`Are you sure you want to deactivate ${deactivatingStaff?.name} (${deactivatingStaff?.email})? This staff member will immediately be revoked from accessing the Elavin Fashion Hub admin console.`}
+          confirmLabel="Deactivate Account"
+          isDestructive
+        />
+      </div>
+    </PermissionGuard>
+  );
+}

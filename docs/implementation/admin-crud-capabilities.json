@@ -1,0 +1,794 @@
+[
+  {
+    "route": "/admin",
+    "file": "src/app/admin/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "PARTIAL_CRUD"
+  },
+  {
+    "route": "/admin/analytics",
+    "file": "src/app/admin/analytics/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/audit-logs",
+    "file": "src/app/admin/audit-logs/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/categories",
+    "file": "src/app/admin/categories/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "PARTIAL_CRUD"
+  },
+  {
+    "route": "/admin/categories/[categoryId]",
+    "file": "src/app/admin/categories/[categoryId]/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "DELETE_SUPPORTED"
+  },
+  {
+    "route": "/admin/categories/[categoryId]/edit",
+    "file": "src/app/admin/categories/[categoryId]/edit/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/categories/new",
+    "file": "src/app/admin/categories/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/cms",
+    "file": "src/app/admin/cms/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/collections",
+    "file": "src/app/admin/collections/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "PARTIAL_CRUD"
+  },
+  {
+    "route": "/admin/collections/[collectionId]",
+    "file": "src/app/admin/collections/[collectionId]/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "DELETE_SUPPORTED"
+  },
+  {
+    "route": "/admin/collections/[collectionId]/edit",
+    "file": "src/app/admin/collections/[collectionId]/edit/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/collections/new",
+    "file": "src/app/admin/collections/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/coupons",
+    "file": "src/app/admin/coupons/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/coupons/new",
+    "file": "src/app/admin/coupons/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/customers",
+    "file": "src/app/admin/customers/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/customers/[id]",
+    "file": "src/app/admin/customers/[id]/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "DELETE_SUPPORTED"
+  },
+  {
+    "route": "/admin/customers/[id]/edit",
+    "file": "src/app/admin/customers/[id]/edit/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/exchanges",
+    "file": "src/app/admin/exchanges/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/goods-receipts",
+    "file": "src/app/admin/goods-receipts/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/inventory",
+    "file": "src/app/admin/inventory/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/inventory/[sku]/adjust",
+    "file": "src/app/admin/inventory/[sku]/adjust/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/inventory/adjustments",
+    "file": "src/app/admin/inventory/adjustments/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/inventory/low-stock",
+    "file": "src/app/admin/inventory/low-stock/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/inventory/movements",
+    "file": "src/app/admin/inventory/movements/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/login",
+    "file": "src/app/admin/login/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/marketing",
+    "file": "src/app/admin/marketing/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/marketing/banners",
+    "file": "src/app/admin/marketing/banners/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "PARTIAL_CRUD"
+  },
+  {
+    "route": "/admin/marketing/banners/[bannerId]/edit",
+    "file": "src/app/admin/marketing/banners/[bannerId]/edit/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/marketing/banners/new",
+    "file": "src/app/admin/marketing/banners/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/marketing/campaigns",
+    "file": "src/app/admin/marketing/campaigns/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "PARTIAL_CRUD"
+  },
+  {
+    "route": "/admin/marketing/campaigns/[campaignId]/edit",
+    "file": "src/app/admin/marketing/campaigns/[campaignId]/edit/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/marketing/campaigns/new",
+    "file": "src/app/admin/marketing/campaigns/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/marketing/coupons",
+    "file": "src/app/admin/marketing/coupons/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "PARTIAL_CRUD"
+  },
+  {
+    "route": "/admin/marketing/coupons/[couponId]/edit",
+    "file": "src/app/admin/marketing/coupons/[couponId]/edit/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/marketing/coupons/new",
+    "file": "src/app/admin/marketing/coupons/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/orders",
+    "file": "src/app/admin/orders/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/orders/[id]",
+    "file": "src/app/admin/orders/[id]/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "DELETE_SUPPORTED"
+  },
+  {
+    "route": "/admin/orders/[id]/invoice",
+    "file": "src/app/admin/orders/[id]/invoice/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/orders/[id]/ship",
+    "file": "src/app/admin/orders/[id]/ship/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/payments",
+    "file": "src/app/admin/payments/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/procurement/goods-receipts",
+    "file": "src/app/admin/procurement/goods-receipts/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/procurement/goods-receipts/[grnId]",
+    "file": "src/app/admin/procurement/goods-receipts/[grnId]/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "DELETE_SUPPORTED"
+  },
+  {
+    "route": "/admin/procurement/goods-receipts/new",
+    "file": "src/app/admin/procurement/goods-receipts/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/procurement/purchase-orders",
+    "file": "src/app/admin/procurement/purchase-orders/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/procurement/purchase-orders/[poId]",
+    "file": "src/app/admin/procurement/purchase-orders/[poId]/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "DELETE_SUPPORTED"
+  },
+  {
+    "route": "/admin/procurement/purchase-orders/[poId]/edit",
+    "file": "src/app/admin/procurement/purchase-orders/[poId]/edit/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/procurement/purchase-orders/new",
+    "file": "src/app/admin/procurement/purchase-orders/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/procurement/reports",
+    "file": "src/app/admin/procurement/reports/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/procurement/vendors",
+    "file": "src/app/admin/procurement/vendors/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "PARTIAL_CRUD"
+  },
+  {
+    "route": "/admin/procurement/vendors/[vendorId]",
+    "file": "src/app/admin/procurement/vendors/[vendorId]/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "DELETE_SUPPORTED"
+  },
+  {
+    "route": "/admin/procurement/vendors/[vendorId]/edit",
+    "file": "src/app/admin/procurement/vendors/[vendorId]/edit/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/procurement/vendors/new",
+    "file": "src/app/admin/procurement/vendors/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/products",
+    "file": "src/app/admin/products/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "PARTIAL_CRUD"
+  },
+  {
+    "route": "/admin/products/[productId]",
+    "file": "src/app/admin/products/[productId]/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "DELETE_SUPPORTED"
+  },
+  {
+    "route": "/admin/products/[productId]/edit",
+    "file": "src/app/admin/products/[productId]/edit/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/products/new",
+    "file": "src/app/admin/products/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/purchase-orders",
+    "file": "src/app/admin/purchase-orders/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/refunds",
+    "file": "src/app/admin/refunds/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/reports",
+    "file": "src/app/admin/reports/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/reports/customers",
+    "file": "src/app/admin/reports/customers/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/reports/finance",
+    "file": "src/app/admin/reports/finance/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/reports/inventory",
+    "file": "src/app/admin/reports/inventory/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "DELETE_SUPPORTED"
+  },
+  {
+    "route": "/admin/reports/orders",
+    "file": "src/app/admin/reports/orders/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/reports/procurement",
+    "file": "src/app/admin/reports/procurement/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/reports/products",
+    "file": "src/app/admin/reports/products/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "DELETE_SUPPORTED"
+  },
+  {
+    "route": "/admin/reports/sales",
+    "file": "src/app/admin/reports/sales/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/returns",
+    "file": "src/app/admin/returns/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/returns/[returnId]",
+    "file": "src/app/admin/returns/[returnId]/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/roles",
+    "file": "src/app/admin/roles/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "PARTIAL_CRUD"
+  },
+  {
+    "route": "/admin/settings",
+    "file": "src/app/admin/settings/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/settings/general",
+    "file": "src/app/admin/settings/general/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/settings/payments",
+    "file": "src/app/admin/settings/payments/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/settings/shipping",
+    "file": "src/app/admin/settings/shipping/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "PARTIAL_CRUD"
+  },
+  {
+    "route": "/admin/settings/tax",
+    "file": "src/app/admin/settings/tax/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/staff",
+    "file": "src/app/admin/staff/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": true,
+    "classification": "DELETE_SUPPORTED"
+  },
+  {
+    "route": "/admin/staff/[staffId]/edit",
+    "file": "src/app/admin/staff/[staffId]/edit/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/staff/new",
+    "file": "src/app/admin/staff/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/supplier-invoices",
+    "file": "src/app/admin/supplier-invoices/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/supplier-invoices/[invoiceId]",
+    "file": "src/app/admin/supplier-invoices/[invoiceId]/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/supplier-invoices/[invoiceId]/edit",
+    "file": "src/app/admin/supplier-invoices/[invoiceId]/edit/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": true,
+    "canDelete": false,
+    "classification": "UPDATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/supplier-invoices/new",
+    "file": "src/app/admin/supplier-invoices/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/supplier-payments",
+    "file": "src/app/admin/supplier-payments/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/supplier-payments/[paymentId]",
+    "file": "src/app/admin/supplier-payments/[paymentId]/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/supplier-payments/new",
+    "file": "src/app/admin/supplier-payments/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/vendor-returns",
+    "file": "src/app/admin/vendor-returns/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/vendor-returns/[returnId]",
+    "file": "src/app/admin/vendor-returns/[returnId]/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  },
+  {
+    "route": "/admin/vendor-returns/new",
+    "file": "src/app/admin/vendor-returns/new/page.tsx",
+    "canCreate": true,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "CREATE_SUPPORTED"
+  },
+  {
+    "route": "/admin/vendors",
+    "file": "src/app/admin/vendors/page.tsx",
+    "canCreate": false,
+    "canRead": true,
+    "canUpdate": false,
+    "canDelete": false,
+    "classification": "READ_ONLY"
+  }
+]

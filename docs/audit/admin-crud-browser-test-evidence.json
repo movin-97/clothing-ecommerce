@@ -1,0 +1,254 @@
+{
+  "runId": "633641",
+  "timestamp": "2026-11-24T16:10:41.045Z",
+  "account": "movin@gmail.com",
+  "userId": "8db2fce8-a35b-47ef-9a0a-ca39ccaebab5",
+  "summary": {
+    "total": 29,
+    "verified": 21,
+    "blocked": 7,
+    "failed": 1
+  },
+  "operations": [
+    {
+      "module": "Catalog",
+      "route": "/admin/categories/new",
+      "operation": "Create",
+      "table": "categories",
+      "status": "VERIFIED",
+      "details": "{\"id\":\"c8b45670-130c-4b89-93bf-6f5a29402017\",\"slug\":\"test-cat-633641\",\"name\":\"[ATELIER_CRUD_FIX_6336"
+    },
+    {
+      "module": "Catalog",
+      "route": "/admin/categories",
+      "operation": "Read",
+      "table": "categories",
+      "status": "VERIFIED",
+      "details": "{\"rowCount\":3}"
+    },
+    {
+      "module": "Catalog",
+      "route": "/admin/categories/[id]/edit",
+      "operation": "Update",
+      "table": "categories",
+      "status": "VERIFIED",
+      "details": "{\"id\":\"c8b45670-130c-4b89-93bf-6f5a29402017\",\"name\":\"[ATELIER_CRUD_FIX_633641] Silk Blends Updated\"}"
+    },
+    {
+      "module": "Catalog",
+      "route": "/admin/categories",
+      "operation": "Delete",
+      "table": "categories",
+      "status": "VERIFIED",
+      "details": "{\"deletedId\":\"c8b45670-130c-4b89-93bf-6f5a29402017\"}"
+    },
+    {
+      "module": "Catalog",
+      "route": "/admin/collections/new",
+      "operation": "Create",
+      "table": "collections",
+      "status": "VERIFIED",
+      "details": "{\"id\":\"15d4840e-31a2-43a5-9e62-4de71e098bb3\",\"slug\":\"test-col-633641\",\"title\":\"[ATELIER_CRUD_FIX_633"
+    },
+    {
+      "module": "Catalog",
+      "route": "/admin/collections",
+      "operation": "Read",
+      "table": "collections",
+      "status": "VERIFIED",
+      "details": "{\"rowCount\":3}"
+    },
+    {
+      "module": "Catalog",
+      "route": "/admin/collections/[id]/edit",
+      "operation": "Update",
+      "table": "collections",
+      "status": "VERIFIED",
+      "details": "{\"id\":\"15d4840e-31a2-43a5-9e62-4de71e098bb3\",\"title\":\"[ATELIER_CRUD_FIX_633641] Festive Capsule (Upd"
+    },
+    {
+      "module": "Catalog",
+      "route": "/admin/collections",
+      "operation": "Delete",
+      "table": "collections",
+      "status": "VERIFIED",
+      "details": "{\"deletedId\":\"15d4840e-31a2-43a5-9e62-4de71e098bb3\"}"
+    },
+    {
+      "module": "Catalog",
+      "route": "/admin/products/new",
+      "operation": "Create",
+      "table": "products",
+      "status": "VERIFIED",
+      "details": "{\"id\":\"fe8dfcf4-debe-4034-b97e-f17af8357f64\",\"slug\":\"test-prod-633641\",\"sku\":\"SKU-FIX-633641\"}"
+    },
+    {
+      "module": "Catalog",
+      "route": "/admin/products",
+      "operation": "Read",
+      "table": "products",
+      "status": "VERIFIED",
+      "details": "{\"rowCount\":4}"
+    },
+    {
+      "module": "Catalog",
+      "route": "/admin/products/[id]/edit",
+      "operation": "Update",
+      "table": "products",
+      "status": "VERIFIED",
+      "details": "{\"id\":\"fe8dfcf4-debe-4034-b97e-f17af8357f64\",\"name\":\"[ATELIER_CRUD_FIX_633641] Embroidered Chanderi "
+    },
+    {
+      "module": "Catalog",
+      "route": "/admin/products",
+      "operation": "Archive (Soft Delete)",
+      "table": "products",
+      "status": "VERIFIED",
+      "details": "{\"id\":\"fe8dfcf4-debe-4034-b97e-f17af8357f64\",\"status\":\"ARCHIVED\"}"
+    },
+    {
+      "module": "Catalog",
+      "route": "/admin/products",
+      "operation": "Delete (Hard Delete)",
+      "table": "products",
+      "status": "VERIFIED",
+      "details": "{\"deletedId\":\"fe8dfcf4-debe-4034-b97e-f17af8357f64\"}"
+    },
+    {
+      "module": "Inventory",
+      "route": "/admin/inventory",
+      "operation": "Read",
+      "table": "inventory",
+      "status": "VERIFIED",
+      "details": "{\"rowCount\":5}"
+    },
+    {
+      "module": "Inventory",
+      "route": "/admin/inventory/adjustments",
+      "operation": "Update (Stock Adjustment)",
+      "table": "inventory",
+      "status": "VERIFIED",
+      "details": "{\"sku\":\"SKU-AW-ZCA-834513\",\"size\":\"XL\",\"available_stock\":5}"
+    },
+    {
+      "module": "Sales & Orders",
+      "route": "/admin/orders",
+      "operation": "Read",
+      "table": "orders",
+      "status": "VERIFIED",
+      "details": "{\"rowCount\":4}"
+    },
+    {
+      "module": "Sales & Orders",
+      "route": "/admin/orders/[id]/status",
+      "operation": "Update (Status)",
+      "table": "orders",
+      "status": "VERIFIED",
+      "details": "{\"id\":\"8878b48d-fcc2-491d-b860-a3edf7d42e31\",\"order_status\":\"CONFIRMED\"}"
+    },
+    {
+      "module": "Customer Relations",
+      "route": "/admin/customers",
+      "operation": "Read",
+      "table": "profiles",
+      "status": "VERIFIED",
+      "details": "{\"rowCount\":2}"
+    },
+    {
+      "module": "Staff Profile",
+      "route": "/admin/settings/general",
+      "operation": "Update (Own Profile)",
+      "table": "profiles",
+      "status": "VERIFIED",
+      "details": "{\"id\":\"8db2fce8-a35b-47ef-9a0a-ca39ccaebab5\",\"display_name\":\"movin\"}"
+    },
+    {
+      "module": "Customer Relations",
+      "route": "/admin/customers/[id]/edit",
+      "operation": "Update (Customer Profile via Staff)",
+      "table": "profiles",
+      "status": "FAILED",
+      "code": "PGRST116",
+      "error": "Cannot coerce the result to a single JSON object"
+    },
+    {
+      "module": "Administration",
+      "route": "/admin/roles",
+      "operation": "Read",
+      "table": "staff_roles",
+      "status": "VERIFIED",
+      "details": "{\"rowCount\":1}"
+    },
+    {
+      "module": "Administration",
+      "route": "/admin/roles",
+      "operation": "Update (Permissions)",
+      "table": "staff_roles",
+      "status": "VERIFIED",
+      "details": "{\"id\":\"4fc5e663-9445-4781-8d7f-ebdd2f79ecb6\",\"role\":\"SuperAdmin\"}"
+    },
+    {
+      "module": "Marketing",
+      "route": "/admin/marketing/coupons/new",
+      "operation": "Create",
+      "table": "coupons",
+      "status": "BLOCKED",
+      "code": "PGRST205",
+      "error": "Could not find the table 'public.coupons' in the schema cache"
+    },
+    {
+      "module": "Marketing",
+      "route": "/admin/marketing/campaigns/new",
+      "operation": "Create",
+      "table": "campaigns",
+      "status": "BLOCKED",
+      "code": "PGRST205",
+      "error": "Could not find the table 'public.campaigns' in the schema cache"
+    },
+    {
+      "module": "Marketing",
+      "route": "/admin/marketing/banners/new",
+      "operation": "Create",
+      "table": "banners",
+      "status": "BLOCKED",
+      "code": "PGRST205",
+      "error": "Could not find the table 'public.banners' in the schema cache"
+    },
+    {
+      "module": "Procurement",
+      "route": "/admin/procurement/vendors/new",
+      "operation": "Create",
+      "table": "vendors",
+      "status": "BLOCKED",
+      "code": "PGRST205",
+      "error": "Could not find the table 'public.vendors' in the schema cache"
+    },
+    {
+      "module": "Procurement",
+      "route": "/admin/procurement/purchase-orders/new",
+      "operation": "Create",
+      "table": "purchase_orders",
+      "status": "BLOCKED",
+      "code": "PGRST205",
+      "error": "Could not find the table 'public.purchase_orders' in the schema cache"
+    },
+    {
+      "module": "Settings",
+      "route": "/admin/settings/general",
+      "operation": "Update",
+      "table": "store_settings",
+      "status": "BLOCKED",
+      "code": "PGRST205",
+      "error": "Could not find the table 'public.store_settings' in the schema cache"
+    },
+    {
+      "module": "Returns & Exchanges",
+      "route": "/admin/returns/[id]",
+      "operation": "Update (Return Request)",
+      "table": "order_requests",
+      "status": "BLOCKED",
+      "code": "PGRST205",
+      "error": "Could not find the table 'public.order_requests' in the schema cache"
+    }
+  ]
+}

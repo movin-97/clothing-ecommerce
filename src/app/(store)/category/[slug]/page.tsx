@@ -1,0 +1,75 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import {
+  getCategoryBySlug,
+  getProductsByCategorySlug,
+  getVarietiesByCategorySlug,
+  filterAndSortProducts,
+  type ProductCategorySlug,
+} from '@/features/products';
+import { CategoryClientView } from './CategoryClientView';
+
+interface CategoryPageProps {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ variety?: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: CategoryPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const category = await getCategoryBySlug(slug);
+
+  if (!category) {
+    return {
+      title: 'Category Not Found',
+      robots: { index: false, follow: false },
+    };
+  }
+
+  return {
+    title: category.name,
+    description: category.description,
+    openGraph: {
+      title: `${category.name} | Elavin Fashion Hub`,
+      description: category.description,
+      images: [{ url: category.heroImage }],
+    },
+  };
+}
+
+export default async function CategoryPage({
+  params,
+  searchParams,
+}: CategoryPageProps) {
+  const [{ slug }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const category = await getCategoryBySlug(slug);
+
+  if (!category) {
+    notFound();
+  }
+
+  const initialVariety = resolvedSearchParams.variety?.trim() || '';
+  const [result, varieties] = await Promise.all([
+    getProductsByCategorySlug(slug as ProductCategorySlug),
+    getVarietiesByCategorySlug(slug),
+  ]);
+
+  const initialFiltered = initialVariety
+    ? filterAndSortProducts(result.products, { varieties: [initialVariety] })
+    : result.products;
+
+  return (
+    <CategoryClientView
+      key={`${slug}-${initialVariety}`}
+      category={category}
+      varieties={varieties}
+      allCategoryProducts={result.products}
+      initialProducts={initialFiltered}
+      initialVariety={initialVariety}
+    />
+  );
+}
