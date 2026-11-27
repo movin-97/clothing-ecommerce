@@ -13,7 +13,7 @@ interface NewArrivalsShowcaseProps {
 const TABS = [
   { id: 'all', label: 'All New' },
   { id: 'kurtis', label: 'Kurtis' },
-  { id: 'kurti-sets', label: 'Kurti Sets' },
+  { id: 'kurti-sets', label: 'Kurta Sets' },
   { id: 'under-999', label: 'Under ₹1,000' },
 ] as const;
 

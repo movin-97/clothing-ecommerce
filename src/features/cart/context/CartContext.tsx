@@ -98,6 +98,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (!user) {
         if (isMounted) {
           setItems(reconcileCartWithCatalog(loadGuestCart()));
+          setIsLoading(false);
         }
         return;
       }

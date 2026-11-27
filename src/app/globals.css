@@ -15,6 +15,41 @@
   --border: #E8E5DF;
   --border-subtle: #F0ECE4;
   --ring: #141413;
+
+  /* Responsive Button Design Tokens (Mobile -> Tablet -> Desktop) */
+  --btn-radius: 0px;
+  --btn-h-sm: 34px;
+  --btn-h-md: 40px;
+  --btn-h-lg: 44px;
+  --btn-px-sm: 0.75rem;
+  --btn-px-md: 1rem;
+  --btn-px-lg: 1.25rem;
+  --btn-text-sm: 0.6875rem;
+  --btn-text-md: 0.75rem;
+  --btn-text-lg: 0.8125rem;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --btn-h-sm: 36px;
+    --btn-h-md: 42px;
+    --btn-h-lg: 46px;
+    --btn-px-sm: 0.875rem;
+    --btn-px-md: 1.25rem;
+    --btn-px-lg: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --btn-h-sm: 36px;
+    --btn-h-md: 42px;
+    --btn-h-lg: 48px;
+    --btn-px-sm: 1rem;
+    --btn-px-md: 1.375rem;
+    --btn-px-lg: 1.75rem;
+    --btn-text-lg: 0.875rem;
+  }
 }
 
 @theme {
@@ -33,7 +68,18 @@
     border-color: var(--border);
   }
 
+  html,
+  body,
+  .storefront-shell,
+  .storefront-shell > main {
+    border: none;
+    border-radius: 0;
+    outline: none;
+    box-shadow: none;
+  }
+
   body {
+    margin: 0;
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);

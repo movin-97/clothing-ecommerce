@@ -51,19 +51,19 @@ export function ShopByCategorySection({
               <Link
                 key={cat.id}
                 href={`/category/${cat.slug}`}
-                className="group grid grid-cols-12 overflow-hidden bg-[#F4F1EA] border border-[#E8E5DF] transition hover:border-[#9E8975]"
+                className="group flex flex-col sm:grid sm:grid-cols-12 overflow-hidden bg-[#F4F1EA] border border-[#E8E5DF] transition hover:border-[#9E8975]"
               >
-                <div className="col-span-5 relative aspect-[3/4] min-h-[210px] overflow-hidden bg-[#E8E5DF]">
+                <div className="w-full aspect-[4/3] sm:aspect-[3/4] sm:col-span-5 relative sm:min-h-[210px] overflow-hidden bg-[#E8E5DF]">
                   <Image
                     src={cat.heroImage}
                     alt={cat.name}
                     fill
-                    sizes="(max-width: 768px) 42vw, 260px"
+                    sizes="(max-width: 640px) 100vw, (max-width: 768px) 42vw, 260px"
                     className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
                   />
                 </div>
 
-                <div className="col-span-7 flex flex-col justify-between p-4 sm:p-6">
+                <div className="sm:col-span-7 flex flex-col justify-between p-4 sm:p-6">
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="bg-[#FBFBF9] border border-[#E8E5DF] px-2 py-0.5 text-[10px] font-medium tracking-[0.12em] uppercase text-[#55534E]">

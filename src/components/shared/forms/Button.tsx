@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { Spinner } from '@/components/shared/feedback/Spinner';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
-export type ButtonSize = 'sm' | 'md' | 'lg';
+export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -13,6 +13,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   fullWidth?: boolean;
+  mobileFullWidth?: boolean;
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -29,9 +30,10 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3.5 text-[10px] tracking-[0.16em] uppercase gap-1.5 min-h-[32px]',
-  md: 'h-10 px-5 text-xs tracking-[0.18em] uppercase gap-2 min-h-[40px]',
-  lg: 'h-12 px-6 sm:px-7 text-xs sm:text-sm tracking-[0.2em] uppercase gap-2.5 min-h-[48px]',
+  sm: 'min-h-[var(--btn-h-sm)] px-[var(--btn-px-sm)] py-1.5 text-[length:var(--btn-text-sm)] tracking-[0.12em] sm:tracking-[0.15em] uppercase gap-1.5',
+  md: 'min-h-[var(--btn-h-md)] px-[var(--btn-px-md)] py-2 text-[length:var(--btn-text-md)] tracking-[0.14em] sm:tracking-[0.16em] uppercase gap-2',
+  lg: 'min-h-[var(--btn-h-lg)] px-[var(--btn-px-lg)] py-2.5 text-[length:var(--btn-text-lg)] tracking-[0.14em] sm:tracking-[0.18em] uppercase gap-2',
+  icon: 'h-11 w-11 p-0 shrink-0',
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -44,6 +46,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       leftIcon,
       rightIcon,
       fullWidth = false,
+      mobileFullWidth = false,
       disabled = false,
       type = 'button',
       className,
@@ -61,25 +64,26 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isButtonDisabled}
         aria-busy={isLoading}
         className={cn(
-          'inline-flex items-center justify-center font-medium font-sans whitespace-nowrap transition-all duration-200 select-none',
-          'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#141413] focus-visible:ring-offset-2',
+          'inline-flex items-center justify-center max-w-full font-medium font-sans text-center leading-tight transition-all duration-200 select-none cursor-pointer rounded-[var(--btn-radius)]',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] focus-visible:ring-offset-2',
           'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none',
           variantClasses[variant],
           sizeClasses[size],
           fullWidth && 'w-full',
+          mobileFullWidth && !fullWidth && 'w-full sm:w-auto',
           className
         )}
         {...props}
       >
         {isLoading ? (
           <>
-            <span className="shrink-0 inline-flex items-center justify-center mr-1.5" aria-hidden="true">
+            <span className="shrink-0 inline-flex items-center justify-center" aria-hidden="true">
               <Spinner
                 size={size === 'sm' ? 'xs' : size === 'lg' ? 'md' : 'sm'}
                 variant={variant === 'primary' || variant === 'destructive' ? 'white' : 'charcoal'}
               />
             </span>
-            <span className="inline-flex items-center whitespace-nowrap">{loadingText || children}</span>
+            <span className="inline-flex items-center min-w-0 truncate">{loadingText || children}</span>
           </>
         ) : (
           <>
@@ -89,7 +93,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
               </span>
             )}
             {children && (
-              <span className="inline-flex items-center whitespace-nowrap">{children}</span>
+              <span className="inline-flex items-center min-w-0">{children}</span>
             )}
             {rightIcon && (
               <span className="shrink-0 inline-flex items-center justify-center" aria-hidden="true">

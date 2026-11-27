@@ -71,6 +71,48 @@ export async function createOrderServerAction(
     productMap.set(String(p.id), p as Record<string, unknown>);
   }
 
+  // Authoritative variant inventory validation (Actual available_stock per SKU + Size)
+  const { data: inventoryRows } = await adminClient
+    .from('inventory')
+    .select('product_id, sku, size, available_stock')
+    .in('product_id', productIds);
+
+  const skuSizeStock = new Map<string, number>();
+  const prodSizeStock = new Map<string, number>();
+  for (const row of inventoryRows || []) {
+    const avail = Math.max(0, Number(row.available_stock ?? 0));
+    const sz = String(row.size || '').trim().toUpperCase();
+    const sku = String(row.sku || '').trim();
+    const pid = String(row.product_id || '');
+    if (sku && sz) skuSizeStock.set(`${sku}_${sz}`, avail);
+    if (pid && sz) {
+      const key = `${pid}_${sz}`;
+      prodSizeStock.set(key, Math.max(prodSizeStock.get(key) ?? 0, avail));
+    }
+  }
+
+  for (const item of payload.items) {
+    const dbProd = productMap.get(String(item.productId));
+    if (!dbProd || dbProd.is_archived || dbProd.status !== 'PUBLISHED') {
+      throw new Error(`"${item.name || item.productId}" is no longer available in the catalog.`);
+    }
+    const sz = String(item.selectedSize || '').trim().toUpperCase();
+    const qty = Math.max(1, Math.min(5, Math.floor(Number(item.quantity) || 1)));
+    const skuKey = item.sku ? `${String(item.sku).trim()}_${sz}` : '';
+    const prodKey = `${String(item.productId)}_${sz}`;
+    const recordedStock =
+      (skuKey && skuSizeStock.has(skuKey) ? skuSizeStock.get(skuKey) : undefined) ??
+      (prodSizeStock.has(prodKey) ? prodSizeStock.get(prodKey) : undefined);
+
+    if (recordedStock !== undefined && recordedStock < qty) {
+      throw new Error(
+        recordedStock <= 0
+          ? `"${String(dbProd.name)}" (Size ${item.selectedSize}) is currently sold out.`
+          : `Only ${recordedStock} unit(s) available for "${String(dbProd.name)}" (Size ${item.selectedSize}).`
+      );
+    }
+  }
+
   const { data: taxSettingsRow } = await adminClient
     .from('store_settings')
     .select('value')

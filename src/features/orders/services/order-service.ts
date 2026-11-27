@@ -467,6 +467,10 @@ export async function submitReturnRequest(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Customer must be authenticated');
 
+  if (!payload.unboxingVideoUrl?.trim()) {
+    throw new Error('Continuous unboxing video proof is mandatory for all return requests.');
+  }
+
   const refundTotal = payload.items.reduce((sum, item) => sum + item.lineTotal, 0);
 
   const record = {
@@ -478,22 +482,41 @@ export async function submitReturnRequest(
     customer_notes: payload.customerNotes || null,
     items: payload.items,
     photos: payload.photos || [],
+    unboxing_video_url: payload.unboxingVideoUrl.trim(),
+    video_verification_status: 'PENDING',
     refund_amount: refundTotal,
   };
 
-  const { error } = await supabase.from('order_requests').insert(record);
+  let { error } = await supabase.from('order_requests').insert(record);
+  if (error && (error.code === 'PGRST204' || error.message?.includes('unboxing_video_url'))) {
+    // Graceful fallback if unboxing_video_url column migration is not yet applied
+    const fallbackRecord = {
+      order_id: payload.orderId,
+      customer_id: user.id,
+      request_type: 'RETURN',
+      status: 'PENDING',
+      reason: payload.reason,
+      customer_notes: `${payload.customerNotes ? payload.customerNotes + '\n' : ''}[Unboxing Video Proof: ${payload.unboxingVideoUrl.trim()}]`,
+      items: payload.items,
+      photos: payload.photos || [],
+      refund_amount: refundTotal,
+    };
+    const retry = await supabase.from('order_requests').insert(fallbackRecord);
+    error = retry.error;
+  }
+
   if (error) {
     throw new Error(error.message || 'Failed to submit return request');
   }
 
   return {
     success: true,
-    message: 'Return request submitted. Our quality control desk will inspect your submission.',
+    message: 'Return request and unboxing video proof submitted for Admin review.',
   };
 }
 
 /**
- * Submit an item size exchange request
+ * Submit an item size exchange request with mandatory unboxing video proof
  */
 export async function submitExchangeRequest(
   payload: CreateExchangePayload
@@ -504,6 +527,10 @@ export async function submitExchangeRequest(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Customer must be authenticated');
 
+  if (!payload.unboxingVideoUrl?.trim()) {
+    throw new Error('Continuous unboxing video proof is mandatory for all exchange requests.');
+  }
+
   const record = {
     order_id: payload.orderId,
     customer_id: user.id,
@@ -513,18 +540,73 @@ export async function submitExchangeRequest(
     requested_exchange_size: payload.requestedExchangeSize,
     customer_notes: payload.customerNotes || null,
     items: payload.items,
+    unboxing_video_url: payload.unboxingVideoUrl.trim(),
+    video_verification_status: 'PENDING',
     refund_amount: 0,
   };
 
-  const { error } = await supabase.from('order_requests').insert(record);
+  let { error } = await supabase.from('order_requests').insert(record);
+  if (error && (error.code === 'PGRST204' || error.message?.includes('unboxing_video_url'))) {
+    const fallbackRecord = {
+      order_id: payload.orderId,
+      customer_id: user.id,
+      request_type: 'EXCHANGE',
+      status: 'PENDING',
+      reason: payload.reason,
+      requested_exchange_size: payload.requestedExchangeSize,
+      customer_notes: `${payload.customerNotes ? payload.customerNotes + '\n' : ''}[Unboxing Video Proof: ${payload.unboxingVideoUrl.trim()}]`,
+      items: payload.items,
+      refund_amount: 0,
+    };
+    const retry = await supabase.from('order_requests').insert(fallbackRecord);
+    error = retry.error;
+  }
+
   if (error) {
     throw new Error(error.message || 'Failed to submit exchange request');
   }
 
   return {
     success: true,
-    message: `Exchange request for Size ${payload.requestedExchangeSize} submitted. We will process your exchange promptly.`,
+    message: `Exchange request for Size ${payload.requestedExchangeSize} and unboxing video proof submitted for Admin review.`,
   };
+}
+
+/**
+ * Upload mandatory unboxing video proof to Supabase Storage (`return-proofs` with `user-uploads` fallback)
+ */
+export async function uploadReturnUnboxingVideo(
+  userId: string,
+  orderId: string,
+  file: File
+): Promise<string> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Database client not available');
+
+  const fileExt = file.name.split('.').pop() || 'mp4';
+  const cleanExt = fileExt.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const fileName = `${orderId}_unboxing_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${cleanExt}`;
+  const filePath = `${userId}/unboxing/${fileName}`;
+
+  const primary = await supabase.storage
+    .from('return-proofs')
+    .upload(filePath, file, { cacheControl: '3600', upsert: false });
+
+  if (!primary.error && primary.data) {
+    return `return-proofs/${primary.data.path}`;
+  }
+
+  // Fallback to user-uploads bucket if return-proofs bucket is not yet provisioned
+  const fallbackPath = `${userId}/returns/${fileName}`;
+  const fallback = await supabase.storage
+    .from('user-uploads')
+    .upload(fallbackPath, file, { cacheControl: '3600', upsert: false });
+
+  if (fallback.error || !fallback.data) {
+    throw new Error(fallback.error?.message || primary.error?.message || 'Failed to upload unboxing video');
+  }
+
+  return `user-uploads/${fallback.data.path}`;
 }
 
 /**

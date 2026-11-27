@@ -21,6 +21,13 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { AdminPageHeader, InlineAlert, ErrorState } from '@/components/admin';
+import { ProductSizeGuideEditor } from '@/components/admin/ProductSizeGuideEditor';
+import {
+  fetchProductSizeGuideAdmin,
+  saveProductSizeGuideAdmin,
+  removeProductSizeGuideAdmin,
+  type ProductSizeGuideInput,
+} from '@/features/size-guides';
 import { useStaffAuth } from '@/features/admin/context/StaffAuthContext';
 import { AccessDenied } from '@/features/admin/components/AccessDenied';
 import {
@@ -37,6 +44,7 @@ import {
   type AdminProductDetail,
 } from '@/features/admin/services/admin-catalog-service';
 import { useToast } from '@/components/shared';
+import { APPROVED_FABRICS, isApprovedFabric, normalizeApprovedFabric } from '@/features/products';
 
 const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
@@ -96,6 +104,7 @@ export default function AdminEditProductPage() {
   const [origin, setOrigin] = useState('Handcrafted in India');
   const [details, setDetails] = useState<string[]>([]);
   const [newDetailText, setNewDetailText] = useState('');
+  const [sizeGuide, setSizeGuide] = useState<ProductSizeGuideInput | null>(null);
 
   // Visual Assets
   const [primaryImage, setPrimaryImage] = useState('');
@@ -206,12 +215,14 @@ export default function AdminEditProductPage() {
       fetchCategoriesForSelect(),
       fetchCollectionsForSelect(),
       fetchVarietiesForSelect().catch(() => []),
+      fetchProductSizeGuideAdmin(productId).catch(() => null),
     ])
-      .then(([productData, cats, cols, vars]) => {
+      .then(([productData, cats, cols, vars, sg]) => {
         if (!productData) {
           setLoadError(`Product "${productId}" was not found.`);
         } else {
           populateData(productData, cats, cols, vars);
+          setSizeGuide(sg ? { columns: sg.columns, rows: sg.rows } : null);
         }
         setIsLoading(false);
       })
@@ -229,13 +240,15 @@ export default function AdminEditProductPage() {
       fetchCategoriesForSelect(),
       fetchCollectionsForSelect(),
       fetchVarietiesForSelect().catch(() => []),
+      fetchProductSizeGuideAdmin(productId).catch(() => null),
     ])
-      .then(([productData, cats, cols, vars]) => {
+      .then(([productData, cats, cols, vars, sg]) => {
         if (!isMounted) return;
         if (!productData) {
           setLoadError(`Product "${productId}" was not found.`);
         } else {
           populateData(productData, cats, cols, vars);
+          setSizeGuide(sg ? { columns: sg.columns, rows: sg.rows } : null);
         }
         setIsLoading(false);
       })
@@ -429,6 +442,11 @@ export default function AdminEditProductPage() {
     setIsSubmitting(true);
     try {
       await updateAdminProduct(productId, formData);
+      if (sizeGuide && sizeGuide.columns.length > 0 && sizeGuide.rows.length > 0) {
+        await saveProductSizeGuideAdmin(productId, name, sizeGuide);
+      } else if (sizeGuide === null) {
+        await removeProductSizeGuideAdmin(productId);
+      }
       toast.success(`Garment "${name}" updated successfully.`);
       router.push(`/admin/products/${productId}`);
     } catch (err: unknown) {
@@ -807,15 +825,28 @@ export default function AdminEditProductPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[11px] font-medium uppercase tracking-wider text-[#141413] mb-1.5">
-                  Fabric Composition & Weave
+                <label htmlFor="edit-product-fabric-select" className="block text-[11px] font-medium uppercase tracking-wider text-[#141413] mb-1.5">
+                  Primary Approved Fabric <span className="text-red-600">*</span>
                 </label>
-                <input
-                  type="text"
-                  value={fabricDetails}
+                <select
+                  id="edit-product-fabric-select"
+                  value={normalizeApprovedFabric(fabricDetails) ?? ''}
                   onChange={(e) => setFabricDetails(e.target.value)}
                   className="w-full text-xs border border-[#E8E5DF] bg-white px-3 py-2 text-[#141413] focus:border-[#141413] focus:outline-none"
-                />
+                  required
+                >
+                  <option value="">Select approved fabric...</option>
+                  {APPROVED_FABRICS.map((fab) => (
+                    <option key={fab} value={fab}>
+                      {fab}
+                    </option>
+                  ))}
+                </select>
+                {fabricDetails && !isApprovedFabric(fabricDetails) && (
+                  <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1.5 mt-1.5">
+                    Legacy fabric flagged (&ldquo;{fabricDetails}&rdquo;). Please select an approved primary fabric before publishing.
+                  </p>
+                )}
               </div>
 
               <div>
@@ -889,6 +920,14 @@ export default function AdminEditProductPage() {
               </div>
             </div>
           </div>
+
+          {/* Section 5: Product-Specific Size Guide */}
+          <ProductSizeGuideEditor
+            value={sizeGuide}
+            onChange={setSizeGuide}
+            categorySlug={categorySlug}
+            disabled={isSubmitting}
+          />
         </div>
 
         {/* Right Column: 1 Span */}

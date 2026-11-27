@@ -321,28 +321,30 @@ function EditAddressFormContent({ address, userId }: FormContentProps) {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-between pt-4 border-t border-[#E8E5DF]">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-[#E8E5DF]">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+              <Link href="/account/addresses" className="w-full sm:w-auto">
+                <Button variant="ghost" size="md" mobileFullWidth disabled={isSubmitting}>
+                  Cancel
+                </Button>
+              </Link>
               <Button
                 type="submit"
                 variant="primary"
                 size="md"
+                mobileFullWidth
                 isLoading={isSubmitting}
                 loadingText="Updating..."
                 leftIcon={<Save className="h-4 w-4" />}
               >
                 Save Changes
               </Button>
-              <Link href="/account/addresses">
-                <Button variant="ghost" size="md" disabled={isSubmitting}>
-                  Cancel
-                </Button>
-              </Link>
             </div>
 
             <Button
               variant="destructive"
               size="md"
+              mobileFullWidth
               onClick={() => setIsDeleteDialogOpen(true)}
               leftIcon={<Trash2 className="h-4 w-4" />}
               disabled={isSubmitting}

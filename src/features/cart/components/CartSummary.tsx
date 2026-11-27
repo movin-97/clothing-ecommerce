@@ -145,47 +145,45 @@ export function CartSummary({
 
   return (
     <div className="space-y-4">
-      {/* Free Shipping Progress Nudge */}
+      {/* Compact Free Shipping Status */}
       {hasItems && (
         <div
-          className={`p-3 border text-xs ${
+          className={`px-3 py-2 border text-[11px] ${
             qualifiesFree
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-[#FAF8F5] border-[#E8E5DF] text-[#141413]'
           }`}
         >
           {qualifiesFree ? (
-            <span>
-              Your order qualifies for <strong>FREE shipping</strong> across India.
-            </span>
+            <span>FREE shipping unlocked (orders ≥ {formatPrice(threshold)})</span>
           ) : (
             <span>
-              Add <strong>{formatPrice(amountRemainingForFree)}</strong> more (after discounts) for{' '}
-              <strong>FREE shipping</strong> on orders ≥ {formatPrice(threshold)}.
+              Add <strong>{formatPrice(amountRemainingForFree)}</strong> for free shipping
             </span>
           )}
         </div>
       )}
 
-      {/* Promotional Coupon Block */}
+      {/* Compact Coupon Input */}
       {hasItems && (
-        <div className="border border-[#E8E5DF] rounded p-3 bg-[#FBFBF9] space-y-2">
+        <div className="border border-[#E8E5DF] p-2.5 bg-[#FBFBF9]">
           {appliedCoupon ? (
-            <div className="flex items-center justify-between text-xs">
-              <div className="flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-[#9E8975]" />
-                <span className="font-mono font-bold text-[#141413]">
+            <div className="flex items-center justify-between gap-2 text-xs min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                <Tag className="w-3.5 h-3.5 text-[#9E8975] shrink-0" />
+                <span className="font-mono font-bold text-[#141413] truncate">
                   {appliedCoupon.code}
                 </span>
-                <span className="text-emerald-700 font-medium">
+                <span className="text-emerald-700 font-medium shrink-0">
                   (-{formatPrice(appliedCoupon.discountAmount)})
                 </span>
               </div>
               <button
                 type="button"
                 onClick={removeCoupon}
-                className="text-[#706E6B] hover:text-[#141413] p-1 rounded transition-colors cursor-pointer"
+                className="text-[#706E6B] hover:text-[#141413] p-1 min-h-[28px] min-w-[28px] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 title="Remove coupon"
+                aria-label="Remove coupon"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -197,52 +195,61 @@ export function CartSummary({
                 placeholder="Coupon code"
                 value={couponCode}
                 onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono uppercase bg-white border border-[#E8E5DF] rounded focus:outline-none focus:border-[#141413]"
+                className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono uppercase bg-white border border-[#E8E5DF] focus:outline-none focus:border-[#141413]"
               />
-              <button
+              <Button
                 type="submit"
-                disabled={isApplying || !couponCode.trim()}
-                className="px-3 py-1.5 bg-[#141413] text-white text-xs font-medium rounded hover:bg-[#2A2927] transition-colors disabled:opacity-50 cursor-pointer"
+                variant="primary"
+                size="sm"
+                isLoading={isApplying}
+                loadingText="..."
+                disabled={!couponCode.trim()}
+                className="shrink-0"
               >
-                {isApplying ? 'Applying...' : 'Apply'}
-              </button>
+                Apply
+              </Button>
             </form>
           )}
         </div>
       )}
 
-      {/* Pincode Shipping Estimator */}
+      {/* Compact Pincode Shipping Estimator */}
       {hasItems && !qualifiesFree && (
-        <div className="border border-[#E8E5DF] p-3 bg-white space-y-2">
-          <p className="text-[11px] font-medium text-[#141413] flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-[#9E8975]" />
-            <span>Estimate Shipping by Delivery PIN Code</span>
-          </p>
+        <div className="border border-[#E8E5DF] p-2.5 bg-white space-y-1.5">
           <form onSubmit={handleEstimateShipping} className="flex gap-2">
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="6-digit PIN code"
-              value={pincode}
-              onChange={(e) =>
-                setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))
-              }
-              className="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-[#FBFBF9] border border-[#E8E5DF] focus:outline-none focus:border-[#141413]"
-            />
-            <button
+            <div className="relative flex-1 min-w-0">
+              <MapPin className="w-3.5 h-3.5 text-[#9E8975] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Delivery PIN code"
+                value={pincode}
+                onChange={(e) =>
+                  setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))
+                }
+                className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-[#FBFBF9] border border-[#E8E5DF] focus:outline-none focus:border-[#141413]"
+              />
+            </div>
+            <Button
               type="submit"
-              disabled={isCheckingPin || !pincode}
-              className="px-3 py-1.5 border border-[#141413] text-[#141413] text-xs font-medium hover:bg-[#141413] hover:text-white transition-colors disabled:opacity-40 cursor-pointer"
+              variant="outline"
+              size="sm"
+              isLoading={isCheckingPin}
+              loadingText="..."
+              disabled={!pincode}
+              className="shrink-0"
             >
-              {isCheckingPin ? '...' : 'Estimate'}
-            </button>
+              Estimate
+            </Button>
           </form>
-          {shippingQuote && !shippingQuote.valid && (
+          {shippingQuote && (!shippingQuote.valid || !shippingQuote.isServiceable) && (
             <p className="text-[11px] text-rose-700">{shippingQuote.error}</p>
           )}
-          {shippingQuote && shippingQuote.valid && !shippingQuote.isServiceable && (
-            <p className="text-[11px] text-rose-700">{shippingQuote.error}</p>
+          {shippingQuote && shippingQuote.valid && shippingQuote.isServiceable && (
+            <p className="text-[11px] text-[#55534E]">
+              {shippingQuote.stateName}: {formatPrice(shippingQuote.shippingFee)}
+            </p>
           )}
         </div>
       )}

@@ -13,7 +13,7 @@ interface SelectedProductShowcaseProps {
 const SHOWCASE_TABS = [
   { id: 'featured', label: 'Featured Edit' },
   { id: 'kurtis', label: 'Kurtis' },
-  { id: 'kurti-sets', label: 'Kurti Sets' },
+  { id: 'kurti-sets', label: 'Kurta Sets' },
   { id: 'trending', label: 'Trending Now' },
 ] as const;
 

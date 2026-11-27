@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useTransition } from 'react';
 import Image from 'next/image';
-import { SlidersHorizontal, Sparkles } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { Breadcrumb } from '@/components/shared';
 import {
   getNewArrivalsProducts,
@@ -99,17 +99,13 @@ export function NewArrivalsClientView({
           className="mb-6"
         />
 
-        {/* Editorial Section Header (Immediate Product Visibility) */}
+        {/* Editorial Section Header (No duplicate uppercase eyebrow) */}
         <div className="mb-8 space-y-2">
-          <span className="text-[10px] font-medium tracking-[0.24em] uppercase text-[#9E8975] flex items-center gap-1.5">
-            <Sparkles className="h-3 w-3" />
-            <span>Seasonal Debut — Autumn / Festive 2026</span>
-          </span>
           <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-[#141413]">
             The New Season Edit
           </h1>
           <p className="text-xs sm:text-sm font-light text-[#706E6B] leading-relaxed max-w-2xl pt-1">
-            Discover our newest Kurtis and Kurti Sets in pure cotton, cotton modal, cambric, viscose, and lightweight georgette.
+            Discover our newest Kurtis and Kurta Sets in pure cotton, cotton modal, cambric, viscose, and lightweight georgette.
           </p>
         </div>
 

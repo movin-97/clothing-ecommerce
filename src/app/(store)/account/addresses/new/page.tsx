@@ -314,22 +314,23 @@ function NewAddressForm() {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-3 pt-4 border-t border-[#E8E5DF]">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2.5 sm:gap-3 pt-4 border-t border-[#E8E5DF]">
+            <Link href={returnUrl} className="w-full sm:w-auto">
+              <Button variant="ghost" size="md" mobileFullWidth disabled={isSubmitting}>
+                Discard
+              </Button>
+            </Link>
             <Button
               type="submit"
               variant="primary"
               size="md"
+              mobileFullWidth
               isLoading={isSubmitting}
-              loadingText="Saving Address..."
+              loadingText="Saving..."
               leftIcon={<Save className="h-4 w-4" />}
             >
               Save Address
             </Button>
-            <Link href={returnUrl}>
-              <Button variant="ghost" size="md" disabled={isSubmitting}>
-                Discard
-              </Button>
-            </Link>
           </div>
         </form>
       </div>

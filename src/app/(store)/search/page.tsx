@@ -16,16 +16,6 @@ import {
   type ProductFilterState,
 } from '@/features/products';
 
-const POPULAR_SEARCHES = [
-  'Printed Straight Kurti',
-  'Chikankari Kurti',
-  'Pure Cotton',
-  'Cotton / Modal',
-  'Kurta + Palazzo Set',
-  'Embroidered 3-Piece',
-  'Sharara Kurta Set',
-];
-
 interface SearchContentProps {
   initialQuery: string;
 }
@@ -150,15 +140,8 @@ function SearchContent({ initialQuery }: SearchContentProps) {
     router.replace('/search');
   };
 
-  const handleSelectSuggestion = (suggestion: string) => {
-    setSearchQuery(suggestion);
-    setDebouncedQuery(suggestion);
-    setFilters((prev) => ({ ...prev, searchQuery: suggestion }));
-    router.replace(`/search?q=${encodeURIComponent(suggestion)}`);
-  };
-
   return (
-    <div className="min-h-screen bg-[#FBFBF9] py-8 sm:py-12">
+    <div className="min-h-screen bg-[#FBFBF9] py-8 sm:py-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
         <Breadcrumb
@@ -167,22 +150,14 @@ function SearchContent({ initialQuery }: SearchContentProps) {
             { label: 'Search' },
             ...(debouncedQuery ? [{ label: `"${debouncedQuery}"` }] : []),
           ]}
-          className="mb-8"
+          className="mb-6"
         />
 
-        {/* Search Header & Input Box */}
-        <div className="mx-auto max-w-2xl text-center space-y-4 sm:space-y-6 mb-10 sm:mb-12">
-          <div className="space-y-2 text-center">
-            <span className="text-[10px] font-medium tracking-[0.24em] uppercase text-[#9E8975] block">
-              Elavin Catalog
-            </span>
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-[#141413]">
-              Search the Collection
-            </h1>
-            <p className="text-xs sm:text-sm font-light text-[#706E6B] leading-relaxed max-w-lg mx-auto">
-              Search Kurtis and Kurti Sets by name, variety, fabric, color shade, size, or SKU.
-            </p>
-          </div>
+        {/* Clean Search Header & Input */}
+        <div className="mx-auto max-w-2xl text-center space-y-4 mb-8">
+          <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#141413]">
+            Search the Collection
+          </h1>
 
           {/* Search Input Bar */}
           <div className="relative flex items-center">
@@ -190,9 +165,9 @@ function SearchContent({ initialQuery }: SearchContentProps) {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search kurtis, chikankari, pure cotton, sharara, Crimson Red..."
-              autoFocus
-              className="w-full border border-[#E8E5DF] bg-[#FFFFFF] py-3.5 pl-11 pr-10 text-sm text-[#141413] placeholder-[#706E6B] shadow-xs focus:border-[#141413] focus:outline-hidden transition-colors"
+              placeholder="Search Kurtis, Kurta Sets, variety, fabric, color, size, or SKU..."
+              aria-label="Search products"
+              className="w-full border border-[#E8E5DF] bg-[#FFFFFF] py-3 pl-10 pr-10 text-sm text-[#141413] placeholder-[#706E6B] shadow-2xs focus:border-[#141413] focus:outline-hidden transition-colors"
             />
             <Search className="absolute left-3.5 h-4 w-4 text-[#706E6B] pointer-events-none stroke-[1.5]" />
             {searchQuery && (
@@ -200,33 +175,16 @@ function SearchContent({ initialQuery }: SearchContentProps) {
                 type="button"
                 onClick={handleClear}
                 aria-label="Clear search input"
-                className="absolute right-3.5 text-[#706E6B] hover:text-[#141413] p-1 transition-colors cursor-pointer"
+                className="absolute right-3 text-[#706E6B] hover:text-[#141413] p-1.5 transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4 stroke-[1.5]" />
               </button>
             )}
           </div>
-
-          {/* Quick Suggestions Chips */}
-          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-            <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#706E6B] mr-1">
-              Suggestions:
-            </span>
-            {POPULAR_SEARCHES.map((term) => (
-              <button
-                key={term}
-                type="button"
-                onClick={() => handleSelectSuggestion(term)}
-                className="border border-[#E8E5DF] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-light text-[#141413] hover:border-[#141413] hover:text-[#9E8975] transition-colors cursor-pointer"
-              >
-                {term}
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* Results Header / Action Toolbar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-8 border-b border-[#E8E5DF]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-6 border-b border-[#E8E5DF]">
           {/* Result Count Indicator */}
           <div className="text-xs font-light text-[#706E6B]">
             {debouncedQuery ? (
@@ -237,18 +195,19 @@ function SearchContent({ initialQuery }: SearchContentProps) {
               </span>
             ) : (
               <span>
-                Showing all <strong className="font-medium text-[#141413]">{products.length}</strong> catalog garments
+                Showing <strong className="font-medium text-[#141413]">{products.length}</strong>{' '}
+                {products.length === 1 ? 'garment' : 'garments'}
               </span>
             )}
           </div>
 
-          {/* Toolbar Actions: Filter Button + Sort Select */}
+          {/* Toolbar Actions: Single Filters Button + Sort Select */}
           <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setIsFilterDrawerOpen(true)}
               aria-label="Open filter options"
-              className="flex items-center justify-center gap-2 border border-[#E8E5DF] bg-[#FFFFFF] px-3.5 py-2 min-h-[40px] text-xs font-medium uppercase tracking-[0.12em] text-[#141413] hover:border-[#141413] transition-colors cursor-pointer"
+              className="flex items-center justify-center gap-2 border border-[#E8E5DF] bg-[#FFFFFF] px-3.5 py-2 min-h-[40px] text-xs font-medium uppercase tracking-[0.12em] text-[#141413] hover:border-[#141413] transition-colors cursor-pointer shrink-0"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 stroke-[1.5]" />
               <span>Filters</span>
@@ -271,18 +230,36 @@ function SearchContent({ initialQuery }: SearchContentProps) {
           {isLoading ? (
             <ProductGridSkeleton count={8} />
           ) : products.length === 0 ? (
-            <div className="border border-[#E8E5DF] bg-[#FFFFFF] p-8 sm:p-12 text-center space-y-6 max-w-xl mx-auto shadow-xs">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F4F1EA] text-[#706E6B]">
-                <Search className="h-6 w-6 stroke-[1.25]" />
+            <div className="border border-[#E8E5DF] bg-[#FFFFFF] p-6 sm:p-10 text-center space-y-5 max-w-xl mx-auto shadow-2xs">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F4F1EA] text-[#706E6B]">
+                <Search className="h-5 w-5 stroke-[1.25]" />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <h2 className="font-serif text-2xl font-normal text-[#141413]">
-                  No Matching Garments Found
+                  No products found
                 </h2>
                 <p className="text-xs sm:text-sm font-light text-[#706E6B] leading-relaxed">
-                  We could not locate any pieces matching your current search or filters. Try clearing filters or browse our core categories below.
+                  No garments matched your current search or applied filters.
                 </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                {searchQuery && (
+                  <Button variant="outline" size="sm" onClick={handleClear}>
+                    Clear Search
+                  </Button>
+                )}
+                {activeFilterCount > 0 && (
+                  <Button variant="outline" size="sm" onClick={handleResetFilters}>
+                    Remove Filters
+                  </Button>
+                )}
+                <Link href="/products">
+                  <Button variant="primary" size="sm">
+                    View All Products
+                  </Button>
+                </Link>
               </div>
 
               {/* Category Quick Links */}
@@ -298,29 +275,9 @@ function SearchContent({ initialQuery }: SearchContentProps) {
                   href="/category/kurti-sets"
                   className="p-3 border border-[#E8E5DF] hover:border-[#141413] transition-colors group flex items-center justify-between"
                 >
-                  <span className="text-xs font-medium text-[#141413]">Kurti Sets</span>
+                  <span className="text-xs font-medium text-[#141413]">Kurta Sets</span>
                   <ArrowRight className="h-3 w-3 text-[#706E6B] group-hover:translate-x-0.5 transition-transform" />
                 </Link>
-                <Link
-                  href="/collections/new-arrivals"
-                  className="p-3 border border-[#E8E5DF] hover:border-[#141413] transition-colors group flex items-center justify-between"
-                >
-                  <span className="text-xs font-medium text-[#141413]">New Arrivals</span>
-                  <ArrowRight className="h-3 w-3 text-[#706E6B] group-hover:translate-x-0.5 transition-transform" />
-                </Link>
-                <Link
-                  href="/collections"
-                  className="p-3 border border-[#E8E5DF] hover:border-[#141413] transition-colors group flex items-center justify-between"
-                >
-                  <span className="text-xs font-medium text-[#141413]">Collections</span>
-                  <ArrowRight className="h-3 w-3 text-[#706E6B] group-hover:translate-x-0.5 transition-transform" />
-                </Link>
-              </div>
-
-              <div className="pt-2">
-                <Button variant="outline" size="md" onClick={handleClear}>
-                  View Complete Catalog
-                </Button>
               </div>
             </div>
           ) : (
@@ -334,7 +291,7 @@ function SearchContent({ initialQuery }: SearchContentProps) {
           )}
         </main>
 
-        {/* Mobile/Slide-over Filter Drawer */}
+        {/* Responsive Filter Drawer (All dynamic options inside Filters) */}
         <ProductFilterDrawer
           isOpen={isFilterDrawerOpen}
           onClose={() => setIsFilterDrawerOpen(false)}

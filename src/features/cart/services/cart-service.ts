@@ -263,44 +263,80 @@ export async function reconcileCartWithLiveDatabase(items: CartItem[]): Promise<
   const supabase = getSupabaseBrowserClient();
   if (supabase) {
     try {
-      const productIds = items.map((i) => i.productId);
-      const { data, error } = await supabase
-        .from('products')
-        .select('id, slug, base_price, original_price, total_stock, stock_status, status')
-        .in('id', productIds);
+      const productIds = Array.from(new Set(items.map((i) => i.productId).filter(Boolean)));
+      const [{ data, error }, { data: invData }] = await Promise.all([
+        supabase
+          .from('products')
+          .select('id, slug, base_price, original_price, total_stock, stock_status, status, is_archived')
+          .in('id', productIds),
+        supabase
+          .from('inventory')
+          .select('product_id, sku, size, available_stock, reserved_stock')
+          .in('product_id', productIds),
+      ]);
 
       if (!error && data && data.length > 0) {
+        const skuSizeStock = new Map<string, number>();
+        const prodSizeStock = new Map<string, number>();
+
+        for (const row of invData || []) {
+          const avail = Math.max(0, Number(row.available_stock ?? 0));
+          const sz = String(row.size || '').trim().toUpperCase();
+          const sku = String(row.sku || '').trim();
+          const pid = String(row.product_id || '');
+          if (sku && sz) {
+            skuSizeStock.set(`${sku}_${sz}`, avail);
+          }
+          if (pid && sz) {
+            const key = `${pid}_${sz}`;
+            prodSizeStock.set(key, Math.max(prodSizeStock.get(key) ?? 0, avail));
+          }
+        }
+
         return items.map((item) => {
           const matched = data.find((row) => row.id === item.productId || row.slug === item.productSlug);
-          if (!matched || matched.status !== 'PUBLISHED') {
+          if (!matched || matched.is_archived || matched.status !== 'PUBLISHED') {
             return {
               ...item,
               stockStatus: 'OUT_OF_STOCK',
               maxStock: 0,
             };
           }
+
           const price = Number(matched.base_price) || item.price;
-          const stock = matched.total_stock ?? item.maxStock;
+          const sz = String(item.selectedSize || '').trim().toUpperCase();
+          const skuKey = item.sku ? `${item.sku.trim()}_${sz}` : '';
+          const prodKey = `${matched.id}_${sz}`;
+
+          const variantStock =
+            (skuKey && skuSizeStock.has(skuKey) ? skuSizeStock.get(skuKey) : undefined) ??
+            (prodSizeStock.has(prodKey) ? prodSizeStock.get(prodKey) : undefined) ??
+            (matched.total_stock != null ? Number(matched.total_stock) : item.maxStock || 5);
+
+          const stock = Math.max(0, variantStock);
+          const stockStatus: ProductStockStatus =
+            stock <= 0 ? 'OUT_OF_STOCK' : stock <= 5 ? 'LOW_STOCK' : 'IN_STOCK';
+
           return {
             ...item,
             price,
             originalPrice: matched.original_price ? Number(matched.original_price) : item.originalPrice,
             maxStock: stock,
-            stockStatus: matched.stock_status || (stock > 0 ? 'IN_STOCK' : 'OUT_OF_STOCK'),
-            quantity: Math.min(item.quantity, Math.max(1, stock)),
+            stockStatus,
+            quantity: stock > 0 ? Math.min(item.quantity, stock) : item.quantity,
           };
         });
       }
     } catch {
-      // Fall through to fallback catalog reconciliation
+      // Fall through safely without corrupting real items
     }
   }
   return reconcileCartWithCatalog(items);
 }
 
 /**
- * Authoritative check against active catalog to ensure prices and stock status
- * reflect actual data rather than stale client cache.
+ * Authoritative check against fallback catalog ONLY for offline fallback items.
+ * Never marks real Supabase products as OUT_OF_STOCK when absent from FALLBACK_PRODUCTS.
  */
 export function reconcileCartWithCatalog(items: CartItem[]): CartItem[] {
   return items.map((item) => {
@@ -308,11 +344,7 @@ export function reconcileCartWithCatalog(items: CartItem[]): CartItem[] {
       (p) => p.id === item.productId || p.slug === item.productSlug
     );
     if (!catalogProduct) {
-      return {
-        ...item,
-        stockStatus: 'OUT_OF_STOCK',
-        maxStock: 0,
-      };
+      return item;
     }
 
     const currentPrice = catalogProduct.basePrice || item.price;

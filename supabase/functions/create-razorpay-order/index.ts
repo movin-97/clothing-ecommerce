@@ -217,16 +217,25 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Query inventory table to verify available stock
+    // Query inventory table to verify available stock (SKU+Size primary, Product+Size fallback)
     const { data: inventoryRows } = await supabaseAdmin
       .from('inventory')
       .select('product_id, sku, size, available_stock')
       .in('product_id', productIds);
 
-    const inventoryMap = new Map<string, number>();
+    const skuSizeStock = new Map<string, number>();
+    const prodSizeStock = new Map<string, number>();
     if (inventoryRows) {
       for (const row of inventoryRows) {
-        inventoryMap.set(`${row.product_id}_${row.size.toUpperCase()}`, row.available_stock);
+        const avail = Math.max(0, Number(row.available_stock ?? 0));
+        const sz = String(row.size || '').trim().toUpperCase();
+        const sku = String(row.sku || '').trim();
+        const pid = String(row.product_id || '');
+        if (sku && sz) skuSizeStock.set(`${sku}_${sz}`, avail);
+        if (pid && sz) {
+          const key = `${pid}_${sz}`;
+          prodSizeStock.set(key, Math.max(prodSizeStock.get(key) ?? 0, avail));
+        }
       }
     }
 
@@ -269,9 +278,12 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Check stock from inventory table
-      const stockKey = `${dbProduct.id}_${normalizedSize}`;
-      const recordedStock = inventoryMap.get(stockKey);
+      // Check stock from inventory table (SKU+Size primary, Product+Size fallback)
+      const skuKey = item.sku ? `${item.sku.trim()}_${normalizedSize}` : '';
+      const prodKey = `${dbProduct.id}_${normalizedSize}`;
+      const recordedStock =
+        (skuKey && skuSizeStock.has(skuKey) ? skuSizeStock.get(skuKey) : undefined) ??
+        (prodSizeStock.has(prodKey) ? prodSizeStock.get(prodKey) : undefined);
       if (recordedStock !== undefined && recordedStock < item.quantity) {
         return new Response(
           JSON.stringify({

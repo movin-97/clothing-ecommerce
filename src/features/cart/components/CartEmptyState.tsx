@@ -22,7 +22,7 @@ export function CartEmptyState({ onCloseDrawer, isDrawer = false }: CartEmptySta
         Your Shopping Bag is Empty
       </h3>
       <p className="mt-2 max-w-xs text-xs font-light text-[#706E6B] leading-relaxed">
-        Discover handcrafted Chanderi kurtas, fluid silk slip dresses, and bespoke seasonal lookbook curations.
+        Discover breathable Pure Cotton, Cotton Modal, and Georgette Kurtis and Kurti Sets.
       </p>
       <div
         className={`mt-6 flex gap-2.5 items-center justify-center w-full ${

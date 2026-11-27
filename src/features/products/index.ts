@@ -4,6 +4,7 @@
 // ==============================================================================
 
 export * from './types';
+export * from './constants/approved-catalog';
 export * from './services/product-service';
 export * from './services/review-service';
 

@@ -2,10 +2,13 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { X, Check } from 'lucide-react';
+import { X, Check, Video, Trash2 } from 'lucide-react';
 import { Button, Spinner, toast } from '@/components/shared';
-import type { CustomerOrder, OrderItemDetail } from '../types';
-import { submitExchangeRequest } from '../services/order-service';
+import type { CustomerOrder } from '../types';
+import {
+  submitExchangeRequest,
+  uploadReturnUnboxingVideo,
+} from '../services/order-service';
 
 interface ExchangeModalProps {
   order: CustomerOrder;
@@ -37,6 +40,8 @@ export function ExchangeModal({
   const [requestedSize, setRequestedSize] = useState<string>('');
   const [reason, setReason] = useState(EXCHANGE_REASONS[0]);
   const [notes, setNotes] = useState('');
+  const [unboxingVideoUrl, setUnboxingVideoUrl] = useState('');
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
@@ -48,12 +53,45 @@ export function ExchangeModal({
     (sz) => !currentItem || sz !== currentItem.selectedSize
   );
 
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    const file = files[0];
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error('Video Too Large', {
+        description: 'Unboxing video must be under 50 MB.',
+      });
+      return;
+    }
+
+    setIsUploadingVideo(true);
+    try {
+      const storagePath = await uploadReturnUnboxingVideo(order.customerId, order.id, file);
+      setUnboxingVideoUrl(storagePath);
+      toast.success('Unboxing Video Attached', {
+        description: 'Continuous unboxing video proof uploaded for Admin verification.',
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Video upload failed';
+      toast.error('Upload Error', { description: msg });
+    } finally {
+      setIsUploadingVideo(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentItem) return;
     if (!requestedSize) {
       toast.error('Size Required', {
         description: 'Please select your desired replacement size.',
+      });
+      return;
+    }
+    if (!unboxingVideoUrl.trim()) {
+      toast.error('Unboxing Video Required', {
+        description: 'Please upload your continuous unboxing video proof before submitting.',
       });
       return;
     }
@@ -74,6 +112,7 @@ export function ExchangeModal({
         reason,
         requestedExchangeSize: requestedSize,
         customerNotes: notes.trim() || undefined,
+        unboxingVideoUrl: unboxingVideoUrl.trim(),
       });
 
       toast.success('Exchange Logged', {
@@ -240,7 +279,46 @@ export function ExchangeModal({
               </select>
             </div>
 
-            {/* 4. Notes */}
+            {/* 4. Mandatory Unboxing Video Proof */}
+            <div className="p-3.5 border border-[#141413] bg-[#F4F1EA]/60 space-y-2">
+              <label className="block text-xs font-semibold text-[#141413]">
+                Continuous Unboxing Video Proof * (Mandatory)
+              </label>
+              <p className="text-[11px] text-[#55534E] leading-relaxed">
+                Upload a continuous unboxing video showing the sealed package and garment received (Max 50 MB).
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-2 border border-[#141413] bg-white text-xs font-medium text-[#141413] hover:bg-[#141413] hover:text-white transition">
+                  <Video className="h-3.5 w-3.5" />
+                  {isUploadingVideo ? 'Uploading Video...' : unboxingVideoUrl ? 'Replace Video' : 'Upload Unboxing Video'}
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/quicktime,video/*"
+                    onChange={handleVideoUpload}
+                    disabled={isUploadingVideo || isSubmitting}
+                    className="hidden"
+                  />
+                </label>
+                {isUploadingVideo && <Spinner size="sm" />}
+              </div>
+              {unboxingVideoUrl && (
+                <div className="flex items-center justify-between gap-2 bg-white border border-[#E8E5DF] px-2.5 py-1.5 text-[11px] text-emerald-800">
+                  <span className="truncate font-medium">
+                    Attached: {unboxingVideoUrl.split('/').pop()}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setUnboxingVideoUrl('')}
+                    className="text-[#991B1B] hover:text-[#B91C1C] shrink-0 cursor-pointer"
+                    aria-label="Remove unboxing video"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* 5. Notes */}
             <div>
               <label htmlFor="exchange-notes" className="block text-xs font-medium text-[#141413] mb-1.5">
                 Fit Specifications / Tailoring Notes
@@ -270,15 +348,11 @@ export function ExchangeModal({
                 type="submit"
                 variant="primary"
                 size="sm"
-                disabled={isSubmitting || !requestedSize}
+                isLoading={isSubmitting}
+                loadingText="Processing..."
+                disabled={isSubmitting || isUploadingVideo || !requestedSize || !unboxingVideoUrl}
               >
-                {isSubmitting ? (
-                  <span className="flex items-center gap-2">
-                    <Spinner size="sm" /> Processing...
-                  </span>
-                ) : (
-                  'Request Size Exchange'
-                )}
+                Request Size Exchange
               </Button>
             </div>
           </form>

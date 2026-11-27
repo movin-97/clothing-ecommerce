@@ -4,11 +4,11 @@ import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from '
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Menu, X, ChevronRight, Search, Heart, User, ShoppingBag } from 'lucide-react';
-import { PRIMARY_NAVIGATION, DRAWER_BOTTOM_LINKS } from '@/config/navigation';
-import { useCart } from '@/features/cart';
-import { useWishlist } from '@/features/wishlist';
+import { Menu, X, ChevronRight, Search, LogOut } from 'lucide-react';
+import { PRIMARY_NAVIGATION } from '@/config/navigation';
+import { useAuth } from '@/features/authentication';
 import { useBusinessSettings } from '@/features/store-settings';
+import { toast } from '@/components/shared';
 
 const emptySubscribe = () => () => {};
 function useIsClient() {
@@ -27,9 +27,9 @@ export function MobileNavigation({ onOpenChange }: MobileNavigationProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const isClient = useIsClient();
-  const { itemCount: cartCount } = useCart();
-  const { itemCount: wishlistCount } = useWishlist();
+  const { user, logout } = useAuth();
   const { storeName } = useBusinessSettings();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -230,87 +230,36 @@ export function MobileNavigation({ onOpenChange }: MobileNavigationProps) {
               })}
             </nav>
 
-            {/* 4. Drawer Utility Footer - Rebuilt with a strict 3-column grid layout */}
-            <div className="border-t border-[#E8E5DF] bg-[#F4F1EA] p-4 shrink-0 space-y-3">
-              {/* Row 1: Primary Actions (Account, Wishlist, Bag) in a strict 3-column grid */}
-              <div className="grid grid-cols-3 gap-2 w-full">
-                {/* Account */}
-                <Link
-                  href="/account"
-                  onClick={() => handleSetOpen(false)}
-                  className="flex flex-col items-center justify-center py-2 px-1 rounded-sm hover:bg-[#E8E5DF]/60 active:bg-[#E8E5DF] transition-colors group min-h-[48px]"
-                  aria-label="Customer Account"
+            {/* 4. Drawer Utility Footer: Customer Sign Out only (no duplicated header shortcuts) */}
+            {user && (
+              <div className="border-t border-[#E8E5DF] bg-[#F4F1EA] p-4 shrink-0">
+                <button
+                  type="button"
+                  disabled={isLoggingOut}
+                  onClick={async () => {
+                    setIsLoggingOut(true);
+                    try {
+                      await logout();
+                      handleSetOpen(false);
+                      toast.info('Signed Out', {
+                        description: 'You have safely ended your client session.',
+                      });
+                      router.push('/login');
+                    } catch {
+                      toast.error('Sign Out Failed', {
+                        description: 'Unable to complete sign out. Please try again.',
+                      });
+                    } finally {
+                      setIsLoggingOut(false);
+                    }
+                  }}
+                  className="w-full flex items-center justify-center gap-2 min-h-[42px] px-3 py-2 border border-[#E8E5DF] bg-white text-xs font-medium uppercase tracking-[0.14em] text-[#991B1B] hover:bg-[#FEF2F2] transition-colors disabled:opacity-50 cursor-pointer"
                 >
-                  <User className="h-4 w-4 stroke-[1.5] text-[#141413] group-hover:text-[#9E8975] transition-colors mb-1.5" />
-                  <span className="text-[10.5px] sm:text-[11px] font-medium tracking-[0.14em] uppercase text-[#141413] whitespace-nowrap">
-                    Account
-                  </span>
-                </Link>
-
-                {/* Wishlist */}
-                <Link
-                  href="/account/wishlist"
-                  onClick={() => handleSetOpen(false)}
-                  className="flex flex-col items-center justify-center py-2 px-1 rounded-sm hover:bg-[#E8E5DF]/60 active:bg-[#E8E5DF] transition-colors group min-h-[48px]"
-                  aria-label={`Wishlist (${wishlistCount} items)`}
-                >
-                  <div className="relative mb-1.5">
-                    <Heart className="h-4 w-4 stroke-[1.5] text-[#141413] group-hover:text-[#9E8975] transition-colors" />
-                    {wishlistCount > 0 && (
-                      <span className="absolute -top-1 -right-2.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#141413] text-[8px] font-semibold text-white leading-none">
-                        {wishlistCount > 99 ? '99+' : wishlistCount}
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[10.5px] sm:text-[11px] font-medium tracking-[0.14em] uppercase text-[#141413] whitespace-nowrap">
-                    Wishlist
-                  </span>
-                </Link>
-
-                {/* Bag */}
-                <Link
-                  href="/bag"
-                  onClick={() => handleSetOpen(false)}
-                  className="flex flex-col items-center justify-center py-2 px-1 rounded-sm hover:bg-[#E8E5DF]/60 active:bg-[#E8E5DF] transition-colors group min-h-[48px]"
-                  aria-label={`Shopping Bag (${cartCount} items)`}
-                >
-                  <div className="relative mb-1.5">
-                    <ShoppingBag className="h-4 w-4 stroke-[1.5] text-[#141413] group-hover:text-[#9E8975] transition-colors" />
-                    {cartCount > 0 && (
-                      <span className="absolute -top-1 -right-2.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#9E8975] text-[8px] font-semibold text-white leading-none">
-                        {cartCount > 99 ? '99+' : cartCount}
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[10.5px] sm:text-[11px] font-medium tracking-[0.14em] uppercase text-[#141413] whitespace-nowrap">
-                    Bag
-                  </span>
-                </Link>
+                  <LogOut className="h-3.5 w-3.5 stroke-[1.5]" />
+                  <span>{isLoggingOut ? 'Signing Out...' : 'Sign Out'}</span>
+                </button>
               </div>
-
-              {/* Row 2: Secondary Utility Links in an aligned 3-column grid */}
-              <div className="grid grid-cols-3 gap-1 pt-2.5 border-t border-[#E8E5DF]/70 text-[9.5px] sm:text-[10px] text-[#706E6B] tracking-wider uppercase text-center">
-                {DRAWER_BOTTOM_LINKS.map((link) => {
-                  if (link.href === '#') {
-                    return (
-                      <span key={link.label} className="py-1 text-[#141413] font-medium whitespace-nowrap">
-                        {link.label}
-                      </span>
-                    );
-                  }
-                  return (
-                    <Link
-                      key={link.label}
-                      href={link.href}
-                      onClick={() => handleSetOpen(false)}
-                      className="hover:text-[#141413] transition-colors py-1 whitespace-nowrap"
-                    >
-                      {link.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
+            )}
           </div>
         </div>,
         document.body

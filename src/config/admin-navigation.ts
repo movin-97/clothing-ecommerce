@@ -29,6 +29,7 @@ import {
   UserCheck,
   ShieldCheck,
   ScrollText,
+  BookOpen,
 } from 'lucide-react';
 import type { Permission, StaffRole } from '@/types';
 
@@ -145,6 +146,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
       { title: 'Discount Vouchers', href: '/admin/marketing/coupons', icon: Gift, permission: 'COUPON_VIEW' },
       { title: 'Sales Campaigns', href: '/admin/marketing/campaigns', icon: Megaphone, permission: 'MARKETING_MANAGE' },
       { title: 'Storefront Banners', href: '/admin/marketing/banners', icon: ImageIcon, permission: 'MARKETING_MANAGE' },
+      { title: 'Content Pages', href: '/admin/cms', icon: BookOpen, permission: 'CMS_EDIT' },
     ],
   },
   {

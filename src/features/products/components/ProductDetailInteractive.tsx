@@ -5,7 +5,10 @@ import Link from 'next/link';
 import { ProductGallery } from './ProductGallery';
 import { ProductPurchaseForm } from './ProductPurchaseForm';
 import { ProductDetailsAccordion } from './ProductDetailsAccordion';
+import { ProductReviewsSection } from './ProductReviewsSection';
 import type { CatalogProduct, ProductColorOption } from '../types';
+
+type PdpTab = 'description' | 'reviews';
 
 interface ProductDetailInteractiveProps {
   product: CatalogProduct;
@@ -34,6 +37,8 @@ export function ProductDetailInteractive({
   const [selectedColor, setSelectedColor] = useState<ProductColorOption | null>(
     colorOptions[0] ?? null
   );
+  const [activeTab, setActiveTab] = useState<PdpTab>('description');
+  const [isDescExpanded, setIsDescExpanded] = useState(false);
 
   const activeImages =
     selectedColor?.images && selectedColor.images.length > 0
@@ -100,26 +105,31 @@ export function ProductDetailInteractive({
             {product.name}
           </h1>
 
-          {product.rating !== undefined && product.rating > 0 && (
-            <a
-              href="#reviews-section"
-              className="inline-flex items-center gap-1.5 text-xs text-[#706E6B] hover:text-[#141413] transition-colors pt-0.5"
-            >
-              <div className="flex items-center text-amber-500 text-xs">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <span key={star}>
-                    {star <= Math.round(product.rating || 0) ? '★' : '☆'}
-                  </span>
-                ))}
-              </div>
+          {/* Rating & Review Count — always visible below the title */}
+          <a
+            href="#reviews-section"
+            onClick={() => setActiveTab('reviews')}
+            className="inline-flex items-center gap-1.5 text-xs text-[#706E6B] hover:text-[#141413] transition-colors pt-0.5"
+            aria-label={`${product.reviewCount || 0} customer reviews`}
+          >
+            <div className="flex items-center text-amber-500 text-xs">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <span key={star}>
+                  {star <= Math.round(product.rating || 0) ? '★' : '☆'}
+                </span>
+              ))}
+            </div>
+            {product.rating !== undefined && product.rating > 0 ? (
               <span className="font-medium text-[#141413]">
                 {product.rating.toFixed(1)}
               </span>
-              <span className="text-[11px] underline">
-                ({product.reviewCount || 0} reviews)
-              </span>
-            </a>
-          )}
+            ) : null}
+            <span className="text-[11px] underline">
+              {product.reviewCount && product.reviewCount > 0
+                ? `(${product.reviewCount} ${product.reviewCount === 1 ? 'review' : 'reviews'})`
+                : '0 Reviews'}
+            </span>
+          </a>
         </div>
 
         {/* Price & GST Info */}
@@ -175,10 +185,27 @@ export function ProductDetailInteractive({
           )}
         </div>
 
-        {/* Description */}
-        <p className="text-xs sm:text-sm font-light text-[#706E6B] leading-relaxed">
-          {product.description}
-        </p>
+        {/* Compact Description with Read More */}
+        {product.description && (
+          <div className="space-y-1">
+            <p
+              className={`text-xs sm:text-sm font-light text-[#55534E] leading-relaxed ${
+                isDescExpanded ? '' : 'line-clamp-2'
+              }`}
+            >
+              {product.description}
+            </p>
+            {product.description.length > 110 && (
+              <button
+                type="button"
+                onClick={() => setIsDescExpanded((prev) => !prev)}
+                className="text-xs font-medium text-[#141413] underline underline-offset-2 hover:text-[#9E8975] transition-colors cursor-pointer"
+              >
+                {isDescExpanded ? 'Show Less' : 'Read More'}
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Color-Aware Purchase Controls */}
         <div className="pt-1">
@@ -189,9 +216,70 @@ export function ProductDetailInteractive({
           />
         </div>
 
-        {/* Product Specifications Accordion */}
-        <div className="pt-2">
-          <ProductDetailsAccordion product={product} />
+        {/* Description + Reviews Tabs */}
+        <div className="pt-2 w-full min-w-0" id="reviews-section">
+          {/* Tab List */}
+          <div
+            role="tablist"
+            aria-label="Product information tabs"
+            className="flex w-full border-b border-[#E8E5DF] mb-4"
+          >
+            <button
+              role="tab"
+              aria-selected={activeTab === 'description'}
+              aria-controls="tab-panel-description"
+              id="tab-description"
+              type="button"
+              onClick={() => setActiveTab('description')}
+              className={`flex-1 sm:flex-none px-3 sm:px-5 py-3 min-h-[44px] text-xs font-medium tracking-[0.1em] uppercase transition-colors border-b-2 -mb-px cursor-pointer text-center ${
+                activeTab === 'description'
+                  ? 'border-[#141413] text-[#141413]'
+                  : 'border-transparent text-[#706E6B] hover:text-[#141413]'
+              }`}
+            >
+              Description
+            </button>
+            <button
+              role="tab"
+              aria-selected={activeTab === 'reviews'}
+              aria-controls="tab-panel-reviews"
+              id="tab-reviews"
+              type="button"
+              onClick={() => setActiveTab('reviews')}
+              className={`flex-1 sm:flex-none px-3 sm:px-5 py-3 min-h-[44px] text-xs font-medium tracking-[0.1em] uppercase transition-colors border-b-2 -mb-px cursor-pointer text-center ${
+                activeTab === 'reviews'
+                  ? 'border-[#141413] text-[#141413]'
+                  : 'border-transparent text-[#706E6B] hover:text-[#141413]'
+              }`}
+            >
+              Reviews ({product.reviewCount ?? 0})
+            </button>
+          </div>
+
+          {/* Description Tab Panel */}
+          <div
+            role="tabpanel"
+            id="tab-panel-description"
+            aria-labelledby="tab-description"
+            hidden={activeTab !== 'description'}
+            className="w-full min-w-0"
+          >
+            <ProductDetailsAccordion product={product} />
+          </div>
+
+          {/* Reviews Tab Panel */}
+          <div
+            role="tabpanel"
+            id="tab-panel-reviews"
+            aria-labelledby="tab-reviews"
+            hidden={activeTab !== 'reviews'}
+            className="w-full min-w-0"
+          >
+            <ProductReviewsSection
+              productId={product.id}
+              productName={product.name}
+            />
+          </div>
         </div>
       </div>
     </div>

@@ -75,6 +75,9 @@ export interface CustomerOrderRequest {
   readonly reason: string;
   readonly customerNotes?: string | null;
   readonly photos?: readonly string[];
+  readonly unboxingVideoUrl?: string | null;
+  readonly videoVerificationStatus?: 'PENDING' | 'VERIFIED' | 'REJECTED' | 'MISSING';
+  readonly adminVideoNotes?: string | null;
   readonly requestedExchangeSize?: string | null;
   readonly refundAmount: number;
   readonly adminNotes?: string | null;
@@ -147,6 +150,7 @@ export interface CreateReturnPayload {
   readonly reason: string;
   readonly customerNotes?: string;
   readonly photos?: readonly string[];
+  readonly unboxingVideoUrl: string;
 }
 
 export interface CreateExchangePayload {
@@ -155,4 +159,5 @@ export interface CreateExchangePayload {
   readonly reason: string;
   readonly requestedExchangeSize: string;
   readonly customerNotes?: string;
+  readonly unboxingVideoUrl: string;
 }

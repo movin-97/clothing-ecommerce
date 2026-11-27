@@ -68,7 +68,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/category/kurti-sets" className="inline-block py-1 hover:text-[#141413] transition">
-                  Kurti Sets
+                  Kurta Sets
                 </Link>
               </li>
               <li>

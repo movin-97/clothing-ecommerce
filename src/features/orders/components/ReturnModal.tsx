@@ -2,12 +2,13 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { X, AlertCircle, Upload, Check, Trash2 } from 'lucide-react';
+import { X, AlertCircle, Upload, Check, Trash2, Video } from 'lucide-react';
 import { Button, Spinner, toast } from '@/components/shared';
 import type { CustomerOrder, OrderItemDetail } from '../types';
 import {
   submitReturnRequest,
   uploadReturnEvidencePhoto,
+  uploadReturnUnboxingVideo,
 } from '../services/order-service';
 
 interface ReturnModalProps {
@@ -52,6 +53,8 @@ export function ReturnModal({
   const [reason, setReason] = useState(RETURN_REASONS[0]);
   const [notes, setNotes] = useState('');
   const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
+  const [unboxingVideoUrl, setUnboxingVideoUrl] = useState<string>('');
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -78,6 +81,33 @@ export function ReturnModal({
       const next = Math.min(item.quantity, Math.max(1, current + delta));
       return { ...prev, [key]: next };
     });
+  };
+
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    const file = files[0];
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error('Video Too Large', {
+        description: 'Unboxing video must be under 50 MB.',
+      });
+      return;
+    }
+
+    setIsUploadingVideo(true);
+    try {
+      const storagePath = await uploadReturnUnboxingVideo(userId, order.id, file);
+      setUnboxingVideoUrl(storagePath);
+      toast.success('Unboxing Video Attached', {
+        description: 'Continuous unboxing video proof uploaded for Admin verification.',
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Video upload failed';
+      toast.error('Upload Error', { description: msg });
+    } finally {
+      setIsUploadingVideo(false);
+    }
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -134,6 +164,12 @@ export function ReturnModal({
       });
       return;
     }
+    if (!unboxingVideoUrl.trim()) {
+      toast.error('Unboxing Video Required', {
+        description: 'Please upload your continuous unboxing video proof before submitting.',
+      });
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -143,6 +179,7 @@ export function ReturnModal({
         reason,
         customerNotes: notes.trim() || undefined,
         photos: uploadedPhotos,
+        unboxingVideoUrl: unboxingVideoUrl.trim(),
       });
 
       toast.success('Return Request Logged', {
@@ -299,7 +336,48 @@ export function ReturnModal({
               </select>
             </div>
 
-            {/* 3. Photo Evidence */}
+            {/* 3. Mandatory Unboxing Video Proof */}
+            <div className="p-3.5 border border-[#141413] bg-[#F4F1EA]/60 space-y-2">
+              <label className="block text-xs font-semibold text-[#141413]">
+                Continuous Unboxing Video Proof * (Mandatory)
+              </label>
+              <p className="text-[11px] text-[#55534E] leading-relaxed">
+                Upload a continuous, unedited unboxing video clearly showing the sealed outer package and the product received (Max 50 MB, MP4/WebM/MOV). Requests without unboxing video proof are not eligible.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-2 border border-[#141413] bg-white text-xs font-medium text-[#141413] hover:bg-[#141413] hover:text-white transition">
+                  <Video className="h-3.5 w-3.5" />
+                  {isUploadingVideo ? 'Uploading Video...' : unboxingVideoUrl ? 'Replace Unboxing Video' : 'Upload Unboxing Video'}
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/quicktime,video/*"
+                    onChange={handleVideoUpload}
+                    disabled={isUploadingVideo || isSubmitting}
+                    className="hidden"
+                  />
+                </label>
+                {isUploadingVideo && <Spinner size="sm" />}
+              </div>
+
+              {unboxingVideoUrl && (
+                <div className="flex items-center justify-between gap-2 bg-white border border-[#E8E5DF] px-2.5 py-1.5 text-[11px] text-emerald-800">
+                  <span className="truncate font-medium">
+                    Attached: {unboxingVideoUrl.split('/').pop()}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setUnboxingVideoUrl('')}
+                    className="text-[#991B1B] hover:text-[#B91C1C] shrink-0 cursor-pointer"
+                    aria-label="Remove unboxing video"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* 4. Photo Evidence */}
             <div>
               <label className="block text-xs font-medium text-[#141413] mb-1">
                 Attach Garment Photo (Optional)
@@ -383,15 +461,11 @@ export function ReturnModal({
                 type="submit"
                 variant="primary"
                 size="sm"
-                disabled={isSubmitting || selectedItems.length === 0}
+                isLoading={isSubmitting}
+                loadingText="Processing..."
+                disabled={isSubmitting || isUploadingVideo || selectedItems.length === 0 || !unboxingVideoUrl}
               >
-                {isSubmitting ? (
-                  <span className="flex items-center gap-2">
-                    <Spinner size="sm" /> Processing...
-                  </span>
-                ) : (
-                  'Submit Return Request'
-                )}
+                Submit Return Request
               </Button>
             </div>
           </form>

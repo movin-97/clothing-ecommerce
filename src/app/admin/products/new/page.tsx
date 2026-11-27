@@ -22,6 +22,11 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { AdminPageHeader, InlineAlert } from '@/components/admin';
+import { ProductSizeGuideEditor } from '@/components/admin/ProductSizeGuideEditor';
+import {
+  saveProductSizeGuideAdmin,
+  type ProductSizeGuideInput,
+} from '@/features/size-guides';
 import { useStaffAuth } from '@/features/admin/context/StaffAuthContext';
 import { AccessDenied } from '@/features/admin/components/AccessDenied';
 import {
@@ -36,6 +41,7 @@ import {
   type AdminProductFormData,
 } from '@/features/admin/services/admin-catalog-service';
 import { useToast } from '@/components/shared';
+import { APPROVED_FABRICS } from '@/features/products';
 
 const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
@@ -90,6 +96,7 @@ export default function AdminNewProductPage() {
   const [origin, setOrigin] = useState('Handcrafted in India');
   const [details, setDetails] = useState<string[]>(['100% artisan handcrafted garment']);
   const [newDetailText, setNewDetailText] = useState('');
+  const [sizeGuide, setSizeGuide] = useState<ProductSizeGuideInput | null>(null);
 
   // Visual Assets
   const [primaryImage, setPrimaryImage] = useState('');
@@ -359,6 +366,9 @@ export default function AdminNewProductPage() {
     setIsSubmitting(true);
     try {
       const res = await createAdminProduct(formData);
+      if (sizeGuide && sizeGuide.columns.length > 0 && sizeGuide.rows.length > 0) {
+        await saveProductSizeGuideAdmin(res.id, name, sizeGuide);
+      }
       toast.success(
         submitStatus === 'PUBLISHED'
           ? `Product "${name}" successfully registered and published.`
@@ -749,16 +759,26 @@ export default function AdminNewProductPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[11px] font-medium uppercase tracking-wider text-[#141413] mb-1.5">
-                  Fabric Composition & Weave
+                <label htmlFor="product-fabric-select" className="block text-[11px] font-medium uppercase tracking-wider text-[#141413] mb-1.5">
+                  Primary Approved Fabric <span className="text-red-600">*</span>
                 </label>
-                <input
-                  type="text"
+                <select
+                  id="product-fabric-select"
                   value={fabricDetails}
                   onChange={(e) => setFabricDetails(e.target.value)}
-                  placeholder="e.g. 100% Chanderi Silk with Zari border"
                   className="w-full text-xs border border-[#E8E5DF] bg-white px-3 py-2 text-[#141413] focus:border-[#141413] focus:outline-none"
-                />
+                  required
+                >
+                  <option value="">Select approved fabric...</option>
+                  {APPROVED_FABRICS.map((fab) => (
+                    <option key={fab} value={fab}>
+                      {fab}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-[#706E6B] mt-1">
+                  Only approved primary fabrics are permitted in the active catalog.
+                </p>
               </div>
 
               <div>
@@ -835,6 +855,14 @@ export default function AdminNewProductPage() {
               </div>
             </div>
           </div>
+
+          {/* Section 5: Product-Specific Size Guide */}
+          <ProductSizeGuideEditor
+            value={sizeGuide}
+            onChange={setSizeGuide}
+            categorySlug={categorySlug}
+            disabled={isSubmitting}
+          />
         </div>
 
         {/* Right Column: 1 Span (Media, Categorization, Badges) */}

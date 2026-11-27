@@ -38,10 +38,10 @@ export const PRIMARY_NAVIGATION: readonly NavCategory[] = [
     ],
   },
   {
-    label: 'Kurti Sets',
+    label: 'Kurta Sets',
     href: '/category/kurti-sets',
     subcategories: [
-      { title: 'View All Kurti Sets', href: '/category/kurti-sets', featured: true },
+      { title: 'View All Kurta Sets', href: '/category/kurti-sets', featured: true },
       { title: 'Straight Kurta + Pant Set', href: '/category/kurti-sets?variety=straight-kurta-pant-set' },
       { title: 'Kurta + Palazzo Set', href: '/category/kurti-sets?variety=kurta-palazzo-set' },
       { title: 'Anarkali Kurta Set', href: '/category/kurti-sets?variety=anarkali-kurta-set' },
@@ -55,7 +55,7 @@ export const PRIMARY_NAVIGATION: readonly NavCategory[] = [
     subcategories: [
       { title: 'All Collections', href: '/collections', featured: true },
       { title: 'Kurtis', href: '/collections/kurtis' },
-      { title: 'Kurti Sets', href: '/collections/kurti-sets' },
+      { title: 'Kurta Sets', href: '/collections/kurti-sets' },
     ],
   },
 ] as const;

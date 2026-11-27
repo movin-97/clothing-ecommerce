@@ -9,12 +9,14 @@ import { Navigation } from './Navigation';
 import { MobileNavigation } from './MobileNavigation';
 import { useCart } from '@/features/cart';
 import { useWishlist } from '@/features/wishlist';
+import { useAuth } from '@/features/authentication';
 import { useBusinessSettings } from '@/features/store-settings';
 
 export function Header() {
   const router = useRouter();
-  const { itemCount: cartCount, openCart } = useCart();
+  const { itemCount: cartCount } = useCart();
   const { itemCount: wishlistCount } = useWishlist();
+  const { user } = useAuth();
   const { storeName, logoUrl } = useBusinessSettings();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -36,22 +38,22 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#E8E5DF] bg-[#FBFBF9]/95 backdrop-blur-md transition-all">
-      {/* ===================== MOBILE / TABLET (< lg) BALANCED 3-COLUMN LAYOUT ===================== */}
-      <div className="flex lg:hidden h-14 sm:h-16 w-full max-w-7xl mx-auto items-center justify-between px-3 sm:px-6 relative">
-        {/* MOBILE LEFT: Balanced width containing Hamburger Menu */}
-        <div className="flex items-center justify-start w-24 sm:w-28 shrink-0 z-10">
+      {/* ===================== MOBILE / TABLET (< lg) BALANCED 3-ZONE LAYOUT ===================== */}
+      <div className="flex lg:hidden h-[60px] sm:h-16 w-full max-w-7xl mx-auto items-center justify-between px-2.5 sm:px-6 relative gap-1">
+        {/* MOBILE LEFT: Hamburger Menu */}
+        <div className="flex items-center justify-start shrink-0 z-10">
           <MobileNavigation onOpenChange={(open) => { if (open) setIsSearchOpen(false); }} />
         </div>
 
-        {/* MOBILE CENTER: Mathematically Centered (Symmetric left/right columns eliminate off-center bias) */}
+        {/* MOBILE CENTER: Brand Wordmark with prominent initials, zero overlap */}
         <div className="flex-1 flex items-center justify-center text-center px-1 min-w-0">
           <Link
             href="/"
-            className="group flex items-center gap-2 tracking-tight py-1 min-w-0"
+            className="group flex items-center gap-1.5 tracking-tight py-1 min-w-0 max-w-full"
             aria-label={`${storeName} Homepage`}
           >
             {logoUrl ? (
-              <div className="relative h-7 w-7 sm:h-8 sm:w-8 shrink-0 overflow-hidden rounded-xs">
+              <div className="relative h-6 w-6 sm:h-8 sm:w-8 shrink-0 overflow-hidden rounded-xs">
                 <Image
                   src={logoUrl}
                   alt={storeName}
@@ -61,59 +63,76 @@ export function Header() {
                 />
               </div>
             ) : null}
-            <div className="flex flex-col items-center min-w-0">
-              <span className="font-serif text-[14px] sm:text-base font-medium tracking-[0.14em] sm:tracking-[0.18em] text-[#141413] uppercase leading-none transition-colors group-hover:text-[#9E8975] truncate">
-                {storeName.toUpperCase()}
-              </span>
-            </div>
+            <span className="font-serif text-[14px] min-[375px]:text-[15px] sm:text-lg font-medium tracking-[0.04em] sm:tracking-[0.08em] text-[#141413] leading-none transition-colors group-hover:text-[#9E8975] truncate">
+              {storeName.toLowerCase() === 'elavin fashion hub' ? (
+                <>
+                  <span className="min-[420px]:hidden font-semibold tracking-[0.14em]">EFH</span>
+                  <span className="hidden min-[420px]:inline">
+                    <span className="text-[16px] sm:text-xl font-semibold">E</span>lavin{' '}
+                    <span className="text-[16px] sm:text-xl font-semibold">F</span>ashion{' '}
+                    <span className="text-[16px] sm:text-xl font-semibold">H</span>ub
+                  </span>
+                </>
+              ) : (
+                storeName.toUpperCase()
+              )}
+            </span>
           </Link>
         </div>
 
-        {/* MOBILE RIGHT: Balanced width matching left column, containing Search, Wishlist, Bag */}
-        <div className="flex items-center justify-end w-24 sm:w-28 shrink-0 z-10 gap-0.5 sm:gap-1">
+        {/* MOBILE RIGHT: Search, Profile/Login, Wishlist, Bag with 44px vertical tap targets */}
+        <div className="flex items-center justify-end shrink-0 z-10 gap-0.5 sm:gap-1">
           {/* Mobile Search Toggle */}
           <button
             type="button"
             onClick={() => setIsSearchOpen(!isSearchOpen)}
-            className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center text-[#141413] hover:text-[#9E8975] active:scale-95 transition"
+            className="flex h-11 w-9 min-[375px]:w-10 sm:w-11 items-center justify-center text-[#141413] hover:text-[#9E8975] active:scale-95 transition cursor-pointer"
             aria-label="Search catalog"
             aria-expanded={isSearchOpen}
           >
             {isSearchOpen ? (
-              <X className="h-[17px] w-[17px] stroke-[1.4]" />
+              <X className="h-[21px] w-[21px] stroke-[1.6]" />
             ) : (
-              <Search className="h-[17px] w-[17px] stroke-[1.4]" />
+              <Search className="h-[21px] w-[21px] stroke-[1.6]" />
             )}
           </button>
 
-          {/* Mobile Wishlist Link */}
+          {/* Mobile Profile / Login Link */}
           <Link
-            href="/account/wishlist"
-            className="relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center text-[#141413] hover:text-[#9E8975] active:scale-95 transition"
+            href={user ? '/account' : '/login'}
+            className="flex h-11 w-9 min-[375px]:w-10 sm:w-11 items-center justify-center text-[#141413] hover:text-[#9E8975] active:scale-95 transition"
+            aria-label={user ? 'Customer account' : 'Sign in'}
+          >
+            <User className="h-[21px] w-[21px] stroke-[1.6]" />
+          </Link>
+
+          {/* Mobile Wishlist Link (Standalone Page) */}
+          <Link
+            href="/wishlist"
+            className="relative flex h-11 w-9 min-[375px]:w-10 sm:w-11 items-center justify-center text-[#141413] hover:text-[#9E8975] active:scale-95 transition"
             aria-label={`Saved items wishlist with ${wishlistCount} items`}
           >
-            <Heart className="h-[17px] w-[17px] stroke-[1.4]" />
+            <Heart className="h-[21px] w-[21px] stroke-[1.6]" />
             {wishlistCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#141413] text-[7.5px] font-medium text-white ring-1 ring-[#FBFBF9] leading-none">
+              <span className="absolute top-1.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#141413] text-[8px] font-medium text-white ring-1 ring-[#FBFBF9] leading-none">
                 {wishlistCount > 99 ? '99+' : wishlistCount}
               </span>
             )}
           </Link>
 
-          {/* Mobile Shopping Bag Trigger */}
-          <button
-            type="button"
-            onClick={openCart}
-            className="relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center text-[#141413] hover:text-[#9E8975] active:scale-95 transition cursor-pointer"
+          {/* Mobile Shopping Bag Direct Link (No Drawer) */}
+          <Link
+            href="/bag"
+            className="relative flex h-11 w-9 min-[375px]:w-10 sm:w-11 items-center justify-center text-[#141413] hover:text-[#9E8975] active:scale-95 transition"
             aria-label={`Shopping bag with ${cartCount} items`}
           >
-            <ShoppingBag className="h-[17px] w-[17px] stroke-[1.4]" />
+            <ShoppingBag className="h-[21px] w-[21px] stroke-[1.6]" />
             {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#9E8975] text-[7.5px] font-medium text-white ring-1 ring-[#FBFBF9] leading-none">
+              <span className="absolute top-1.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#9E8975] text-[8px] font-medium text-white ring-1 ring-[#FBFBF9] leading-none">
                 {cartCount > 99 ? '99+' : cartCount}
               </span>
             )}
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -192,18 +211,18 @@ export function Header() {
             )}
           </button>
 
-          {/* Desktop Account Profile */}
+          {/* Desktop Account Profile / Login */}
           <Link
-            href="/account"
+            href={user ? '/account' : '/login'}
             className="flex h-10 w-10 items-center justify-center text-[#141413] hover:text-[#9E8975] transition"
-            aria-label="Customer account"
+            aria-label={user ? 'Customer account' : 'Sign in'}
           >
             <User className="h-[18px] w-[18px] stroke-[1.4]" />
           </Link>
 
-          {/* Desktop Wishlist Link */}
+          {/* Desktop Wishlist Link (Standalone Page) */}
           <Link
-            href="/account/wishlist"
+            href="/wishlist"
             className="relative flex h-10 w-10 items-center justify-center text-[#141413] hover:text-[#9E8975] transition"
             aria-label={`Saved items wishlist with ${wishlistCount} items`}
           >
@@ -215,11 +234,10 @@ export function Header() {
             )}
           </Link>
 
-          {/* Desktop Shopping Bag Trigger */}
-          <button
-            type="button"
-            onClick={openCart}
-            className="relative flex h-10 w-10 items-center justify-center text-[#141413] hover:text-[#9E8975] transition cursor-pointer"
+          {/* Desktop Shopping Bag Direct Link (No Drawer) */}
+          <Link
+            href="/bag"
+            className="relative flex h-10 w-10 items-center justify-center text-[#141413] hover:text-[#9E8975] transition"
             aria-label={`Shopping bag with ${cartCount} items`}
           >
             <ShoppingBag className="h-[18px] w-[18px] stroke-[1.4]" />
@@ -228,7 +246,7 @@ export function Header() {
                 {cartCount > 99 ? '99+' : cartCount}
               </span>
             )}
-          </button>
+          </Link>
         </div>
       </div>
 

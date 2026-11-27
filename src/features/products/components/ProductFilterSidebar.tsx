@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Search } from 'lucide-react';
+import { normalizeApprovedFabric } from '../constants/approved-catalog';
 import type {
   CatalogProduct,
   ProductCategorySlug,
@@ -21,8 +22,7 @@ interface ProductFilterSidebarProps {
 
 const DEFAULT_CATEGORY_OPTIONS: { id: ProductCategorySlug; label: string }[] = [
   { id: 'kurtis', label: 'Kurtis' },
-  { id: 'kurti-sets', label: 'Kurti Sets' },
-  { id: 'others', label: 'Others' },
+  { id: 'kurti-sets', label: 'Kurta Sets' },
 ];
 
 const CANONICAL_SIZES: ProductSize[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -74,9 +74,10 @@ export function ProductFilterSidebar({
       if (p.varietySlug && p.varietyName) {
         varMap.set(p.varietySlug, p.varietyName);
       }
-      const fab = (p.fabric || p.details.fabric || '').trim();
-      if (fab) {
-        fabricSet.add(fab);
+      const rawFab = (p.fabric || p.details.fabric || '').trim();
+      const approvedFab = normalizeApprovedFabric(rawFab);
+      if (approvedFab) {
+        fabricSet.add(approvedFab);
       }
       if (p.colors && p.colors.length > 0) {
         for (const c of p.colors) {

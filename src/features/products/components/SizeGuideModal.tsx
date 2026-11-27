@@ -1,181 +1,158 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Modal } from '@/components/shared';
+import React, { useState, useEffect } from 'react';
+import { Modal, Spinner } from '@/components/shared';
+import {
+  resolveProductSizeGuide,
+  convertInchesToCmValue,
+  type ProductSizeGuide,
+} from '@/features/size-guides';
 
 interface SizeGuideModalProps {
   isOpen: boolean;
   onClose: () => void;
-  category?: string;
+  productId: string;
+  categorySlug?: string;
+  productName?: string;
+  initialGuide?: ProductSizeGuide | null;
 }
-
-interface MeasurementRow {
-  size: string;
-  bustIn: string;
-  waistIn: string;
-  hipIn: string;
-  lengthIn: string;
-  bustCm: string;
-  waistCm: string;
-  hipCm: string;
-  lengthCm: string;
-}
-
-const MEASUREMENTS: MeasurementRow[] = [
-  {
-    size: 'XS',
-    bustIn: '32 - 33"',
-    waistIn: '25 - 26"',
-    hipIn: '35 - 36"',
-    lengthIn: '46"',
-    bustCm: '81 - 84 cm',
-    waistCm: '63 - 66 cm',
-    hipCm: '89 - 91 cm',
-    lengthCm: '117 cm',
-  },
-  {
-    size: 'S',
-    bustIn: '34 - 35"',
-    waistIn: '27 - 28"',
-    hipIn: '37 - 38"',
-    lengthIn: '46.5"',
-    bustCm: '86 - 89 cm',
-    waistCm: '68 - 71 cm',
-    hipCm: '94 - 96 cm',
-    lengthCm: '118 cm',
-  },
-  {
-    size: 'M',
-    bustIn: '36 - 37"',
-    waistIn: '29 - 30"',
-    hipIn: '39 - 40"',
-    lengthIn: '47"',
-    bustCm: '91 - 94 cm',
-    waistCm: '73 - 76 cm',
-    hipCm: '99 - 101 cm',
-    lengthCm: '119 cm',
-  },
-  {
-    size: 'L',
-    bustIn: '38 - 40"',
-    waistIn: '31 - 33"',
-    hipIn: '41 - 43"',
-    lengthIn: '47.5"',
-    bustCm: '96 - 101 cm',
-    waistCm: '78 - 84 cm',
-    hipCm: '104 - 109 cm',
-    lengthCm: '120 cm',
-  },
-  {
-    size: 'XL',
-    bustIn: '41 - 43"',
-    waistIn: '34 - 36"',
-    hipIn: '44 - 46"',
-    lengthIn: '48"',
-    bustCm: '104 - 109 cm',
-    waistCm: '86 - 91 cm',
-    hipCm: '111 - 116 cm',
-    lengthCm: '122 cm',
-  },
-];
 
 export function SizeGuideModal({
   isOpen,
   onClose,
-  category = 'Garment',
+  productId,
+  categorySlug,
+  productName,
+  initialGuide = null,
 }: SizeGuideModalProps) {
+  const [fetchedGuide, setFetchedGuide] = useState<ProductSizeGuide | null>(null);
   const [unit, setUnit] = useState<'inches' | 'cm'>('inches');
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+
+  const guide =
+    fetchedGuide &&
+    (fetchedGuide.productId === productId ||
+      (fetchedGuide.productId === null &&
+        categorySlug &&
+        fetchedGuide.categorySlug === categorySlug))
+      ? fetchedGuide
+      : initialGuide;
+
+  useEffect(() => {
+    if (!isOpen || !productId) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setIsLoading(true);
+    });
+
+    resolveProductSizeGuide({ productId, categorySlug })
+      .then((res) => {
+        if (active) setFetchedGuide(res?.guide ?? null);
+      })
+      .catch(() => {
+        if (active) setFetchedGuide(null);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen, productId, categorySlug]);
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`${category} Sizing & Measurement Guide`}
+      title={guide?.title || (productName ? `${productName} — Size Guide` : 'Size Guide')}
       size="lg"
     >
-      <div className="space-y-6 pt-1">
-        {/* Unit Selector */}
-        <div className="flex items-center justify-between border-b border-[#E8E5DF] pb-3">
-          <p className="text-xs text-[#706E6B] font-light">
-            All garments are engineered according to bespoke Elavin fit standards.
-          </p>
-          <div className="flex rounded-none border border-[#E8E5DF] p-0.5 bg-[#FFFFFF]">
-            <button
-              type="button"
-              onClick={() => setUnit('inches')}
-              className={`px-3 py-1 text-[11px] font-medium uppercase transition-colors ${
-                unit === 'inches'
-                  ? 'bg-[#141413] text-white'
-                  : 'text-[#706E6B] hover:text-[#141413]'
-              }`}
-            >
-              Inches
-            </button>
-            <button
-              type="button"
-              onClick={() => setUnit('cm')}
-              className={`px-3 py-1 text-[11px] font-medium uppercase transition-colors ${
-                unit === 'cm'
-                  ? 'bg-[#141413] text-white'
-                  : 'text-[#706E6B] hover:text-[#141413]'
-              }`}
-            >
-              Centimeters
-            </button>
+      <div className="space-y-4 pt-1">
+        {isLoading ? (
+          <div className="py-10 flex flex-col items-center justify-center gap-2.5 text-xs text-[#706E6B]">
+            <Spinner size="md" />
+            <span>Loading measurements...</span>
           </div>
-        </div>
+        ) : !guide || guide.columns.length === 0 || guide.rows.length === 0 ? (
+          <div className="p-6 border border-[#E8E5DF] bg-[#FBFBF9] text-center space-y-2">
+            <p className="font-serif text-base text-[#141413]">
+              Size Guide Unavailable
+            </p>
+            <p className="text-xs text-[#706E6B] font-light leading-relaxed max-w-md mx-auto">
+              No measurement chart is currently published for this garment.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E5DF] pb-3">
+              <span className="text-[11px] text-[#706E6B]">
+                {unit === 'inches' ? 'Measurements in Inches (in)' : 'Measurements in Centimeters (1 in = 2.54 cm)'}
+              </span>
+              <div className="flex border border-[#E8E5DF] bg-white p-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setUnit('inches')}
+                  className={`px-3 py-1 text-[11px] font-medium uppercase tracking-wider transition-colors cursor-pointer ${
+                    unit === 'inches'
+                      ? 'bg-[#141413] text-white'
+                      : 'text-[#55534E] hover:text-[#141413]'
+                  }`}
+                >
+                  Inches (in)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUnit('cm')}
+                  className={`px-3 py-1 text-[11px] font-medium uppercase tracking-wider transition-colors cursor-pointer ${
+                    unit === 'cm'
+                      ? 'bg-[#141413] text-white'
+                      : 'text-[#55534E] hover:text-[#141413]'
+                  }`}
+                >
+                  Centimeters (cm)
+                </button>
+              </div>
+            </div>
 
-        {/* Measurement Table */}
-        <div className="overflow-x-auto border border-[#E8E5DF]">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[#FBFBF9] border-b border-[#E8E5DF] text-[10.5px] uppercase tracking-[0.14em] text-[#706E6B]">
-              <tr>
-                <th className="py-3 px-4 font-medium">Standard Size</th>
-                <th className="py-3 px-4 font-medium">Bust</th>
-                <th className="py-3 px-4 font-medium">Waist</th>
-                <th className="py-3 px-4 font-medium">Hip</th>
-                <th className="py-3 px-4 font-medium">Garment Length</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E8E5DF] font-light text-[#141413]">
-              {MEASUREMENTS.map((row) => (
-                <tr key={row.size} className="hover:bg-[#F4F1EA]/50 transition-colors">
-                  <td className="py-3 px-4 font-medium">{row.size}</td>
-                  <td className="py-3 px-4">
-                    {unit === 'inches' ? row.bustIn : row.bustCm}
-                  </td>
-                  <td className="py-3 px-4">
-                    {unit === 'inches' ? row.waistIn : row.waistCm}
-                  </td>
-                  <td className="py-3 px-4">
-                    {unit === 'inches' ? row.hipIn : row.hipCm}
-                  </td>
-                  <td className="py-3 px-4">
-                    {unit === 'inches' ? row.lengthIn : row.lengthCm}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* How to Measure Notes */}
-        <div className="rounded-none bg-[#F4F1EA]/60 p-4 border border-[#E8E5DF] space-y-2 text-xs text-[#706E6B]">
-          <p className="font-medium uppercase tracking-[0.12em] text-[#141413] text-[10px]">
-            How to Take Accurate Measurements:
-          </p>
-          <ul className="list-disc pl-4 space-y-1 font-light leading-relaxed">
-            <li>
-              <strong className="font-medium text-[#141413]">Bust:</strong> Measure around the fullest part of your chest with your arms relaxed at your sides.
-            </li>
-            <li>
-              <strong className="font-medium text-[#141413]">Waist:</strong> Measure around your natural waistline, typically narrowest point above your navel.
-            </li>
-            <li>
-              <strong className="font-medium text-[#141413]">Hip:</strong> Measure around the fullest part of your hips with feet placed together.
-            </li>
-          </ul>
-        </div>
+            <div className="overflow-x-auto border border-[#E8E5DF] max-w-full">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-[#F4F1EA] border-b border-[#E8E5DF] text-[10.5px] uppercase tracking-[0.12em] text-[#141413]">
+                  <tr>
+                    {guide.columns.map((col) => (
+                      <th key={col.key} className="py-2.5 px-3 font-semibold whitespace-nowrap">
+                        {col.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E8E5DF] text-[#141413]">
+                  {guide.rows.map((row) => (
+                    <tr key={row.id} className="hover:bg-[#FBFBF9] transition-colors">
+                      {guide.columns.map((col, idx) => {
+                        const rawVal = row.values[col.key] || '';
+                        const displayVal =
+                          unit === 'cm' && col.key.toLowerCase() !== 'size'
+                            ? convertInchesToCmValue(rawVal)
+                            : rawVal;
+                        return (
+                          <td
+                            key={col.key}
+                            className={`py-2.5 px-3 tabular-nums whitespace-nowrap ${
+                              idx === 0 ? 'font-medium' : 'font-light'
+                            }`}
+                          >
+                            {displayVal || '—'}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
     </Modal>
   );

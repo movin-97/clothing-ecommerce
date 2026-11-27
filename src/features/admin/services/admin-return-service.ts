@@ -56,6 +56,9 @@ export interface AdminReturnRequestItem {
   reason: string;
   customerNotes?: string;
   photos: string[];
+  unboxingVideoUrl?: string;
+  videoVerificationStatus?: string;
+  adminVideoNotes?: string;
   requestedExchangeSize?: string;
   refundAmount: number;
   adminNotes?: string;
@@ -383,6 +386,15 @@ export async function fetchAdminReturnById(requestId: string): Promise<AdminRetu
     reason: r.reason,
     customerNotes: r.customer_notes || undefined,
     photos: Array.isArray(r.photos) ? r.photos : [],
+    unboxingVideoUrl: typeof (r as Record<string, unknown>).unboxing_video_url === 'string'
+      ? ((r as Record<string, unknown>).unboxing_video_url as string)
+      : undefined,
+    videoVerificationStatus: typeof (r as Record<string, unknown>).video_verification_status === 'string'
+      ? ((r as Record<string, unknown>).video_verification_status as string)
+      : undefined,
+    adminVideoNotes: typeof (r as Record<string, unknown>).admin_video_notes === 'string'
+      ? ((r as Record<string, unknown>).admin_video_notes as string)
+      : undefined,
     requestedExchangeSize: r.requested_exchange_size || undefined,
     refundAmount: Number(r.refund_amount || 0),
     adminNotes: r.admin_notes || undefined,

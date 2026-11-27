@@ -12,6 +12,10 @@ import {
 } from 'lucide-react';
 import { Button, toast } from '@/components/shared';
 import { SizeGuideModal } from './SizeGuideModal';
+import {
+  resolveProductSizeGuide,
+  type ProductSizeGuide,
+} from '@/features/size-guides';
 import { useCart } from '@/features/cart';
 import { useWishlist } from '@/features/wishlist';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
@@ -86,6 +90,7 @@ export function ProductPurchaseForm({
   const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+  const [productSizeGuide, setProductSizeGuide] = useState<ProductSizeGuide | null>(null);
 
   const isWishlisted = isInWishlist(product.id);
   const [liveStock, setLiveStock] = useState<number>(product.totalStock ?? 10);
@@ -100,6 +105,24 @@ export function ProductPurchaseForm({
     null
   );
   const [isCheckingPincode, setIsCheckingPincode] = useState(false);
+
+  // Resolve Size Guide: Product-specific override -> Common Category Guide -> Unavailable
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setProductSizeGuide(null);
+    });
+    resolveProductSizeGuide({ productId: product.id, categorySlug: product.categoryId })
+      .then((res) => {
+        if (active) setProductSizeGuide(res?.guide ?? null);
+      })
+      .catch(() => {
+        if (active) setProductSizeGuide(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product.id, product.categoryId]);
 
   // Fetch per-color & per-size variant stock via SECURITY DEFINER RPC
   useEffect(() => {
@@ -466,14 +489,16 @@ export function ProductPurchaseForm({
               <span className="text-[#9E8975] ml-1">({activeSelectedSize})</span>
             )}
           </label>
-          <button
-            type="button"
-            onClick={() => setIsSizeGuideOpen(true)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#55534E] hover:text-[#141413] underline transition-colors cursor-pointer"
-          >
-            <Ruler className="h-3.5 w-3.5 stroke-[1.5]" />
-            <span>Size Guide</span>
-          </button>
+          {productSizeGuide && (
+            <button
+              type="button"
+              onClick={() => setIsSizeGuideOpen(true)}
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#55534E] hover:text-[#141413] underline transition-colors cursor-pointer"
+            >
+              <Ruler className="h-3.5 w-3.5 stroke-[1.5]" />
+              <span>Size Guide</span>
+            </button>
+          )}
         </div>
 
         <div
@@ -693,7 +718,10 @@ export function ProductPurchaseForm({
       <SizeGuideModal
         isOpen={isSizeGuideOpen}
         onClose={() => setIsSizeGuideOpen(false)}
-        category={product.categoryName}
+        productId={product.id}
+        categorySlug={product.categoryId}
+        productName={product.name}
+        initialGuide={productSizeGuide}
       />
     </div>
   );

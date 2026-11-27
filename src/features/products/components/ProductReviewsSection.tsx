@@ -148,16 +148,13 @@ export function ProductReviewsSection({
   };
 
   return (
-    <section
-      id="reviews-section"
-      className="pt-14 pb-12 border-t border-[#E8E5DF]"
-    >
+    <section className="pt-2 pb-4 w-full min-w-0">
       {/* Header & Overall Rating Summary */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-6 border-b border-[#E8E5DF] gap-6">
-        <div className="space-y-2">
-          <span className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#9E8975]">
-            Customer Impressions
-          </span>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 pb-4 border-b border-[#E8E5DF] gap-4">
+        <div className="space-y-1.5 min-w-0">
+          <h2 className="font-serif text-lg sm:text-xl font-normal text-[#141413]">
+            Client Reviews ({totalCount})
+          </h2>
           <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#141413]">
             Verified Reviews &amp; Ratings
           </h2>

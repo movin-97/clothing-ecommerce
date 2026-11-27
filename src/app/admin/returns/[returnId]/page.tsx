@@ -28,6 +28,7 @@ import {
   AlertCircle,
   HelpCircle,
   Shirt,
+  Video,
 } from 'lucide-react';
 import {
   AdminPageHeader,
@@ -422,6 +423,45 @@ export default function AdminReturnDetailPage() {
                     </p>
                   </div>
                 )}
+
+                {/* Mandatory Unboxing Video Proof */}
+                <div className="p-3.5 border border-[#E8E5DF] bg-[#FBFBF9] space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] uppercase font-bold text-[#141413] tracking-wider flex items-center gap-1.5">
+                      <Video className="h-3.5 w-3.5 text-[#9E8975]" />
+                      Unboxing Video Proof (Mandatory Policy)
+                    </span>
+                    <span
+                      className={`text-[10px] px-2 py-0.5 uppercase tracking-wider font-semibold ${
+                        returnDetail.unboxingVideoUrl
+                          ? 'bg-emerald-50 text-emerald-800'
+                          : 'bg-rose-50 text-rose-700'
+                      }`}
+                    >
+                      {returnDetail.unboxingVideoUrl
+                        ? returnDetail.videoVerificationStatus || 'SUBMITTED'
+                        : 'MISSING'}
+                    </span>
+                  </div>
+                  {returnDetail.unboxingVideoUrl ? (
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-mono text-[#55534E] break-all">
+                        Storage Path: {returnDetail.unboxingVideoUrl}
+                      </p>
+                      {returnDetail.unboxingVideoUrl.startsWith('http') && (
+                        <video
+                          controls
+                          src={returnDetail.unboxingVideoUrl}
+                          className="w-full max-h-64 border border-[#E8E5DF] bg-black"
+                        />
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-rose-700">
+                      No unboxing video proof attached. Per policy, requests without valid unboxing video proof are ineligible.
+                    </p>
+                  )}
+                </div>
 
                 {/* Uploaded Photos Gallery */}
                 <div>

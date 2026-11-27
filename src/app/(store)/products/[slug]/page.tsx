@@ -7,7 +7,6 @@ import {
   getRelatedProducts,
   ProductDetailInteractive,
   RelatedProducts,
-  ProductReviewsSection,
 } from '@/features/products';
 
 interface ProductDetailPageProps {
@@ -130,12 +129,6 @@ export default async function ProductDetailPage({
           products={relatedProducts}
           title="Harmonizing Silhouettes"
           subtitle="Explore coordinating garments from the same Elavin collection"
-        />
-
-        {/* Product Reviews & Client Testimonials Section */}
-        <ProductReviewsSection
-          productId={product.id}
-          productName={product.name}
         />
       </div>
     </div>

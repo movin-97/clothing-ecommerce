@@ -49,8 +49,8 @@ export default async function RootLayout({
   const businessSettings = await getPublicBusinessSettings();
 
   return (
-    <html lang="en" className={`${lora.variable} ${sans.variable} ${inter.variable}`}>
-      <body className="min-h-screen bg-[#FBFBF9] font-sans text-[#141413] antialiased">
+    <html lang="en" className={`${lora.variable} ${sans.variable} ${inter.variable} border-0 rounded-none outline-none shadow-none`}>
+      <body className="min-h-screen bg-[#FBFBF9] font-sans text-[#141413] antialiased border-0 rounded-none outline-none shadow-none">
         <BusinessSettingsProvider initialSettings={businessSettings}>
           <AuthProvider>
             {children}

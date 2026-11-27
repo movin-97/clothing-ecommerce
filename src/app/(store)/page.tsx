@@ -58,13 +58,13 @@ export default async function HomePage() {
         surfaceTone="sand"
       />
 
-      {/* 5. Featured Kurti Sets Varieties */}
+      {/* 5. Featured Kurta Sets Varieties */}
       <VarietyShowcaseSection
         eyebrow="Coordinated Ensembles"
-        title="Featured Kurti Sets Varieties"
+        title="Featured Kurta Sets Varieties"
         subtitle="Discover Straight Kurta + Pant, Palazzo, Anarkali, Embroidered 3-Piece, and Festive Sharara sets tailored for effortless styling."
         exploreHref="/category/kurti-sets"
-        exploreLabel="Explore All Kurti Sets"
+        exploreLabel="Explore All Kurta Sets"
         varieties={kurtiSetVarieties}
         products={products}
         surfaceTone="ivory"

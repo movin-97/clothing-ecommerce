@@ -116,11 +116,8 @@ export function CategoryClientView({
           className="mb-5"
         />
 
-        {/* Compact Editorial Header */}
+        {/* Compact Category Header (Single title, no duplicate uppercase caption) */}
         <div className="mb-6 border-b border-[#E8E5DF] pb-5 space-y-2">
-          <span className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#9E8975]">
-            {category.headline || 'Curated Selection'}
-          </span>
           <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#141413]">
             {category.name}
           </h1>
@@ -128,45 +125,6 @@ export function CategoryClientView({
             <p className="text-xs sm:text-sm text-[#55534E] leading-relaxed max-w-2xl">
               {category.description}
             </p>
-          )}
-
-          {/* Quick Variety Switcher Pills */}
-          {varieties.length > 0 && (
-            <div className="pt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => handleFilterChange({ varieties: [] })}
-                className={`px-3 py-1.5 text-xs border transition-colors cursor-pointer ${
-                  selectedVarieties.length === 0
-                    ? 'border-[#141413] bg-[#141413] text-white'
-                    : 'border-[#E8E5DF] bg-white text-[#141413] hover:border-[#141413]'
-                }`}
-              >
-                All {category.name}
-              </button>
-              {varieties.map((v) => {
-                const isActive =
-                  selectedVarieties.length === 1 && selectedVarieties[0] === v.slug;
-                return (
-                  <button
-                    key={v.slug}
-                    type="button"
-                    onClick={() =>
-                      handleFilterChange({
-                        varieties: isActive ? [] : [v.slug],
-                      })
-                    }
-                    className={`px-3 py-1.5 text-xs border transition-colors cursor-pointer ${
-                      isActive
-                        ? 'border-[#141413] bg-[#141413] text-white'
-                        : 'border-[#E8E5DF] bg-white text-[#55534E] hover:border-[#141413] hover:text-[#141413]'
-                    }`}
-                  >
-                    {v.name}
-                  </button>
-                );
-              })}
-            </div>
           )}
         </div>
 

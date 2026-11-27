@@ -37,7 +37,7 @@ export const FALLBACK_CATEGORIES: CatalogCategory[] = [
   {
     id: 'cat-kurti-sets',
     slug: 'kurti-sets',
-    name: 'Kurti Sets',
+    name: 'Kurta Sets',
     headline: '5 Coordinated Kurta Ensembles',
     description:
       'Coordinated Straight Kurta + Pant, Palazzo, Anarkali, Embroidered 3-Piece, and Sharara Kurta Sets.',
@@ -64,8 +64,8 @@ export const FALLBACK_COLLECTIONS: CatalogCollection[] = [
   {
     id: 'coll-kurti-sets',
     slug: 'kurti-sets',
-    name: 'Kurti Sets',
-    title: 'Kurti Sets',
+    name: 'Kurta Sets',
+    title: 'Kurta Sets',
     subtitle: '5 Coordinated Kurta Ensembles',
     editorialNarrative:
       'Matching kurta sets spanning Straight Kurta + Pant, Kurta + Palazzo, Anarkali, Embroidered 3-Piece, and Festive Sharara sets.',

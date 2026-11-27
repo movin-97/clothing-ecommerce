@@ -42,7 +42,7 @@ export function HeroSection({
             <div className="inline-flex items-center gap-2 border border-[#9E8975]/50 bg-[#FBFBF9] px-3 py-1 text-[10px] sm:text-[11px] font-medium tracking-[0.18em] text-[#706E6B] uppercase">
               <span>Elavin Fashion Hub</span>
               <span className="text-[#9E8975]" aria-hidden="true">•</span>
-              <span>Kurtis &amp; Kurti Sets</span>
+              <span>Kurtis &amp; Kurta Sets</span>
             </div>
 
             <h1 className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-normal tracking-tight text-[#141413] leading-[1.08]">
@@ -66,7 +66,7 @@ export function HeroSection({
                 href="/category/kurti-sets"
                 className="inline-flex items-center justify-center gap-2 border border-[#141413] bg-[#FBFBF9] px-7 py-3.5 text-xs font-medium tracking-[0.16em] text-[#141413] uppercase transition hover:bg-[#141413] hover:text-[#FBFBF9]"
               >
-                <span>Explore Kurti Sets</span>
+                <span>Explore Kurta Sets</span>
               </Link>
             </div>
 
