@@ -417,41 +417,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 6. Generate Clean UUID for PostgreSQL 'orders' table (NO 'ord_' prefix)
-    const internalOrderId = crypto.randomUUID();
+    // 6. Check/Reuse Checkout Session (NEVER insert into public.orders before payment capture)
     const basicAuth = btoa(`${razorpayKeyId}:${razorpayKeySecret}`);
-
-    // Create Razorpay Order via REST API with automatic capture enabled
-    const rzpResponse = await fetch('https://api.razorpay.com/v1/orders', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Basic ${basicAuth}`,
-      },
-      body: JSON.stringify({
-        amount: amountInPaise,
-        currency: 'INR',
-        receipt: internalOrderId.slice(0, 40),
-        payment_capture: 1, // Automatically capture authorized payments
-        notes: {
-          internal_order_id: internalOrderId,
-          customer_id: uid,
-          brand: 'elavin-fashion-hub',
-          coupon_code: appliedCouponCode || '',
-        },
-      }),
-    });
-
-    if (!rzpResponse.ok) {
-      const errText = await rzpResponse.text();
-      console.error('[createRazorpayOrder] Razorpay API error:', errText);
-      return new Response(
-        JSON.stringify({ error: 'Failed to initialize payment gateway order.' }),
-        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    const rzpOrder = await rzpResponse.json();
+    const sessionKey = (payload.checkoutSessionId || '').trim() || `cs_${crypto.randomUUID()}`;
 
     // Normalize delivery address snapshot so all naming variants are captured
     const rawAddr = payload.deliveryAddress as Record<string, unknown>;
@@ -470,43 +438,288 @@ Deno.serve(async (req) => {
       addressType: String(rawAddr.addressType || rawAddr.address_type || 'HOME'),
     };
 
-    // 7. Persist to PostgreSQL 'orders' table with valid UUID
-    const { error: dbError } = await supabaseAdmin.from('orders').insert({
-      id: internalOrderId,
-      customer_id: uid,
-      brand_id: 'elavin-fashion-hub',
-      items: orderItems,
-      delivery_address: normalizedDeliveryAddress,
-      subtotal,
-      coupon_code: appliedCouponCode,
-      discount_amount: discountAmount,
-      shipping_fee: shippingFee,
-      shipping_state: (quoteData?.stateName as string | undefined) || deliveryState || null,
-      shipping_pincode: deliveryPincode || null,
-      tax_amount: taxAmount,
-      tax_rate: effectiveTaxRate,
-      estimated_total: estimatedTotal,
-      razorpay_order_id: rzpOrder.id,
-      payment_status: 'PENDING',
-      order_status: 'PENDING_PAYMENT',
-      checkout_session_id: payload.checkoutSessionId,
-    });
+    const { data: existingSession } = await supabaseAdmin
+      .from('checkout_sessions')
+      .select('*')
+      .eq('session_key', sessionKey)
+      .eq('customer_id', uid)
+      .maybeSingle();
 
-    if (dbError) {
-      console.error('[createRazorpayOrder] Database insert error:', dbError);
+    // If session is already PAID / finalized, return immediately without creating another payment
+    if (existingSession && (existingSession.status === 'PAID' || existingSession.finalized_order_id)) {
       return new Response(
-        JSON.stringify({ error: 'Failed to save order to database.' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({
+          alreadyPaid: true,
+          orderId: existingSession.finalized_order_id,
+          checkoutSessionId: existingSession.id,
+          sessionKey: existingSession.session_key,
+          razorpayOrderId: existingSession.current_razorpay_order_id || '',
+          razorpayKeyId,
+          amount: Math.round(Number(existingSession.estimated_total) * 100),
+          currency: 'INR',
+        }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
+    // If an active session already has a Razorpay order, reconcile its gateway state before deciding to reuse or rotate
+    let reusableRzpOrderId: string | null = null;
+    if (existingSession?.current_razorpay_order_id) {
+      const prevRzpOrderId = String(existingSession.current_razorpay_order_id);
+      const prevExpectedPaise = Math.round(Number(existingSession.estimated_total) * 100);
+      try {
+        const payListRes = await fetch(
+          `https://api.razorpay.com/v1/orders/${prevRzpOrderId}/payments`,
+          { headers: { Authorization: `Basic ${basicAuth}` } }
+        );
+        if (payListRes.ok) {
+          const payList = (await payListRes.json()) as {
+            items?: Array<{ id: string; status: string; captured?: boolean; amount: number; currency: string; method?: string }>;
+          };
+          const payments = Array.isArray(payList?.items) ? payList.items : [];
+          const captured = payments.find((p) => p.status === 'captured' || p.captured === true);
+          if (captured) {
+            if (captured.amount !== prevExpectedPaise || String(captured.currency).toUpperCase() !== 'INR') {
+              await supabaseAdmin
+                .from('checkout_sessions')
+                .update({
+                  status: 'PAYMENT_VERIFICATION_REQUIRED',
+                  discrepancy_notes: `Captured amount mismatch on ${prevRzpOrderId}: expected ${prevExpectedPaise} paise, got ${captured.amount} ${captured.currency}`,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq('id', existingSession.id);
+              return new Response(
+                JSON.stringify({
+                  error: 'Payment amount discrepancy detected. Our team is reconciling your transaction.',
+                  verificationRequired: true,
+                  checkoutSessionId: existingSession.id,
+                }),
+                { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+              );
+            }
+
+            // Reconcile and finalize the already-captured payment!
+            await supabaseAdmin
+              .from('payment_attempts')
+              .update({
+                status: 'CAPTURED',
+                razorpay_payment_id: captured.id,
+                payment_method: captured.method || null,
+                raw_gateway_status: captured.status,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('razorpay_order_id', prevRzpOrderId);
+
+            const { data: finRes, error: finErr } = await supabaseAdmin.rpc('finalize_checkout_order', {
+              p_checkout_session_id: existingSession.id,
+              p_razorpay_order_id: prevRzpOrderId,
+              p_razorpay_payment_id: captured.id,
+              p_razorpay_signature: null,
+              p_payment_method: captured.method || 'RAZORPAY',
+            });
+            if (finErr) throw finErr;
+            const finalizedOrderId = (finRes as { order_id?: string })?.order_id;
+            return new Response(
+              JSON.stringify({
+                alreadyPaid: true,
+                reconciled: true,
+                orderId: finalizedOrderId,
+                checkoutSessionId: existingSession.id,
+                sessionKey: existingSession.session_key,
+                razorpayOrderId: prevRzpOrderId,
+                razorpayKeyId,
+                amount: prevExpectedPaise,
+                currency: 'INR',
+              }),
+              { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+
+          const authorized = payments.find((p) => p.status === 'authorized');
+          if (authorized) {
+            await supabaseAdmin
+              .from('checkout_sessions')
+              .update({
+                status: 'PAYMENT_VERIFICATION_REQUIRED',
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', existingSession.id);
+            return new Response(
+              JSON.stringify({
+                verificationRequired: true,
+                error: 'A previous payment authorization is still awaiting confirmation. Please wait while we verify it.',
+                checkoutSessionId: existingSession.id,
+                razorpayOrderId: prevRzpOrderId,
+              }),
+              { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+
+          // Check if the Razorpay order itself has status !== 'paid' and zero failed payments and exact same amount
+          const ordRes = await fetch(`https://api.razorpay.com/v1/orders/${prevRzpOrderId}`, {
+            headers: { Authorization: `Basic ${basicAuth}` },
+          });
+          if (ordRes.ok) {
+            const ordJson = (await ordRes.json()) as { status?: string; amount?: number };
+            if (ordJson.status === 'paid') {
+              await supabaseAdmin
+                .from('checkout_sessions')
+                .update({
+                  status: 'PAYMENT_VERIFICATION_REQUIRED',
+                  discrepancy_notes: `Gateway order ${prevRzpOrderId} reports status=paid; blocking new gateway order creation pending reconciliation.`,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq('id', existingSession.id);
+              return new Response(
+                JSON.stringify({
+                  verificationRequired: true,
+                  error: 'Your previous payment order is already marked paid on Razorpay. Reconciling your order now.',
+                  checkoutSessionId: existingSession.id,
+                  razorpayOrderId: prevRzpOrderId,
+                }),
+                { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+              );
+            }
+            const hasFailed = payments.some((p) => p.status === 'failed');
+            if ((ordJson.status === 'created' || ordJson.status === 'attempted') && !hasFailed && ordJson.amount === amountInPaise) {
+              reusableRzpOrderId = prevRzpOrderId;
+            }
+          }
+        }
+      } catch (recErr) {
+        console.warn('[createRazorpayOrder] Gateway pre-check warning:', recErr);
+      }
+    }
+
+    // Create or update checkout_sessions row
+    let sessionId: string;
+    if (existingSession) {
+      const { error: updErr } = await supabaseAdmin
+        .from('checkout_sessions')
+        .update({
+          items: orderItems,
+          delivery_address: normalizedDeliveryAddress,
+          subtotal,
+          coupon_code: appliedCouponCode,
+          discount_amount: discountAmount,
+          shipping_fee: shippingFee,
+          shipping_state: (quoteData?.stateName as string | undefined) || deliveryState || null,
+          shipping_pincode: deliveryPincode || null,
+          tax_amount: taxAmount,
+          tax_rate: effectiveTaxRate,
+          estimated_total: estimatedTotal,
+          status: 'PAYMENT_PROCESSING',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', existingSession.id);
+      if (updErr) throw updErr;
+      sessionId = existingSession.id;
+    } else {
+      sessionId = crypto.randomUUID();
+      const { error: insErr } = await supabaseAdmin.from('checkout_sessions').insert({
+        id: sessionId,
+        session_key: sessionKey,
+        customer_id: uid,
+        brand_id: 'elavin-fashion-hub',
+        items: orderItems,
+        delivery_address: normalizedDeliveryAddress,
+        subtotal,
+        coupon_code: appliedCouponCode,
+        discount_amount: discountAmount,
+        shipping_fee: shippingFee,
+        shipping_state: (quoteData?.stateName as string | undefined) || deliveryState || null,
+        shipping_pincode: deliveryPincode || null,
+        tax_amount: taxAmount,
+        tax_rate: effectiveTaxRate,
+        estimated_total: estimatedTotal,
+        currency: 'INR',
+        status: 'PAYMENT_PROCESSING',
+      });
+      if (insErr) {
+        console.error('[createRazorpayOrder] checkout_sessions insert error:', insErr);
+        return new Response(
+          JSON.stringify({ error: 'Failed to initialize checkout session.' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+
+    // Create fresh Razorpay Order when no valid unpaid gateway order can be reused
+    let rzpOrderId = reusableRzpOrderId;
+    if (!rzpOrderId) {
+      const rzpResponse = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Basic ${basicAuth}`,
+        },
+        body: JSON.stringify({
+          amount: amountInPaise,
+          currency: 'INR',
+          receipt: sessionId.slice(0, 40),
+          payment_capture: 1,
+          notes: {
+            checkout_session_id: sessionId,
+            session_key: sessionKey,
+            customer_id: uid,
+            brand: 'elavin-fashion-hub',
+            coupon_code: appliedCouponCode || '',
+          },
+        }),
+      });
+
+      if (!rzpResponse.ok) {
+        const errText = await rzpResponse.text();
+        console.error('[createRazorpayOrder] Razorpay API error:', errText);
+        return new Response(
+          JSON.stringify({ error: 'Failed to initialize payment gateway order.' }),
+          { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const rzpOrder = (await rzpResponse.json()) as { id: string };
+      rzpOrderId = rzpOrder.id;
+    }
+
+    // Record Payment Attempt linked to this Checkout Session
+    const { data: lastAttempt } = await supabaseAdmin
+      .from('payment_attempts')
+      .select('attempt_number')
+      .eq('checkout_session_id', sessionId)
+      .order('attempt_number', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const nextAttemptNumber = Number(lastAttempt?.attempt_number || 0) + 1;
+
+    await supabaseAdmin.from('payment_attempts').insert({
+      checkout_session_id: sessionId,
+      customer_id: uid,
+      attempt_number: nextAttemptNumber,
+      razorpay_order_id: rzpOrderId,
+      amount: estimatedTotal,
+      currency: 'INR',
+      status: 'CREATED',
+    });
+
+    await supabaseAdmin
+      .from('checkout_sessions')
+      .update({
+        current_razorpay_order_id: rzpOrderId,
+        status: 'PAYMENT_PROCESSING',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', sessionId);
+
     return new Response(
       JSON.stringify({
-        razorpayOrderId: rzpOrder.id,
+        checkoutSessionId: sessionId,
+        sessionKey,
+        razorpayOrderId: rzpOrderId,
         razorpayKeyId,
         amount: amountInPaise,
         currency: 'INR',
-        orderId: internalOrderId,
+        attemptNumber: nextAttemptNumber,
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

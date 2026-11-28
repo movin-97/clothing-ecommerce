@@ -12,13 +12,18 @@ import {
   MapPin,
   CreditCard,
   Truck,
-  RotateCcw,
   XCircle,
   Scissors,
   CheckCircle2,
   Clock,
+  Download,
 } from 'lucide-react';
 import { useAuth } from '@/features/authentication';
+import {
+  fetchIssuedInvoiceByOrderId,
+  downloadInvoicePdfDirect,
+  type InvoiceRecord,
+} from '@/features/invoices';
 import {
   fetchCustomerOrderById,
   fetchOrderStatusHistory,
@@ -30,7 +35,6 @@ import {
   RefundTracker,
   OrderStatusBadge,
   CancellationModal,
-  ReturnModal,
   ExchangeModal,
   type CustomerOrder,
   type OrderStatusHistoryItem,
@@ -75,12 +79,13 @@ export default function OrderDetailsPage() {
   const [notifications, setNotifications] = useState<CustomerNotification[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState<boolean>(false);
+  const [issuedInvoice, setIssuedInvoice] = useState<InvoiceRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isEligibleForReturnOrExchange, setIsEligibleForReturnOrExchange] = useState<boolean>(false);
 
   // Modals state
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
-  const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
   const [isExchangeModalOpen, setIsExchangeModalOpen] = useState(false);
 
   const checkReturnEligibility = (orderData: CustomerOrder) => {
@@ -173,11 +178,12 @@ export default function OrderDetailsPage() {
 
     async function init() {
       try {
-        const [orderData, historyData, requestsData, notifData] = await Promise.all([
+        const [orderData, historyData, requestsData, notifData, invoiceData] = await Promise.all([
           fetchCustomerOrderById(orderId, currentUserId),
           fetchOrderStatusHistory(orderId),
           fetchCustomerOrderRequests(orderId, currentUserId),
           fetchCustomerOrderNotifications(orderId, currentUserId),
+          fetchIssuedInvoiceByOrderId(orderId).catch(() => null),
         ]);
 
         if (isMounted) {
@@ -188,6 +194,7 @@ export default function OrderDetailsPage() {
             setStatusHistory(historyData);
             setOrderRequests(requestsData);
             setNotifications(notifData);
+            setIssuedInvoice(invoiceData);
             setIsEligibleForReturnOrExchange(checkReturnEligibility(orderData));
           }
         }
@@ -230,10 +237,23 @@ export default function OrderDetailsPage() {
     ) || order?.cancellationReason
   );
 
+  const isDispatchedOrLater = Boolean(
+    order &&
+      [
+        'SHIPPED',
+        'OUT_FOR_DELIVERY',
+        'DELIVERED',
+        'DELIVERY_FAILED',
+        'RTO_INITIATED',
+        'RTO_DELIVERED',
+      ].includes(order.orderStatus)
+  );
+
   const isCancellable = Boolean(
     order &&
+      !isDispatchedOrLater &&
       order.orderStatus !== 'CANCELLED' &&
-      ['ORDER_PLACED', 'CONFIRMED', 'ALLOCATED', 'PENDING_PAYMENT', 'PENDING'].includes(
+      ['ORDER_PLACED', 'CONFIRMED', 'ALLOCATED', 'PACKED', 'PROCESSING'].includes(
         order.orderStatus
       ) &&
       !hasPendingCancellation
@@ -292,12 +312,50 @@ export default function OrderDetailsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto w-full sm:w-auto">
+          {issuedInvoice && (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={isDownloadingInvoice}
+              onClick={async () => {
+                setIsDownloadingInvoice(true);
+                try {
+                  const filename = await downloadInvoicePdfDirect(
+                    order.id,
+                    issuedInvoice.invoiceNumber
+                  );
+                  toast.success('Invoice Downloaded', {
+                    description: `Saved ${filename}`,
+                  });
+                } catch (err) {
+                  toast.error('Invoice Download Failed', {
+                    description:
+                      err instanceof Error ? err.message : 'Unable to download invoice PDF.',
+                  });
+                } finally {
+                  setIsDownloadingInvoice(false);
+                }
+              }}
+              leftIcon={
+                isDownloadingInvoice ? (
+                  <Spinner size="sm" className="text-white" />
+                ) : (
+                  <Download className="h-4 w-4" />
+                )
+              }
+              className="min-h-[44px] px-4 w-full sm:w-auto justify-center"
+            >
+              {isDownloadingInvoice ? 'Downloading PDF...' : 'Download Invoice PDF'}
+            </Button>
+          )}
+
           <button
             type="button"
             onClick={handleSyncLive}
             disabled={isRefreshing}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#706E6B] border border-[#E8E5DF] bg-white hover:text-[#141413] hover:border-[#141413] transition"
+            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] sm:min-h-[36px] text-xs text-[#706E6B] border border-[#E8E5DF] bg-white hover:text-[#141413] hover:border-[#141413] transition"
             title="Refresh order status from payment gateway and database"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -320,7 +378,7 @@ export default function OrderDetailsPage() {
             </Button>
           ) : null}
 
-          {/* Action: Size Exchange */}
+          {/* Action: Size Exchange Only (Delivered Orders) */}
           {isEligibleForReturnOrExchange && (
             <Button
               variant="outline"
@@ -331,20 +389,15 @@ export default function OrderDetailsPage() {
               Size Exchange
             </Button>
           )}
-
-          {/* Action: Return */}
-          {isEligibleForReturnOrExchange && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsReturnModalOpen(true)}
-              leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-            >
-              Request Return
-            </Button>
-          )}
         </div>
       </div>
+
+      {/* Post-Dispatch Non-Cancellable & Size-Exchange-Only Notice */}
+      {['SHIPPED', 'OUT_FOR_DELIVERY'].includes(order.orderStatus) && (
+        <div className="border border-[#E8E5DF] bg-[#F4F1EA]/70 px-4 py-3 text-xs text-[#141413]">
+          <strong>Notice:</strong> This order has already been dispatched and cannot be cancelled.
+        </div>
+      )}
 
       {/* Status Badges Header Card */}
       <div className="border border-[#E8E5DF] bg-[#FBFBF9] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
@@ -633,16 +686,6 @@ export default function OrderDetailsPage() {
           orderId={order.id}
           isOpen={isCancelModalOpen}
           onClose={() => setIsCancelModalOpen(false)}
-          onSuccess={() => syncData()}
-        />
-      )}
-
-      {isReturnModalOpen && user && (
-        <ReturnModal
-          order={order}
-          userId={user.uid}
-          isOpen={isReturnModalOpen}
-          onClose={() => setIsReturnModalOpen(false)}
           onSuccess={() => syncData()}
         />
       )}

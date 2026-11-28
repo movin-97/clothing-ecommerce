@@ -10,6 +10,7 @@ import {
   type CustomerOrder,
   type OrderFilterTab,
 } from '@/features/orders';
+import { fetchIssuedInvoicesForOrderIds, type InvoiceRecord } from '@/features/invoices';
 import { Button, Spinner } from '@/components/shared';
 
 const TABS: { key: OrderFilterTab; label: string }[] = [
@@ -27,6 +28,7 @@ export default function CustomerOrdersPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<OrderFilterTab>('ALL');
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
+  const [invoicesByOrderId, setInvoicesByOrderId] = useState<Record<string, InvoiceRecord>>({});
   const [totalCount, setTotalCount] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -44,6 +46,10 @@ export default function CustomerOrdersPage() {
       });
       setOrders(res.orders);
       setTotalCount(res.totalCount);
+      const invMap = await fetchIssuedInvoicesForOrderIds(res.orders.map((o) => o.id)).catch(
+        () => ({})
+      );
+      setInvoicesByOrderId(invMap);
     } catch (err) {
       console.warn('[OrdersPage] Failed to load orders:', err);
       setError('Unable to retrieve orders at this moment. Please check your connection and retry.');
@@ -71,8 +77,12 @@ export default function CustomerOrdersPage() {
           page,
           limit: ORDERS_PER_PAGE,
         });
+        const invMap = await fetchIssuedInvoicesForOrderIds(res.orders.map((o) => o.id)).catch(
+          () => ({})
+        );
         if (isMounted) {
           setOrders(res.orders);
+          setInvoicesByOrderId(invMap);
           setTotalCount(res.totalCount);
         }
       } catch (err) {
@@ -214,7 +224,11 @@ export default function CustomerOrdersPage() {
       {!isLoading && !error && orders.length > 0 && (
         <div className="space-y-4">
           {orders.map((order) => (
-            <OrderCard key={order.id} order={order} />
+            <OrderCard
+              key={order.id}
+              order={order}
+              issuedInvoiceNumber={invoicesByOrderId[order.id]?.invoiceNumber}
+            />
           ))}
 
           {/* Pagination Controls */}

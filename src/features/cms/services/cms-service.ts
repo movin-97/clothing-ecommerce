@@ -115,9 +115,13 @@ Elavin Fashion Hub delivers across serviceable Indian States and Union Territori
 
 Shipping charges are calculated from your delivery PIN code using the configured per-500g base rate for your State or Union Territory, subject to the configured maximum shipping fee cap. You can preview your exact shipping charge in the Shopping Bag or Checkout before completing payment.
 
-## Dispatch & Tracking
+## Dispatch, Cancellations & Post-Delivery
 
-Once your order is packed and dispatched by our fulfillment team, your courier partner name and Air Waybill (AWB) tracking number are recorded on your order and visible in **My Account → Orders & Dispatches**.`,
+Once your order is packed and dispatched by our fulfillment team, your courier partner name and Air Waybill (AWB) tracking number are recorded on your order and visible in **My Account → Orders & Dispatches**.
+
+- **Orders cannot be cancelled once dispatched.**
+- **Delivered orders cannot be cancelled.**
+- **Size exchange is the only normal post-delivery product resolution option.**`,
     heroImage: null,
     seoTitle: 'Shipping & Delivery | Elavin Fashion Hub',
     seoDescription:
@@ -128,29 +132,32 @@ Once your order is packed and dispatched by our fulfillment team, your courier p
   returns: {
     id: 'default-cms-returns',
     slug: 'returns',
-    title: 'Return & Exchange Policy',
+    title: 'Size Exchange & No-Return Policy',
     eyebrow: 'Client Assurance',
     description:
-      'Mandatory unboxing video proof requirement, Admin review, inspection, and Razorpay refund or exchange workflow.',
-    contentMarkdown: `## Mandatory Unboxing Video Proof Requirement
+      'Elavin Fashion Hub does not accept normal product returns. Size exchange only is available for eligible delivered orders.',
+    contentMarkdown: `## No-Return Policy
 
-- Customers **must record a continuous, unedited unboxing video** while opening the delivered package.
-- The video must clearly show the sealed outer package, shipping label, and the product received.
-- **Return and exchange requests are accepted only when valid unboxing video proof is submitted** with the request.
-- Requests submitted without the required unboxing video proof are **not eligible** for return or exchange under this policy.
-- Submitting an unboxing video allows our team to review your claim; all requests remain subject to Admin verification and quality inspection.
+Elavin Fashion Hub does not accept normal product returns or return-for-refund requests. We offer **size exchange only** for eligible delivered orders, subject to our exchange policy.
 
-## Return & Exchange Workflow
+## Size Exchange Eligibility & Rules
 
-1. **Customer Request**: Submit a product-level return or exchange request from **My Account → Orders** along with your unboxing video proof.
-2. **Admin Review & Approval**: Our team inspects the submitted unboxing video and request details to approve or reject the request.
-3. **Product Receipt**: Approved returns are collected or received back at our warehouse.
-4. **Quality Inspection**: Returned items are inspected to confirm condition, tags, and packaging.
-5. **Refund or Exchange**: Approved refunds are processed back to your original Razorpay payment method after confirmation, or a replacement size/item is dispatched for approved exchanges.`,
+- Size exchange is available **only after successful delivery** (DELIVERED status) within the configured eligibility window.
+- **Only the size of the same purchased product can be exchanged.** Color and product/design cannot be changed.
+- The requested replacement size must be available in inventory.
+- **Admin approval is required**, and all requests are subject to product condition and quality inspection requirements.
+- Customers **must record and submit a continuous, unedited unboxing video** showing the sealed parcel and garment received.
+
+## Size Exchange Workflow
+
+1. **Customer Request**: Submit a Size Exchange request from **My Account → Orders & Dispatches** along with your unboxing video proof and desired size.
+2. **Admin Review & Approval**: Our team verifies your unboxing video and stock availability before approving the exchange.
+3. **Original Item Receipt & Inspection**: The original garment is received and inspected to confirm unworn condition with tags intact.
+4. **Replacement Dispatch**: Once approved and processed, the replacement size is dispatched with courier tracking.`,
     heroImage: null,
-    seoTitle: 'Return & Exchange Policy | Elavin Fashion Hub',
+    seoTitle: 'Size Exchange & No-Return Policy | Elavin Fashion Hub',
     seoDescription:
-      "Read Elavin Fashion Hub's Return & Exchange Policy, including the mandatory unboxing video proof requirement.",
+      'Elavin Fashion Hub does not accept normal product returns. Learn about our Size-Exchange-Only policy for eligible delivered orders.',
     isPublished: true,
     updatedAt: new Date().toISOString(),
   },
@@ -173,9 +180,9 @@ All prices are listed in Indian Rupees (INR) and are inclusive of applicable Goo
 
 Orders are confirmed upon successful payment verification via Razorpay. If an item becomes unavailable after payment due to an inventory discrepancy, our team will notify you and issue a full refund to your original payment source.
 
-## 4. Returns, Exchanges & Cancellations
+## 4. Cancellations & Size Exchanges
 
-Return and exchange requests are governed by our Return & Exchange Policy, including the mandatory unboxing video proof requirement. Staff-initiated order cancellations include a recorded cancellation reason visible in your order history.
+Orders cannot be cancelled once dispatched or delivered. Elavin Fashion Hub does not accept normal product returns or return-for-refund requests; size exchange only is available for eligible delivered orders subject to our Size Exchange Policy and mandatory unboxing video proof requirement. Pre-dispatch cancellations include a recorded reason visible in your order history.
 
 ## 5. Contact & Governance
 

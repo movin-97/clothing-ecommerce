@@ -127,12 +127,11 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
     ],
   },
   {
-    id: 'returns',
-    title: 'Returns & Exchanges',
-    icon: RotateCcw,
-    permission: 'RETURN_VIEW',
+    id: 'exchanges',
+    title: 'Size Exchanges',
+    icon: ArrowLeftRight,
+    permission: 'EXCHANGE_MANAGE',
     items: [
-      { title: 'Return Requests', href: '/admin/returns', icon: RotateCcw, permission: 'RETURN_VIEW' },
       { title: 'Size Exchanges', href: '/admin/exchanges', icon: ArrowLeftRight, permission: 'EXCHANGE_MANAGE' },
     ],
   },

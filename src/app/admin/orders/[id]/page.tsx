@@ -312,6 +312,12 @@ export default function AdminOrderDetailPage() {
         }
       />
 
+      {['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'RTO_INITIATED', 'RTO_DELIVERED'].includes(order.orderStatus) && (
+        <div className="px-4 py-2.5 bg-[#F4F1EA] border border-[#E8E5DF] text-xs text-[#141413]">
+          <strong>Policy Enforcement:</strong> This order has already been dispatched/delivered and cannot be cancelled through Order Management. Normal product returns are disabled; only Size Exchange is permitted for delivered items.
+        </div>
+      )}
+
       {actionError && (
         <InlineAlert variant="error" title="Fulfillment Error">
           {actionError}

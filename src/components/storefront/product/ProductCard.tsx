@@ -342,12 +342,18 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                       }}
                       title={col.name}
                       aria-label={`Select color ${col.name}`}
-                      className={`relative h-3.5 w-3.5 shrink-0 rounded-full border transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] focus-visible:ring-offset-1 ${isSelected
-                        ? 'ring-1 ring-[#141413] ring-offset-1 border-black/30 scale-110'
-                        : 'border-black/25 hover:scale-110'
-                        }`}
-                      style={{ backgroundColor: col.hex || '#141413' }}
-                    />
+                      aria-pressed={isSelected}
+                      className={`box-border relative inline-flex items-center justify-center h-4 w-4 p-[2px] shrink-0 rounded-full border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#141413] ${
+                        isSelected
+                          ? 'border-[#141413] bg-white'
+                          : 'border-black/20 bg-transparent [@media(hover:hover)]:hover:border-[#141413]/60'
+                      }`}
+                    >
+                      <span
+                        className="block h-full w-full rounded-full border border-black/10"
+                        style={{ backgroundColor: col.hex || '#141413' }}
+                      />
+                    </button>
                   );
                 })}
               </div>

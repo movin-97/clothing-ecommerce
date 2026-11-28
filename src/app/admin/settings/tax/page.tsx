@@ -190,6 +190,18 @@ export default function AdminTaxSettingsPage() {
                   onChange={(e) => handleFieldChange('nextInvoiceNumber', Number(e.target.value))}
                   required
                 />
+                <Input
+                  label="Authorized Signatory Name (Optional)"
+                  placeholder="e.g., Priya V. Sharma"
+                  value={settings.authorizedSignatoryName || ''}
+                  onChange={(e) => handleFieldChange('authorizedSignatoryName', e.target.value)}
+                />
+                <Input
+                  label="Signature Image URL (Optional)"
+                  placeholder="https://..."
+                  value={settings.signatureImageUrl || ''}
+                  onChange={(e) => handleFieldChange('signatureImageUrl', e.target.value)}
+                />
               </div>
 
               <div className="p-3 bg-[#FBFBF9] border border-[#E8E5DF] rounded-xs text-xs flex items-center justify-between">

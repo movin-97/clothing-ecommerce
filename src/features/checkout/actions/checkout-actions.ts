@@ -359,6 +359,7 @@ export async function createOrderServerAction(
   }
 
   return {
+    checkoutSessionId: payload.checkoutSessionId,
     razorpayOrderId,
     razorpayKeyId:
       process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || keyId || 'rzp_test_U1bLRPRLXX9NpL',
@@ -386,9 +387,10 @@ export async function verifyPaymentServerAction(
 
   // 1. Strict cryptographic HMAC verification when Razorpay secret is configured
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const rzpOrderId = payload.razorpayOrderId || '';
   const isMockOrder =
-    payload.razorpayOrderId.startsWith('order_RZP_') ||
-    payload.razorpayOrderId.startsWith('order_mock_');
+    rzpOrderId.startsWith('order_RZP_') ||
+    rzpOrderId.startsWith('order_mock_');
 
   if (keySecret && !isMockOrder) {
     if (!payload.razorpaySignature || !payload.razorpayOrderId) {

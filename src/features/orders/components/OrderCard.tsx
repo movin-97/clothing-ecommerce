@@ -1,14 +1,17 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ChevronRight, Truck, Package } from 'lucide-react';
+import { ChevronRight, Truck, Download, Loader2 } from 'lucide-react';
 import type { CustomerOrder } from '../types';
 import { OrderStatusBadge } from './OrderStatusBadge';
+import { downloadInvoicePdfDirect } from '@/features/invoices';
+import { toast } from '@/components/shared';
 
 interface OrderCardProps {
   order: CustomerOrder;
+  issuedInvoiceNumber?: string;
 }
 
 function formatINR(amount: number): string {
@@ -33,9 +36,25 @@ function formatDate(dateStr: string): string {
   }
 }
 
-export function OrderCard({ order }: OrderCardProps) {
+export function OrderCard({ order, issuedInvoiceNumber }: OrderCardProps) {
+  const [isDownloading, setIsDownloading] = useState(false);
   const firstItem = order.items[0];
   const remainingCount = order.items.length - 1;
+
+  const handleDownloadInvoice = async () => {
+    if (!issuedInvoiceNumber) return;
+    setIsDownloading(true);
+    try {
+      const filename = await downloadInvoicePdfDirect(order.id, issuedInvoiceNumber);
+      toast.success('Invoice Downloaded', { description: filename });
+    } catch (err) {
+      toast.error('Download Failed', {
+        description: err instanceof Error ? err.message : 'Unable to download invoice PDF.',
+      });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   return (
     <div className="border border-[#E8E5DF] bg-white transition hover:border-[#141413]/40">
@@ -111,11 +130,26 @@ export function OrderCard({ order }: OrderCardProps) {
           </div>
         </div>
 
-        {/* Action Link */}
-        <div className="shrink-0 flex items-center justify-end sm:justify-start">
+        {/* Action Links */}
+        <div className="shrink-0 flex flex-wrap items-center justify-end sm:justify-start gap-2">
+          {issuedInvoiceNumber && (
+            <button
+              type="button"
+              onClick={handleDownloadInvoice}
+              disabled={isDownloading}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-[36px] border border-[#E8E5DF] bg-[#FBFBF9] text-xs font-medium text-[#141413] hover:border-[#141413] hover:bg-white transition-colors disabled:opacity-60"
+            >
+              {isDownloading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+              <span>{isDownloading ? 'Downloading...' : 'Download Invoice'}</span>
+            </button>
+          )}
           <Link
             href={`/account/orders/${order.id}`}
-            className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#141413] text-xs font-medium text-[#141413] hover:bg-[#141413] hover:text-white transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[36px] border border-[#141413] text-xs font-medium text-[#141413] hover:bg-[#141413] hover:text-white transition-colors"
           >
             <span>View Order & Tracking</span>
             <ChevronRight className="h-3.5 w-3.5" />

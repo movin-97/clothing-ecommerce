@@ -4,15 +4,11 @@
 // ==============================================================================
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
-import { extractGstBreakdown } from '@/lib/shipping/india-shipping';
-import {
-  createOrderServerAction,
-  verifyPaymentServerAction,
-} from '../actions/checkout-actions';
 import type {
   CreateOrderFunctionPayload,
   CreateOrderFunctionResult,
   VerifyPaymentFunctionPayload,
+  VerifyPaymentFunctionResult,
   OrderDocument,
   OrderPaymentStatus,
   OrderLifecycleStatus,
@@ -161,106 +157,57 @@ function mapDatabaseOrderToDocument(row: Record<string, unknown>): OrderDocument
 }
 
 /**
- * Create Order via authoritative Server Action (Supabase Admin) with Edge Function fallback.
+ * Create/Reuse Checkout Session & Razorpay Gateway Order via Supabase Edge Function.
+ * Never creates a Customer Sales Order before payment capture.
  */
 export async function createRazorpayOrder(
   payload: CreateOrderFunctionPayload
 ): Promise<CreateOrderFunctionResult> {
   const supabase = getSupabaseBrowserClient();
-
-  let customerId: string | null = null;
-  if (supabase) {
-    try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user?.id) customerId = user.id;
-    } catch {
-      // Ignore
-    }
+  if (!supabase) {
+    throw new Error('Authentication service is unavailable. Please refresh and try again.');
   }
 
-  // 1. Primary authoritative Server Action (performs GST-inclusive math, coupon & shipping validation)
-  const serverResult = await createOrderServerAction(payload, customerId);
-  if (serverResult && serverResult.orderId) {
-    const subtotal = payload.items.reduce((acc, i) => acc + i.price * i.quantity, 0);
-    const totalFromServer = Math.round(serverResult.amount / 100);
-    const taxAmount = Math.round(extractGstBreakdown(totalFromServer, 0.12).gstAmount);
-    const orderDoc: OrderDocument = {
-      id: serverResult.orderId,
-      customerId: customerId || 'guest',
-      brandId: 'elavin-fashion-hub',
-      items: payload.items.map((i) => {
-        const line = i.price * i.quantity;
-        const rate = i.gstRate ?? 0.12;
-        const breakdown = extractGstBreakdown(line, rate);
-        return {
-          ...i,
-          gstRate: breakdown.gstRateDecimal,
-          taxableAmount: breakdown.taxableValue,
-          gstAmount: breakdown.gstAmount,
-          lineTotal: line,
-        };
-      }),
-      deliveryAddress: payload.deliveryAddress,
-      subtotal,
-      couponCode: payload.couponCode,
-      shippingFee: 0,
-      taxAmount,
-      taxRate: 0.12,
-      estimatedTotal: totalFromServer,
-      razorpayOrderId: serverResult.razorpayOrderId,
-      paymentStatus: 'PENDING',
-      orderStatus: 'PENDING_PAYMENT',
-      checkoutSessionId: payload.checkoutSessionId,
-      createdAt: { seconds: Math.floor(Date.now() / 1000), nanoseconds: 0 },
-      updatedAt: { seconds: Math.floor(Date.now() / 1000), nanoseconds: 0 },
-    };
-    cacheLocalOrder(orderDoc);
-    return serverResult;
+  const { data, error } = await supabase.functions.invoke<CreateOrderFunctionResult & { error?: string }>(
+    'create-razorpay-order',
+    { body: payload }
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Unable to initialize payment gateway.');
+  }
+  if (!data || data.error) {
+    throw new Error(data?.error || 'Unable to create checkout payment session.');
   }
 
-  throw new Error('Unable to create payment order. Please try again.');
+  return data;
 }
 
 /**
- * Authoritatively verifies Razorpay payment via Server Action or Edge Function.
- * Never returns success unless verified by server cryptographic logic.
+ * Authoritatively verifies or reconciles Razorpay payment via Supabase Edge Function.
+ * Never returns success unless confirmed captured by Razorpay on the server.
  */
 export async function verifyRazorpayPayment(
   payload: VerifyPaymentFunctionPayload
-): Promise<{ success: boolean; orderId: string }> {
-  const serverResult = await verifyPaymentServerAction(payload);
-  if (serverResult.success) {
-    const existing = getLocalOrder(payload.orderId);
-    if (existing) {
-      cacheLocalOrder({
-        ...existing,
-        razorpayPaymentId: payload.razorpayPaymentId,
-        razorpayOrderId: payload.razorpayOrderId,
-        razorpaySignature: payload.razorpaySignature,
-        paymentStatus: 'PAID',
-        orderStatus: 'CONFIRMED',
-        updatedAt: { seconds: Math.floor(Date.now() / 1000), nanoseconds: 0 },
-      });
-    }
-    return serverResult;
-  }
-
-  // Edge Function fallback only if server verification explicitly returns false without throwing
+): Promise<VerifyPaymentFunctionResult> {
   const supabase = getSupabaseBrowserClient();
-  if (supabase) {
-    const { data, error } = await supabase.functions.invoke<{
-      success: boolean;
-      orderId: string;
-    }>('verify-razorpay-payment', { body: payload });
-
-    if (!error && data?.success) {
-      return data;
-    }
+  if (!supabase) {
+    throw new Error('Authentication service is unavailable.');
   }
 
-  return { success: false, orderId: payload.orderId };
+  const { data, error } = await supabase.functions.invoke<VerifyPaymentFunctionResult>(
+    'verify-razorpay-payment',
+    { body: payload }
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Unable to verify payment status.');
+  }
+  if (!data) {
+    return { success: false, paymentStatus: 'UNKNOWN' };
+  }
+
+  return data;
 }
 
 export async function fetchOrderById(

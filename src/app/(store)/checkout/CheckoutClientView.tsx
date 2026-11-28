@@ -426,7 +426,19 @@ export default function CheckoutClientView() {
     return defaultAddress;
   }, [addresses, selectedAddressId, defaultAddress]);
 
-  const checkoutSessionIdRef = useRef<string>(generateSessionId());
+  const checkoutSessionIdRef = useRef<string>(
+    typeof window !== 'undefined'
+      ? sessionStorage.getItem('elavin_active_checkout_session_key') || generateSessionId()
+      : generateSessionId()
+  );
+  const activeCheckoutUuidRef = useRef<string | null>(null);
+  const activeRzpOrderIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && checkoutSessionIdRef.current) {
+      sessionStorage.setItem('elavin_active_checkout_session_key', checkoutSessionIdRef.current);
+    }
+  }, []);
 
   const rawMerchandiseSubtotal = useMemo(
     () => items.reduce((acc, i) => acc + i.price * i.quantity, 0),
@@ -577,10 +589,12 @@ export default function CheckoutClientView() {
       return;
     }
 
-    // Refresh session ID on new attempt for clean idempotency
-    checkoutSessionIdRef.current = generateSessionId();
+    // Reuse the stable Checkout Session key across retries (never reset on retry!)
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('elavin_active_checkout_session_key', checkoutSessionIdRef.current);
+    }
 
-    // 2. Call Cloud Function / Server Action to create order
+    // 2. Create/Reuse Checkout Session & Razorpay Gateway Order (NO Sales Order created yet!)
     let orderData: CreateOrderFunctionResult;
     try {
       orderData = await createRazorpayOrder({
@@ -605,11 +619,38 @@ export default function CheckoutClientView() {
       });
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Failed to create order. Please try again.';
+        err instanceof Error ? err.message : 'Failed to initialize checkout payment. Please try again.';
       setErrorMessage(message);
       setFlowState('failed');
       flowStateRef.current = 'failed';
-      toast.error('Order Creation Failed', { description: message });
+      toast.error('Payment Initialization Failed', { description: message });
+      return;
+    }
+
+    activeCheckoutUuidRef.current = orderData.checkoutSessionId;
+    activeRzpOrderIdRef.current = orderData.razorpayOrderId;
+
+    // Scenario C: Gateway Order was already paid & reconciled -> finalize & redirect without charging again!
+    if (orderData.alreadyPaid && orderData.orderId) {
+      setFlowState('verified');
+      flowStateRef.current = 'verified';
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem('elavin_active_checkout_session_key');
+      }
+      clearPurchasedItems(items.map((i) => i.id));
+      toast.success('Payment Confirmed', {
+        description: 'Your payment was already captured. Redirecting to order confirmation.',
+      });
+      router.push(`/order-confirmation/${orderData.orderId}`);
+      return;
+    }
+
+    if (orderData.verificationRequired) {
+      setFlowState('failed');
+      flowStateRef.current = 'failed';
+      setErrorMessage(
+        'Verifying payment status with your bank. Please wait a moment and click Retry / Verify Payment.'
+      );
       return;
     }
 
@@ -637,7 +678,7 @@ export default function CheckoutClientView() {
       amount: orderData.amount,
       currency: orderData.currency,
       name: storeName || 'Elavin Fashion Hub',
-      description: `Order #${orderData.orderId.slice(0, 8).toUpperCase()}`,
+      description: `Checkout #${checkoutSessionIdRef.current.slice(-8).toUpperCase()}`,
       ...(isValidRazorpayOrderId ? { order_id: orderData.razorpayOrderId } : {}),
       prefill: {
         name: user.displayName || selectedAddress.name || undefined,
@@ -650,55 +691,138 @@ export default function CheckoutClientView() {
         flowStateRef.current = 'verifying';
         try {
           const verified = await verifyRazorpayPayment({
-            orderId: orderData.orderId,
+            checkoutSessionId: orderData.checkoutSessionId,
             razorpayOrderId: response.razorpay_order_id || orderData.razorpayOrderId || '',
             razorpayPaymentId: response.razorpay_payment_id,
             razorpaySignature: response.razorpay_signature || '',
           });
-          if (verified.success) {
+          if (verified.success && verified.paymentStatus === 'PAID' && verified.orderId) {
             setFlowState('verified');
             flowStateRef.current = 'verified';
+            if (typeof window !== 'undefined') {
+              sessionStorage.removeItem('elavin_active_checkout_session_key');
+            }
             clearPurchasedItems(items.map((i) => i.id));
-            router.push(`/order-confirmation/${orderData.orderId}`);
+            router.push(`/order-confirmation/${verified.orderId}`);
+          } else if (verified.verificationRequired) {
+            setErrorMessage(
+              'Verifying payment status with Razorpay. Your cart is safe—do not pay again while verification completes.'
+            );
+            setFlowState('failed');
+            flowStateRef.current = 'failed';
           } else {
-            throw new Error('Payment signature verification was unsuccessful.');
+            throw new Error(
+              verified.error ||
+                'Payment was not completed. Your items are safe in your cart. Please retry using another payment method.'
+            );
           }
         } catch (verifyErr) {
           const msg =
             verifyErr instanceof Error
               ? verifyErr.message
-              : 'Payment verification failed. Please contact support.';
+              : 'Payment was not completed. Your items are safe in your cart. Please retry using another payment method.';
           setErrorMessage(msg);
           setFlowState('failed');
           flowStateRef.current = 'failed';
-          toast.error('Verification Failed', { description: msg });
+          toast.error('Payment Verification Incomplete', { description: msg });
         }
       },
       modal: {
-        ondismiss: () => {
-          if (flowStateRef.current !== 'verified') {
-            setFlowState('ready');
-            flowStateRef.current = 'ready';
-            toast.info('Payment Cancelled', {
-              description: 'Your cart is preserved. Complete payment to confirm your order.',
+        ondismiss: async () => {
+          if (flowStateRef.current === 'verified' || flowStateRef.current === 'verifying') return;
+          setFlowState('verifying');
+          flowStateRef.current = 'verifying';
+          try {
+            const rec = await verifyRazorpayPayment({
+              checkoutSessionId: orderData.checkoutSessionId,
+              razorpayOrderId: orderData.razorpayOrderId,
+              reconcileWithGateway: true,
+              reportAttemptStatus: 'CANCELLED',
             });
+            if (rec.success && rec.paymentStatus === 'PAID' && rec.orderId) {
+              setFlowState('verified');
+              flowStateRef.current = 'verified';
+              if (typeof window !== 'undefined') {
+                sessionStorage.removeItem('elavin_active_checkout_session_key');
+              }
+              clearPurchasedItems(items.map((i) => i.id));
+              router.push(`/order-confirmation/${rec.orderId}`);
+              return;
+            }
+            if (rec.verificationRequired) {
+              setErrorMessage('Verifying payment status with your bank. Please wait before retrying.');
+              setFlowState('failed');
+              flowStateRef.current = 'failed';
+              return;
+            }
+          } catch {
+            // Fall through to safe checkout retry state
           }
+          setErrorMessage(
+            'Payment was not completed. Your items are safe in your cart. Please retry using another payment method.'
+          );
+          setFlowState('failed');
+          flowStateRef.current = 'failed';
+          toast.info('Payment Cancelled', {
+            description: 'Your items are safe in your cart. You can retry with another payment method.',
+          });
         },
       },
     };
 
     try {
       const rzp = new window.Razorpay(options);
-      rzp.on('payment.failed', (response: any) => {
+      rzp.on('payment.failed', async (response: any) => {
         console.warn('[Razorpay] Payment failed event:', response?.error);
-        const description =
+        const gatewayReason =
           response?.error?.description ||
           response?.error?.reason ||
-          'Payment was declined by the bank or gateway.';
-        setErrorMessage(description);
+          'Payment was not completed.';
+        const failedRzpOrderId =
+          response?.error?.metadata?.order_id || orderData.razorpayOrderId;
+        const failedRzpPaymentId =
+          response?.error?.metadata?.payment_id || undefined;
+        setFlowState('verifying');
+        flowStateRef.current = 'verifying';
+        try {
+          const rec = await verifyRazorpayPayment({
+            checkoutSessionId: orderData.checkoutSessionId,
+            razorpayOrderId: failedRzpOrderId,
+            razorpayPaymentId: failedRzpPaymentId,
+            reconcileWithGateway: true,
+            reportAttemptStatus: 'FAILED',
+            failureReason: gatewayReason,
+          });
+          if (rec.success && rec.paymentStatus === 'PAID' && rec.orderId) {
+            setFlowState('verified');
+            flowStateRef.current = 'verified';
+            if (typeof window !== 'undefined') {
+              sessionStorage.removeItem('elavin_active_checkout_session_key');
+            }
+            clearPurchasedItems(items.map((i) => i.id));
+            toast.success('Payment Confirmed', {
+              description: 'Your payment was captured by Razorpay. Redirecting to your order confirmation.',
+            });
+            router.push(`/order-confirmation/${rec.orderId}`);
+            return;
+          }
+          if (rec.verificationRequired) {
+            setErrorMessage(
+              'Verifying payment status with Razorpay. Please wait a moment before retrying.'
+            );
+            setFlowState('failed');
+            flowStateRef.current = 'failed';
+            return;
+          }
+        } catch {
+          // Safe fallback to checkout retry
+        }
+        const safeMsg =
+          'Payment was not completed. Your items are safe in your cart. Please retry using another payment method.';
+        setErrorMessage(safeMsg);
         setFlowState('failed');
         flowStateRef.current = 'failed';
-        toast.error('Payment Failed', { description });
+        toast.error('Payment Not Completed', { description: safeMsg });
       });
       rzp.open();
     } catch (rzpErr) {
@@ -792,10 +916,10 @@ export default function CheckoutClientView() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => { setFlowState('ready'); setErrorMessage(null); }}
-                  className="shrink-0 text-xs underline underline-offset-2 hover:no-underline"
+                  onClick={() => { void handlePlaceOrder(); }}
+                  className="shrink-0 text-xs font-medium underline underline-offset-2 hover:no-underline cursor-pointer"
                 >
-                  Try Again
+                  Retry Payment
                 </button>
               </div>
             )}

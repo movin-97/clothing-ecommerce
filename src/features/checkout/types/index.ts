@@ -63,18 +63,40 @@ export interface CreateOrderFunctionPayload {
 }
 
 export interface CreateOrderFunctionResult {
+  checkoutSessionId: string;
+  sessionKey?: string;
   razorpayOrderId: string;
   razorpayKeyId: string;
   amount: number; // paise
   currency: 'INR';
-  orderId: string;
+  attemptNumber?: number;
+  alreadyPaid?: boolean;
+  reconciled?: boolean;
+  verificationRequired?: boolean;
+  orderId?: string;
 }
 
 export interface VerifyPaymentFunctionPayload {
-  orderId: string;
-  razorpayOrderId: string;
-  razorpayPaymentId: string;
-  razorpaySignature: string;
+  checkoutSessionId?: string;
+  orderId?: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  razorpaySignature?: string;
+  reconcileWithGateway?: boolean;
+  syncOnly?: boolean;
+  reportAttemptStatus?: 'FAILED' | 'CANCELLED';
+  failureReason?: string;
+}
+
+export interface VerifyPaymentFunctionResult {
+  success: boolean;
+  paymentStatus: string;
+  orderId?: string;
+  checkoutSessionId?: string;
+  razorpayPaymentId?: string;
+  verificationRequired?: boolean;
+  reason?: string;
+  error?: string;
 }
 
 export type OrderPaymentStatus =

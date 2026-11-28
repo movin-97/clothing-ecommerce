@@ -232,10 +232,10 @@ export const ALLOWED_STATUS_TRANSITIONS: Record<string, string[]> = {
   OUT_FOR_DELIVERY: ['DELIVERED', 'DELIVERY_FAILED', 'RTO_INITIATED'],
   DELIVERY_FAILED: ['OUT_FOR_DELIVERY', 'RTO_INITIATED'],
   RTO_INITIATED: ['RTO_DELIVERED'],
-  DELIVERED: ['RETURN_INITIATED'],
+  DELIVERED: [],
   CANCELLED: [],
   RTO_DELIVERED: [],
-  RETURN_INITIATED: ['RETURNED'],
+  RETURN_INITIATED: [],
   RETURNED: [],
 };
 
@@ -596,15 +596,26 @@ export async function updateAdminOrderStatus(
 ): Promise<{ success: boolean; newStatus: string }> {
   const supabase = getClient();
 
-  // 1. Fetch current status
+  // 1. Fetch current status & payment state
   const { data: current, error: fetchErr } = await supabase
     .from('orders')
-    .select('id, order_status')
+    .select('id, order_status, payment_status, razorpay_order_id')
     .eq('id', orderId)
     .single();
 
   if (fetchErr || !current) {
     throw new Error('Order not found.');
+  }
+
+  const isCod = String(current.razorpay_order_id || '').toUpperCase().startsWith('COD_');
+  if (
+    ['ALLOCATED', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY'].includes(payload.newStatus) &&
+    !isCod &&
+    String(current.payment_status || '').toUpperCase() !== 'PAID'
+  ) {
+    throw new Error(
+      `Cannot transition order to "${payload.newStatus}" while payment status is "${current.payment_status}". Confirmed payment capture is required.`
+    );
   }
 
   const currentStatus = current.order_status;
@@ -700,6 +711,25 @@ export async function recordManualDispatch(
 
   if (!payload.trackingNumber.trim()) {
     throw new Error('Courier AWB / Tracking number is required.');
+  }
+
+  const { data: orderCheck, error: orderCheckErr } = await supabase
+    .from('orders')
+    .select('id, payment_status, order_status, razorpay_order_id')
+    .eq('id', orderId)
+    .single();
+
+  if (orderCheckErr || !orderCheck) {
+    throw new Error('Order could not be found.');
+  }
+  const isCodOrder = String(orderCheck.razorpay_order_id || '').toUpperCase().startsWith('COD_');
+  if (orderCheck.order_status === 'CANCELLED') {
+    throw new Error('Cancelled orders cannot be dispatched.');
+  }
+  if (!isCodOrder && String(orderCheck.payment_status || '').toUpperCase() !== 'PAID') {
+    throw new Error(
+      `Unpaid prepaid order cannot be dispatched (payment status: ${orderCheck.payment_status}). Reconcile payment capture first.`
+    );
   }
 
   const { data: userRes } = await supabase.auth.getUser();

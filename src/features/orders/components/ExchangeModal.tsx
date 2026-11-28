@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { X, Check, Video, Trash2 } from 'lucide-react';
 import { Button, Spinner, toast } from '@/components/shared';
@@ -8,6 +8,7 @@ import type { CustomerOrder } from '../types';
 import {
   submitExchangeRequest,
   uploadReturnUnboxingVideo,
+  fetchAvailableExchangeSizes,
 } from '../services/order-service';
 
 interface ExchangeModalProps {
@@ -43,15 +44,44 @@ export function ExchangeModal({
   const [unboxingVideoUrl, setUnboxingVideoUrl] = useState('');
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [inStockSizes, setInStockSizes] = useState<Record<string, number> | null>(null);
+  const [isCheckingStock, setIsCheckingStock] = useState(false);
+
+  const currentItem = order.items.find((i) => i.sku === selectedSku) || order.items[0];
+  const currentSku = currentItem?.sku || '';
+
+  useEffect(() => {
+    if (!isOpen || !currentSku) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) setIsCheckingStock(true);
+    });
+    fetchAvailableExchangeSizes(currentSku)
+      .then((rows) => {
+        if (!active) return;
+        const map: Record<string, number> = {};
+        for (const r of rows) {
+          map[r.size.toUpperCase()] = r.availableStock;
+        }
+        setInStockSizes(map);
+      })
+      .finally(() => {
+        if (active) setIsCheckingStock(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, currentSku]);
 
   if (!isOpen) return null;
 
-  const currentItem = order.items.find((i) => i.sku === selectedSku) || order.items[0];
   const maxQty = Math.max(1, currentItem?.quantity || 1);
   const boundedQty = Math.min(maxQty, Math.max(1, exchangeQty));
-  const eligibleSizes = AVAILABLE_SIZES.filter(
-    (sz) => !currentItem || sz !== currentItem.selectedSize
-  );
+  const eligibleSizes = AVAILABLE_SIZES.filter((sz) => {
+    if (currentItem && sz === currentItem.selectedSize) return false;
+    if (inStockSizes === null) return true;
+    return (inStockSizes[sz.toUpperCase()] ?? 0) >= boundedQty;
+  });
 
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -235,27 +265,39 @@ export function ExchangeModal({
 
             <div>
               <label className="block text-xs font-medium text-[#141413] mb-1.5">
-                Choose Replacement Size *
+                Choose Replacement Size (Same Product &amp; Color Only) *
               </label>
-              <div className="grid grid-cols-5 gap-2">
-                {eligibleSizes.map((sz) => {
-                  const isChosen = requestedSize === sz;
-                  return (
-                    <button
-                      type="button"
-                      key={sz}
-                      onClick={() => setRequestedSize(sz)}
-                      className={`py-2 text-xs font-medium border text-center transition ${
-                        isChosen
-                          ? 'border-[#141413] bg-[#141413] text-white'
-                          : 'border-[#E8E5DF] bg-white text-[#141413] hover:border-[#141413]'
-                      }`}
-                    >
-                      {sz}
-                    </button>
-                  );
-                })}
-              </div>
+              {isCheckingStock ? (
+                <p className="text-xs text-[#706E6B] py-2">Checking live size availability...</p>
+              ) : eligibleSizes.length === 0 ? (
+                <div className="p-3 border border-amber-200 bg-amber-50 text-xs text-amber-900">
+                  No alternative sizes are currently available in inventory for this garment and color.
+                </div>
+              ) : (
+                <div className="grid grid-cols-5 gap-2">
+                  {eligibleSizes.map((sz) => {
+                    const isChosen = requestedSize === sz;
+                    return (
+                      <button
+                        type="button"
+                        key={sz}
+                        onClick={() => setRequestedSize(sz)}
+                        className={`py-2 text-xs font-medium border text-center transition ${
+                          isChosen
+                            ? 'border-[#141413] bg-[#141413] text-white'
+                            : 'border-[#E8E5DF] bg-white text-[#141413] hover:border-[#141413]'
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="p-2.5 bg-[#FBFBF9] border border-[#E8E5DF] text-[11px] text-[#706E6B] leading-relaxed">
+              <strong className="text-[#141413]">Size Exchange Policy:</strong> Elavin Fashion Hub offers size exchange only for eligible delivered orders (same product and color). Normal product returns or refunds are not supported. Admin approval and quality inspection are required.
             </div>
 
             {/* 3. Reason */}

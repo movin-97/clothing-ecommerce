@@ -50,6 +50,8 @@ export interface TaxSettings {
   apparelLowRate: number; // e.g. 0.05
   apparelStandardRate: number; // e.g. 0.12
   pricesIncludeTax: boolean;
+  authorizedSignatoryName?: string;
+  signatureImageUrl?: string;
   hsnSummary: { category: string; hsn: string; rate: number }[];
 }
 

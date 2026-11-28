@@ -38,14 +38,14 @@ const FAQS: FAQItem[] = [
     answer: 'Yes. For our bridal and couture capsules, our master patternmakers offer complimentary hem length adjustments and customized bodice measurements. Simply contact our concierge before placing your order or select "Bespoke Fitting" in the concierge contact portal.',
   },
   {
-    category: 'Returns & Exchanges',
+    category: 'Size Exchanges & Cancellations',
     question: 'What is your return and size exchange policy?',
-    answer: 'We provide a 7-day return and exchange window from the recorded date of delivery. Garments must be in pristine, unworn condition with all original swing tickets and security ribbons intact. We offer complimentary door-to-door reverse pickup across India.',
+    answer: 'Elavin Fashion Hub does not accept normal product returns or return-for-refund requests. We offer size exchange only for eligible delivered orders (same product and color, subject to stock availability, unboxing video proof, and Admin approval). Orders cannot be cancelled once dispatched.',
   },
   {
-    category: 'Returns & Exchanges',
-    question: 'How long does it take to receive a refund?',
-    answer: 'Following quality inspection at our central studio (within 48 hours of return delivery), your refund is immediately initiated via Razorpay and reflects in your original bank/card account within 5–7 business days.',
+    category: 'Size Exchanges & Cancellations',
+    question: 'Can I cancel my order after it is shipped?',
+    answer: 'No. Orders may only be cancelled prior to courier dispatch. Once an order is marked Shipped, Out for Delivery, or Delivered, cancellation is prohibited.',
   },
 ];
 

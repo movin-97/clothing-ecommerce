@@ -37,11 +37,10 @@ export function Footer() {
             </p>
 
             <div className="space-y-1 text-xs text-[#55534E]">
-              <p className="font-medium text-[#141413] flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="font-medium text-[#141413] flex flex-col justify-start gap-x-2 gap-y-1">
                 <a href={`mailto:${supportEmail}`} className="hover:underline py-0.5">
                   {supportEmail}
                 </a>
-                <span className="text-[#9E8975]" aria-hidden="true">•</span>
                 <a href={`tel:${supportPhone}`} className="hover:underline py-0.5">
                   {supportPhone}
                 </a>
@@ -163,7 +162,7 @@ export function Footer() {
 
           <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-3 gap-y-1 text-[10px] tracking-[0.14em] text-[#55534E] uppercase font-medium">
             <span>Razorpay Secured Payments</span>
-            <span className="text-[#9E8975]/70" aria-hidden="true">•</span>
+            <span className="hidden md:inline text-[#9E8975]/70" aria-hidden="true">•</span>
             <span>Pan-India Shipping</span>
           </div>
         </div>

@@ -23,7 +23,7 @@ export function ProductDetailInteractive({
     product.colors && product.colors.length > 0
       ? product.colors
       : product.colorName
-      ? [
+        ? [
           {
             name: product.colorName,
             hex: product.colorHex || '#141413',
@@ -32,7 +32,7 @@ export function ProductDetailInteractive({
             images: product.images,
           },
         ]
-      : [];
+        : [];
 
   const [selectedColor, setSelectedColor] = useState<ProductColorOption | null>(
     colorOptions[0] ?? null
@@ -57,7 +57,7 @@ export function ProductDetailInteractive({
     }).format(amount);
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12 pb-14">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-12 pb-14">
       {/* Left Column: Color-Synchronized Image Gallery */}
       <div className="lg:col-span-7">
         <ProductGallery
@@ -67,31 +67,11 @@ export function ProductDetailInteractive({
         />
       </div>
 
+
       {/* Right Column: Info, Active Variant Shade/SKU, Fabric, Purchase Controls */}
       <div className="lg:col-span-5 flex flex-col justify-start space-y-5 lg:pl-2">
         {/* Category & Variety Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/category/${product.categoryId}`}
-              className="text-[10px] sm:text-[11px] font-medium tracking-[0.2em] uppercase text-[#9E8975] hover:text-[#141413] transition-colors"
-            >
-              {product.categoryName}
-            </Link>
-            {product.varietySlug && product.varietyName && (
-              <>
-                <span className="text-[#9E8975]/60">/</span>
-                <Link
-                  href={`/category/${product.categoryId}?variety=${encodeURIComponent(
-                    product.varietySlug
-                  )}`}
-                  className="text-[10px] sm:text-[11px] font-medium tracking-[0.16em] uppercase text-[#55534E] hover:text-[#141413] transition-colors"
-                >
-                  {product.varietyName}
-                </Link>
-              </>
-            )}
-          </div>
           {source === 'fallback' && (
             <span className="text-[10px] font-light text-[#706E6B] tracking-wider uppercase">
               Offline Preview
@@ -105,6 +85,27 @@ export function ProductDetailInteractive({
             {product.name}
           </h1>
 
+          {/* Compact Description with Read More */}
+          {product.description && (
+            <div>
+              <p
+                className={`text-xs sm:text-sm font-light text-[#55534E] leading-relaxed ${isDescExpanded ? '' : 'line-clamp-2'
+                  }`}
+              >
+                {product.description}
+              </p>
+              {product.description.length > 110 && (
+                <button
+                  type="button"
+                  onClick={() => setIsDescExpanded((prev) => !prev)}
+                  className="text-xs font-medium text-[#141413] underline underline-offset-2 hover:text-[#9E8975] transition-colors cursor-pointer"
+                >
+                  {isDescExpanded ? 'Show Less' : 'Read More'}
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Rating & Review Count — always visible below the title */}
           <a
             href="#reviews-section"
@@ -112,7 +113,7 @@ export function ProductDetailInteractive({
             className="inline-flex items-center gap-1.5 text-xs text-[#706E6B] hover:text-[#141413] transition-colors pt-0.5"
             aria-label={`${product.reviewCount || 0} customer reviews`}
           >
-            <div className="flex items-center text-amber-500 text-xs">
+            <div className="flex items-center text-amber-500 text-xl md:text-2xl">
               {[1, 2, 3, 4, 5].map((star) => (
                 <span key={star}>
                   {star <= Math.round(product.rating || 0) ? '★' : '☆'}
@@ -185,28 +186,6 @@ export function ProductDetailInteractive({
           )}
         </div>
 
-        {/* Compact Description with Read More */}
-        {product.description && (
-          <div className="space-y-1">
-            <p
-              className={`text-xs sm:text-sm font-light text-[#55534E] leading-relaxed ${
-                isDescExpanded ? '' : 'line-clamp-2'
-              }`}
-            >
-              {product.description}
-            </p>
-            {product.description.length > 110 && (
-              <button
-                type="button"
-                onClick={() => setIsDescExpanded((prev) => !prev)}
-                className="text-xs font-medium text-[#141413] underline underline-offset-2 hover:text-[#9E8975] transition-colors cursor-pointer"
-              >
-                {isDescExpanded ? 'Show Less' : 'Read More'}
-              </button>
-            )}
-          </div>
-        )}
-
         {/* Color-Aware Purchase Controls */}
         <div className="pt-1">
           <ProductPurchaseForm
@@ -231,11 +210,10 @@ export function ProductDetailInteractive({
               id="tab-description"
               type="button"
               onClick={() => setActiveTab('description')}
-              className={`flex-1 sm:flex-none px-3 sm:px-5 py-3 min-h-[44px] text-xs font-medium tracking-[0.1em] uppercase transition-colors border-b-2 -mb-px cursor-pointer text-center ${
-                activeTab === 'description'
-                  ? 'border-[#141413] text-[#141413]'
-                  : 'border-transparent text-[#706E6B] hover:text-[#141413]'
-              }`}
+              className={`flex-1 sm:flex-none px-3 sm:px-5 py-3 min-h-[44px] text-xs font-medium tracking-[0.1em] uppercase transition-colors border-b-2 -mb-px cursor-pointer text-center ${activeTab === 'description'
+                ? 'border-[#141413] text-[#141413]'
+                : 'border-transparent text-[#706E6B] hover:text-[#141413]'
+                }`}
             >
               Description
             </button>
@@ -246,11 +224,10 @@ export function ProductDetailInteractive({
               id="tab-reviews"
               type="button"
               onClick={() => setActiveTab('reviews')}
-              className={`flex-1 sm:flex-none px-3 sm:px-5 py-3 min-h-[44px] text-xs font-medium tracking-[0.1em] uppercase transition-colors border-b-2 -mb-px cursor-pointer text-center ${
-                activeTab === 'reviews'
-                  ? 'border-[#141413] text-[#141413]'
-                  : 'border-transparent text-[#706E6B] hover:text-[#141413]'
-              }`}
+              className={`flex-1 sm:flex-none px-3 sm:px-5 py-3 min-h-[44px] text-xs font-medium tracking-[0.1em] uppercase transition-colors border-b-2 -mb-px cursor-pointer text-center ${activeTab === 'reviews'
+                ? 'border-[#141413] text-[#141413]'
+                : 'border-transparent text-[#706E6B] hover:text-[#141413]'
+                }`}
             >
               Reviews ({product.reviewCount ?? 0})
             </button>

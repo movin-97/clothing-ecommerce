@@ -172,12 +172,13 @@ export async function fetchCustomerOrders(
         .from('orders')
         .select('*', { count: 'exact' })
         .eq('customer_id', customerId)
+        .or('payment_status.eq.PAID,payment_method.eq.COD')
+        .neq('order_status', 'PENDING_PAYMENT')
         .order('created_at', { ascending: false });
 
       // Apply filter conditions
       if (filter === 'PROCESSING') {
         query = query.in('order_status', [
-          'PENDING_PAYMENT',
           'ORDER_PLACED',
           'CONFIRMED',
           'PROCESSING',
@@ -456,63 +457,38 @@ export async function submitCancellationRequest(
 }
 
 /**
- * Submit an item return request with optional photo evidence
+ * Normal product returns are prohibited across Elavin Fashion Hub.
+ * Size Exchange is the only post-delivery resolution option.
  */
 export async function submitReturnRequest(
-  payload: CreateReturnPayload
+  _payload: CreateReturnPayload
 ): Promise<{ success: boolean; message: string }> {
+  throw new Error(
+    'Elavin Fashion Hub does not accept normal product returns. Please use Size Exchange for eligible delivered orders.'
+  );
+}
+
+/**
+ * Fetch available inventory sizes (> 0 available_stock) for a specific SKU.
+ * Used by Size Exchange UI so customers only see truly in-stock alternative sizes.
+ */
+export async function fetchAvailableExchangeSizes(
+  sku: string
+): Promise<Array<{ size: string; availableStock: number }>> {
   const supabase = getSupabaseBrowserClient();
-  if (!supabase) throw new Error('Database client not available');
+  if (!supabase || !sku.trim()) return [];
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Customer must be authenticated');
+  const { data, error } = await supabase
+    .from('inventory')
+    .select('size, available_stock')
+    .eq('sku', sku.trim())
+    .gt('available_stock', 0);
 
-  if (!payload.unboxingVideoUrl?.trim()) {
-    throw new Error('Continuous unboxing video proof is mandatory for all return requests.');
-  }
-
-  const refundTotal = payload.items.reduce((sum, item) => sum + item.lineTotal, 0);
-
-  const record = {
-    order_id: payload.orderId,
-    customer_id: user.id,
-    request_type: 'RETURN',
-    status: 'PENDING',
-    reason: payload.reason,
-    customer_notes: payload.customerNotes || null,
-    items: payload.items,
-    photos: payload.photos || [],
-    unboxing_video_url: payload.unboxingVideoUrl.trim(),
-    video_verification_status: 'PENDING',
-    refund_amount: refundTotal,
-  };
-
-  let { error } = await supabase.from('order_requests').insert(record);
-  if (error && (error.code === 'PGRST204' || error.message?.includes('unboxing_video_url'))) {
-    // Graceful fallback if unboxing_video_url column migration is not yet applied
-    const fallbackRecord = {
-      order_id: payload.orderId,
-      customer_id: user.id,
-      request_type: 'RETURN',
-      status: 'PENDING',
-      reason: payload.reason,
-      customer_notes: `${payload.customerNotes ? payload.customerNotes + '\n' : ''}[Unboxing Video Proof: ${payload.unboxingVideoUrl.trim()}]`,
-      items: payload.items,
-      photos: payload.photos || [],
-      refund_amount: refundTotal,
-    };
-    const retry = await supabase.from('order_requests').insert(fallbackRecord);
-    error = retry.error;
-  }
-
-  if (error) {
-    throw new Error(error.message || 'Failed to submit return request');
-  }
-
-  return {
-    success: true,
-    message: 'Return request and unboxing video proof submitted for Admin review.',
-  };
+  if (error || !Array.isArray(data)) return [];
+  return data.map((row) => ({
+    size: String(row.size),
+    availableStock: Number(row.available_stock || 0),
+  }));
 }
 
 /**

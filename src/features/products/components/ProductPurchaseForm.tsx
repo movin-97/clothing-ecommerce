@@ -451,11 +451,10 @@ export function ProductPurchaseForm({
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => handleSelectColor(color)}
-                  className={`group flex items-center gap-2 px-3 py-2 min-h-[40px] border text-xs font-medium transition-all duration-150 cursor-pointer ${
-                    isSelected
-                      ? 'border-[#141413] bg-[#141413] text-[#FBFBF9] shadow-xs'
-                      : 'border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] hover:border-[#141413]'
-                  }`}
+                  className={`group flex items-center gap-2 px-3 py-2 min-h-[40px] border text-xs font-medium transition-all duration-150 cursor-pointer ${isSelected
+                    ? 'border-[#141413] bg-[#141413] text-[#FBFBF9] shadow-xs'
+                    : 'border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] hover:border-[#141413]'
+                    }`}
                 >
                   <span
                     className="h-3.5 w-3.5 rounded-full border border-black/20 shrink-0"
@@ -523,15 +522,13 @@ export function ProductPurchaseForm({
                     ? `${size} Out of stock`
                     : `${size} (${sizeQty} in stock)`
                 }
-                className={`min-w-[50px] h-11 px-3 text-xs font-medium uppercase border transition-all duration-150 ${
-                  isSelected
-                    ? 'border-[#141413] bg-[#141413] text-[#FBFBF9] shadow-xs'
-                    : 'border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] hover:border-[#141413]'
-                } ${
-                  sizeDisabled
+                className={`min-w-[50px] h-11 px-3 text-xs font-medium uppercase border transition-all duration-150 ${isSelected
+                  ? 'border-[#141413] bg-[#141413] text-[#FBFBF9] shadow-xs'
+                  : 'border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] hover:border-[#141413]'
+                  } ${sizeDisabled
                     ? 'opacity-40 cursor-not-allowed line-through bg-[#F4F1EA]'
                     : 'cursor-pointer'
-                }`}
+                  }`}
               >
                 {size}
               </button>
@@ -587,16 +584,14 @@ export function ProductPurchaseForm({
               aria-label={
                 isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'
               }
-              className={`sm:hidden flex-1 flex h-12 items-center justify-center gap-2 border px-4 transition-colors ${
-                isWishlisted
-                  ? 'border-[#141413] bg-[#141413] text-white'
-                  : 'border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] hover:border-[#141413]'
-              }`}
+              className={`sm:hidden flex-1 flex h-12 items-center justify-center gap-2 border px-4 transition-colors ${isWishlisted
+                ? 'border-[#141413] bg-[#141413] text-white'
+                : 'border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] hover:border-[#141413]'
+                }`}
             >
               <Heart
-                className={`h-4 w-4 stroke-[1.5] ${
-                  isWishlisted ? 'fill-current' : ''
-                }`}
+                className={`h-4 w-4 stroke-[1.5] ${isWishlisted ? 'fill-current' : ''
+                  }`}
               />
               <span className="text-[11px] font-medium tracking-[0.14em] uppercase">
                 {isWishlisted ? 'Wishlisted' : 'Wishlist'}
@@ -619,8 +614,8 @@ export function ProductPurchaseForm({
               {isOutOfStock
                 ? 'Currently Out of Stock'
                 : !isSelectionValid
-                ? 'Select Color & Size'
-                : 'Add to Bag'}
+                  ? 'Select Color & Size'
+                  : 'Add to Bag'}
             </Button>
           </div>
 
@@ -628,11 +623,10 @@ export function ProductPurchaseForm({
             type="button"
             onClick={handleToggleWishlist}
             aria-label={isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
-            className={`hidden sm:flex h-12 w-12 shrink-0 items-center justify-center border transition-colors cursor-pointer ${
-              isWishlisted
-                ? 'border-[#141413] bg-[#141413] text-white'
-                : 'border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] hover:border-[#141413]'
-            }`}
+            className={`hidden sm:flex h-12 w-12 shrink-0 items-center justify-center border transition-colors cursor-pointer ${isWishlisted
+              ? 'border-[#141413] bg-[#141413] text-white'
+              : 'border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] hover:border-[#141413]'
+              }`}
           >
             <Heart
               className={`h-4 w-4 stroke-[1.5] ${isWishlisted ? 'fill-current' : ''}`}
@@ -641,7 +635,7 @@ export function ProductPurchaseForm({
         </div>
 
         {/* Live Delivery & Pincode Shipping Estimator */}
-        <div className="border border-[#E8E5DF] bg-[#FAF8F5] p-4 space-y-2.5">
+        {/* <div className="border border-[#E8E5DF] bg-[#FAF8F5] p-4 space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-medium text-[#141413]">
             <Truck className="h-4 w-4 text-[#9E8975]" />
             <span>Check Delivery &amp; Shipping Rate by PIN Code</span>
@@ -701,7 +695,7 @@ export function ProductPurchaseForm({
               )}
             </div>
           )}
-        </div>
+        </div> */}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E8E5DF] text-xs text-[#55534E]">
           <div className="flex items-center gap-1.5">

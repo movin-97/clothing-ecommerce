@@ -307,36 +307,6 @@ export default function OrderConfirmationClientView() {
           </button>
         </div>
 
-        {/* ── CTA row ── */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-          {isPaid && (
-            <Link href="/account">
-              <Button variant="primary" size="md" leftIcon={<User className="h-4 w-4" />}>
-                View My Account
-              </Button>
-            </Link>
-          )}
-          {isFailed && (
-            <Button
-              variant="primary"
-              size="md"
-              leftIcon={<RefreshCw className="h-4 w-4" />}
-              onClick={() => router.push('/checkout')}
-            >
-              Try Again
-            </Button>
-          )}
-          <Link href="/products">
-            <Button
-              variant={isPaid ? 'outline' : 'primary'}
-              size="md"
-              leftIcon={<ShoppingBag className="h-4 w-4" />}
-            >
-              Continue Shopping
-            </Button>
-          </Link>
-        </div>
-
         {/* ── Two-column detail layout ── */}
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
 

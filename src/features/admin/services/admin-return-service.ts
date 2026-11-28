@@ -124,6 +124,28 @@ export interface UpdateReturnStatusPayload {
 // Service Operations: Returns Ledger
 // ------------------------------------------------------------------------------
 
+export async function dispatchExchangeReplacementAdmin(
+  requestId: string,
+  courierName: string,
+  trackingNumber: string
+): Promise<{ success: boolean; status: string }> {
+  const supabase = getClient();
+  const { data, error } = await supabase.rpc('dispatch_exchange_replacement_atomic', {
+    p_request_id: requestId,
+    p_courier_name: courierName,
+    p_tracking_number: trackingNumber,
+  });
+
+  if (error) {
+    throw new Error(error.message || 'Failed to dispatch exchange replacement.');
+  }
+  const res = (data || {}) as { success?: boolean; status?: string };
+  return {
+    success: Boolean(res.success ?? true),
+    status: String(res.status || 'REPLACEMENT_SHIPPED'),
+  };
+}
+
 export async function fetchAdminReturns(options: {
   page?: number;
   pageSize?: number;

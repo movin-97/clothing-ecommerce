@@ -279,6 +279,16 @@ export default function OrderTrackingPortalPage() {
                     Carrier Logistics
                   </span>
                 </div>
+                {['SHIPPED', 'OUT_FOR_DELIVERY'].includes(orderData.status) && (
+                  <p className="text-xs text-[#141413] bg-white border border-[#E8E5DF] px-3 py-2">
+                    This order has already been dispatched and cannot be cancelled.
+                  </p>
+                )}
+                {orderData.status === 'DELIVERED' && (
+                  <p className="text-xs text-[#141413] bg-white border border-[#E8E5DF] px-3 py-2">
+                    Delivered: Size Exchange Only is available from My Account → Orders (normal product returns are not accepted).
+                  </p>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div>
                     <span className="text-[#706E6B] block">Carrier Partner:</span>

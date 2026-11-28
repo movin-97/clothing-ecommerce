@@ -115,8 +115,7 @@ export default async function ProductDetailPage({
           items={[
             { label: 'Home', href: '/' },
             { label: 'Catalog', href: '/products' },
-            { label: product.categoryName, href: `/category/${product.categoryId}` },
-            { label: product.name },
+            { label: product.categoryName, href: `/category/${product.categoryId}` }
           ]}
           className="mb-8"
         />

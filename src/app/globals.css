@@ -170,3 +170,35 @@ select:-webkit-autofill:active {
   caret-color: #141413 !important;
   transition: background-color 5000s ease-in-out 0s;
 }
+
+/* A4 Statutory Tax Invoice Print Rules */
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #141413 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  aside,
+  header[data-admin-header],
+  .print\:hidden {
+    display: none !important;
+  }
+
+  .invoice-print-table thead {
+    display: table-header-group;
+  }
+
+  .invoice-print-table tr,
+  .invoice-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

@@ -1,6 +1,8 @@
 // ==============================================================================
 // ELAVIN FASHION HUB — Supabase Edge Function: razorpay-webhook
-// Idempotent Webhook Processing, Raw HMAC Validation & Multi-Event Payment Sync
+// Idempotent Webhook Processing, Raw Body HMAC Validation,
+// Structured Diagnostic Logging, Strict Payment Attempt Isolation &
+// Exact-Once Sales Order Finalization
 // ==============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -24,8 +26,39 @@ async function computeHmacSha256(secret: string, message: string): Promise<strin
     ['sign']
   );
   const signature = await crypto.subtle.sign('HMAC', key, enc.encode(message));
-  const hashArray = Array.from(new Uint8Array(signature));
-  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(signature))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+interface DiagnosticLog {
+  event: string;
+  eventId: string;
+  razorpayOrderId: string | null;
+  razorpayPaymentId: string | null;
+  checkoutSessionId: string | null;
+  paymentAttemptId: string | null;
+  prevAttemptStatus: string | null;
+  newAttemptStatus: string | null;
+  prevCheckoutStatus: string | null;
+  newCheckoutStatus: string | null;
+  finalizationAttempted: boolean;
+  finalizationSucceeded: boolean;
+  rejectionReason: string | null;
+}
+
+function logDiagnostic(diag: DiagnosticLog) {
+  console.log(JSON.stringify({ source: 'razorpay-webhook', ...diag }));
+}
+
+interface RazorpayPaymentApiEntity {
+  id: string;
+  status: string;
+  captured?: boolean;
+  amount: number;
+  currency: string;
+  order_id: string;
+  method?: string;
 }
 
 Deno.serve(async (req) => {
@@ -37,27 +70,27 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
     const webhookSecret = Deno.env.get('RAZORPAY_WEBHOOK_SECRET') ?? '';
+    const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID') ?? '';
+    const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET') ?? '';
+    const basicAuth =
+      razorpayKeyId && razorpayKeySecret ? btoa(`${razorpayKeyId}:${razorpayKeySecret}`) : null;
 
     const receivedSignature = req.headers.get('x-razorpay-signature');
-
     if (!webhookSecret || !receivedSignature) {
-      console.warn('[razorpayWebhook] Missing webhook secret or x-razorpay-signature header');
       return new Response('Bad Request: Missing signature', { status: 400 });
     }
 
-    // 1. Mandatory Raw Body HMAC-SHA256 Signature Validation
+    // 1. Mandatory Raw HTTP Body HMAC-SHA256 Signature Validation
     const rawBody = await req.text();
     const expectedSignature = await computeHmacSha256(webhookSecret, rawBody);
-
     if (!timingSafeEqual(expectedSignature.toLowerCase(), receivedSignature.toLowerCase())) {
-      console.warn('[razorpayWebhook] Invalid webhook signature');
       return new Response('Invalid signature', { status: 400 });
     }
 
-    // 2. Parse Validated Webhook Payload
     const event = JSON.parse(rawBody);
-    const eventId = event?.id;
-    const eventType = event?.event;
+    const headerEventId = req.headers.get('x-razorpay-event-id')?.trim();
+    const eventId = headerEventId || String(event?.id || '').trim();
+    const eventType = String(event?.event || '').trim();
 
     if (!eventId || !eventType) {
       return new Response('Missing event id or type', { status: 400 });
@@ -65,21 +98,35 @@ Deno.serve(async (req) => {
 
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
-    // 3. Idempotency: Check if event was already processed
+    // 2. Durable Idempotency Check via payment_events
     const { data: existingEvent } = await supabaseAdmin
       .from('payment_events')
       .select('id')
-      .eq('id', eventId)
+      .or(`id.eq.${eventId},razorpay_event_id.eq.${eventId}`)
       .maybeSingle();
 
     if (existingEvent) {
-      console.log('[razorpayWebhook] Duplicate event already processed, returning 200 OK:', eventId);
+      logDiagnostic({
+        event: eventType,
+        eventId,
+        razorpayOrderId: null,
+        razorpayPaymentId: null,
+        checkoutSessionId: null,
+        paymentAttemptId: null,
+        prevAttemptStatus: null,
+        newAttemptStatus: null,
+        prevCheckoutStatus: null,
+        newCheckoutStatus: null,
+        finalizationAttempted: false,
+        finalizationSucceeded: false,
+        rejectionReason: 'duplicate_event_id',
+      });
       return new Response('OK (Duplicate)', { status: 200 });
     }
 
-    // 4. Record Event in payment_events table
     const { error: insertError } = await supabaseAdmin.from('payment_events').insert({
       id: eventId,
+      razorpay_event_id: eventId,
       type: eventType,
       payload: event,
       processed_at: new Date().toISOString(),
@@ -87,148 +134,400 @@ Deno.serve(async (req) => {
 
     if (insertError) {
       if (insertError.code === '23505') {
-        console.log('[razorpayWebhook] Concurrent insert handled gracefully, skipping:', eventId);
         return new Response('OK (Duplicate)', { status: 200 });
       }
-      console.error('[razorpayWebhook] Error recording payment event:', insertError);
       return new Response('Failed to log event', { status: 500 });
     }
 
-    // 5. Handle Verified Payment Events
     const payload = event.payload;
     const paymentEntity = payload?.payment?.entity;
     const orderEntity = payload?.order?.entity;
-    const rzpOrderId = paymentEntity?.order_id ?? orderEntity?.id;
-    const rzpPaymentId = paymentEntity?.id;
+    const rzpOrderId = String(paymentEntity?.order_id ?? orderEntity?.id ?? '').trim() || null;
+    const rzpPaymentId = paymentEntity?.id ? String(paymentEntity.id).trim() : null;
+    const paymentMethod = paymentEntity?.method ? String(paymentEntity.method) : 'RAZORPAY';
 
     if (rzpOrderId) {
+      // Locate exact Payment Attempt & Checkout Session for this Razorpay Order ID
+      const { data: attemptRow } = await supabaseAdmin
+        .from('payment_attempts')
+        .select('*')
+        .eq('razorpay_order_id', rzpOrderId)
+        .order('attempt_number', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      let session: Record<string, unknown> | null = null;
+      if (attemptRow?.checkout_session_id) {
+        const { data: sRow } = await supabaseAdmin
+          .from('checkout_sessions')
+          .select('*')
+          .eq('id', attemptRow.checkout_session_id)
+          .maybeSingle();
+        session = sRow as Record<string, unknown> | null;
+      } else {
+        const { data: sRow } = await supabaseAdmin
+          .from('checkout_sessions')
+          .select('*')
+          .eq('current_razorpay_order_id', rzpOrderId)
+          .maybeSingle();
+        session = sRow as Record<string, unknown> | null;
+      }
+
+      const prevAttemptStatus = attemptRow ? String(attemptRow.status) : null;
+      const prevCheckoutStatus = session ? String(session.status) : null;
+      const attemptId = attemptRow ? String(attemptRow.id) : null;
+      const sessionId = session ? String(session.id) : null;
+
+      // ------------------------------------------------------------------------
+      // EVENT: payment.captured / order.paid
+      // ------------------------------------------------------------------------
       if (eventType === 'payment.captured' || eventType === 'order.paid') {
-        const { data: order } = await supabaseAdmin
-          .from('orders')
-          .select('id, payment_status, razorpay_payment_id')
-          .eq('razorpay_order_id', rzpOrderId)
-          .maybeSingle();
+        if (session) {
+          const expectedPaise = Math.round(Number(session.estimated_total) * 100);
+          let verifiedPaymentId = rzpPaymentId;
+          let verifiedStatus = String(paymentEntity?.status || '').toLowerCase();
+          let verifiedCaptured =
+            paymentEntity?.captured === true || verifiedStatus === 'captured';
+          let verifiedAmount = Number(paymentEntity?.amount ?? orderEntity?.amount_paid ?? 0);
+          let verifiedCurrency = String(
+            paymentEntity?.currency ?? orderEntity?.currency ?? 'INR'
+          ).toUpperCase();
+          let verifiedMethod = paymentMethod;
 
-        if (order && order.payment_status !== 'PAID') {
-          await supabaseAdmin
-            .from('orders')
-            .update({
-              payment_status: 'PAID',
-              order_status: 'CONFIRMED',
-              ...(rzpPaymentId ? { razorpay_payment_id: rzpPaymentId } : {}),
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', order.id);
-
-          try {
-            await supabaseAdmin.from('order_status_history').insert({
-              order_id: order.id,
-              status: 'CONFIRMED',
-              title: 'Payment Captured',
-              description: `Payment confirmed via Razorpay (${rzpPaymentId || 'webhook'}). Order placed in Elavin fulfillment queue.`,
-            });
-          } catch {
-            // Non-fatal if order_status_history table is not yet deployed
-          }
-
-          console.log('[razorpayWebhook] Order confirmed & marked PAID via webhook:', order.id);
-        }
-      } else if (eventType === 'payment.authorized') {
-        const { data: order } = await supabaseAdmin
-          .from('orders')
-          .select('id, payment_status, estimated_total')
-          .eq('razorpay_order_id', rzpOrderId)
-          .maybeSingle();
-
-        // Never downgrade an already PAID order to AUTHORIZED
-        if (order && order.payment_status !== 'PAID') {
-          const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID') ?? '';
-          const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET') ?? '';
-          let wasCaptured = false;
-
-          if (razorpayKeyId && razorpayKeySecret && rzpPaymentId) {
+          // Authoritative Razorpay REST API check when credentials are configured
+          if (basicAuth && verifiedPaymentId) {
             try {
-              const basicAuth = btoa(`${razorpayKeyId}:${razorpayKeySecret}`);
-              const amountPaise = paymentEntity?.amount || Math.round(Number(order.estimated_total) * 100);
-              const capRes = await fetch(`https://api.razorpay.com/v1/payments/${rzpPaymentId}/capture`, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Basic ${basicAuth}`,
-                },
-                body: JSON.stringify({ amount: amountPaise, currency: 'INR' }),
-              });
-              if (capRes.ok) {
-                const capData = await capRes.json();
-                if (capData.status === 'captured' || capData.captured === true) {
-                  wasCaptured = true;
-                  console.log('[razorpayWebhook] Auto-captured authorized payment:', rzpPaymentId);
+              const apiRes = await fetch(
+                `https://api.razorpay.com/v1/payments/${verifiedPaymentId}`,
+                { headers: { Authorization: `Basic ${basicAuth}` } }
+              );
+              if (apiRes.ok) {
+                const apiPay = (await apiRes.json()) as RazorpayPaymentApiEntity;
+                if (apiPay.order_id && apiPay.order_id !== rzpOrderId) {
+                  logDiagnostic({
+                    event: eventType,
+                    eventId,
+                    razorpayOrderId: rzpOrderId,
+                    razorpayPaymentId: verifiedPaymentId,
+                    checkoutSessionId: sessionId,
+                    paymentAttemptId: attemptId,
+                    prevAttemptStatus,
+                    newAttemptStatus: prevAttemptStatus,
+                    prevCheckoutStatus,
+                    newCheckoutStatus: prevCheckoutStatus,
+                    finalizationAttempted: false,
+                    finalizationSucceeded: false,
+                    rejectionReason: 'gateway_order_id_mismatch',
+                  });
+                  return new Response('OK (Order ID Mismatch)', { status: 200 });
+                }
+                verifiedStatus = String(apiPay.status).toLowerCase();
+                verifiedCaptured = apiPay.captured === true || verifiedStatus === 'captured';
+                verifiedAmount = Number(apiPay.amount);
+                verifiedCurrency = String(apiPay.currency).toUpperCase();
+                if (apiPay.method) verifiedMethod = apiPay.method;
+              }
+            } catch {
+              // Non-fatal network fallback to signed webhook entity
+            }
+          } else if (basicAuth && !verifiedPaymentId && eventType === 'order.paid') {
+            try {
+              const listRes = await fetch(
+                `https://api.razorpay.com/v1/orders/${rzpOrderId}/payments`,
+                { headers: { Authorization: `Basic ${basicAuth}` } }
+              );
+              if (listRes.ok) {
+                const listJson = (await listRes.json()) as { items?: RazorpayPaymentApiEntity[] };
+                const cap = (listJson.items || []).find(
+                  (p) => p.status === 'captured' || p.captured === true
+                );
+                if (cap) {
+                  verifiedPaymentId = cap.id;
+                  verifiedStatus = cap.status;
+                  verifiedCaptured = true;
+                  verifiedAmount = Number(cap.amount);
+                  verifiedCurrency = String(cap.currency).toUpperCase();
+                  if (cap.method) verifiedMethod = cap.method;
                 }
               }
-            } catch (capErr) {
-              console.warn('[razorpayWebhook] Failed to auto-capture authorized payment:', capErr);
-            }
-          }
-
-          if (wasCaptured) {
-            await supabaseAdmin
-              .from('orders')
-              .update({
-                payment_status: 'PAID',
-                order_status: 'CONFIRMED',
-                ...(rzpPaymentId ? { razorpay_payment_id: rzpPaymentId } : {}),
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', order.id);
-
-            try {
-              await supabaseAdmin.from('order_status_history').insert({
-                order_id: order.id,
-                status: 'CONFIRMED',
-                title: 'Payment Captured',
-                description: `Payment captured & verified via Razorpay (${rzpPaymentId}). Order confirmed.`,
-              });
             } catch {
               // Non-fatal
             }
-            console.log('[razorpayWebhook] Order marked PAID via auto-captured webhook:', order.id);
-          } else {
-            // Never treat AUTHORIZED as PAID if not captured
+          }
+
+          if (!verifiedPaymentId || !verifiedCaptured || verifiedStatus !== 'captured') {
+            logDiagnostic({
+              event: eventType,
+              eventId,
+              razorpayOrderId: rzpOrderId,
+              razorpayPaymentId: verifiedPaymentId,
+              checkoutSessionId: sessionId,
+              paymentAttemptId: attemptId,
+              prevAttemptStatus,
+              newAttemptStatus: prevAttemptStatus,
+              prevCheckoutStatus,
+              newCheckoutStatus: prevCheckoutStatus,
+              finalizationAttempted: false,
+              finalizationSucceeded: false,
+              rejectionReason: `not_captured_status_${verifiedStatus || 'missing'}`,
+            });
+            return new Response('OK (Not Captured)', { status: 200 });
+          }
+
+          if (verifiedAmount !== expectedPaise || verifiedCurrency !== 'INR') {
             await supabaseAdmin
-              .from('orders')
+              .from('checkout_sessions')
               .update({
-                payment_status: 'AUTHORIZED',
-                ...(rzpPaymentId ? { razorpay_payment_id: rzpPaymentId } : {}),
+                status: 'PAYMENT_VERIFICATION_REQUIRED',
+                discrepancy_notes: `Webhook ${eventType} mismatch: expected ${expectedPaise} INR, got ${verifiedAmount} ${verifiedCurrency}.`,
                 updated_at: new Date().toISOString(),
               })
-              .eq('id', order.id);
+              .eq('id', sessionId);
 
-            console.log('[razorpayWebhook] Order marked AUTHORIZED via webhook:', order.id);
+            logDiagnostic({
+              event: eventType,
+              eventId,
+              razorpayOrderId: rzpOrderId,
+              razorpayPaymentId: verifiedPaymentId,
+              checkoutSessionId: sessionId,
+              paymentAttemptId: attemptId,
+              prevAttemptStatus,
+              newAttemptStatus: prevAttemptStatus,
+              prevCheckoutStatus,
+              newCheckoutStatus: 'PAYMENT_VERIFICATION_REQUIRED',
+              finalizationAttempted: false,
+              finalizationSucceeded: false,
+              rejectionReason: 'amount_or_currency_mismatch',
+            });
+            return new Response('OK (Discrepancy Logged)', { status: 200 });
+          }
+
+          // Mark ONLY the matching Payment Attempt as CAPTURED
+          await supabaseAdmin
+            .from('payment_attempts')
+            .update({
+              status: 'CAPTURED',
+              razorpay_payment_id: verifiedPaymentId,
+              payment_method: verifiedMethod,
+              raw_gateway_status: 'captured',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('checkout_session_id', sessionId)
+            .eq('razorpay_order_id', rzpOrderId);
+
+          if (!session.finalized_order_id) {
+            const { data: finData, error: finErr } = await supabaseAdmin.rpc(
+              'finalize_checkout_order',
+              {
+                p_checkout_session_id: sessionId,
+                p_razorpay_order_id: rzpOrderId,
+                p_razorpay_payment_id: verifiedPaymentId,
+                p_razorpay_signature: null,
+                p_payment_method: verifiedMethod,
+              }
+            );
+
+            const finalizedOrderId = (finData as { order_id?: string })?.order_id;
+            if (!finErr && session.coupon_code && finalizedOrderId) {
+              try {
+                await supabaseAdmin.rpc('increment_coupon_usage', {
+                  p_code: session.coupon_code,
+                  p_order_id: finalizedOrderId,
+                  p_customer_id: session.customer_id,
+                  p_discount_applied: Number(session.discount_amount || 0),
+                });
+              } catch {
+                // Non-fatal
+              }
+            }
+
+            logDiagnostic({
+              event: eventType,
+              eventId,
+              razorpayOrderId: rzpOrderId,
+              razorpayPaymentId: verifiedPaymentId,
+              checkoutSessionId: sessionId,
+              paymentAttemptId: attemptId,
+              prevAttemptStatus,
+              newAttemptStatus: 'CAPTURED',
+              prevCheckoutStatus,
+              newCheckoutStatus: finErr ? prevCheckoutStatus : 'PAID',
+              finalizationAttempted: true,
+              finalizationSucceeded: !finErr,
+              rejectionReason: finErr ? finErr.message : null,
+            });
+          } else {
+            logDiagnostic({
+              event: eventType,
+              eventId,
+              razorpayOrderId: rzpOrderId,
+              razorpayPaymentId: verifiedPaymentId,
+              checkoutSessionId: sessionId,
+              paymentAttemptId: attemptId,
+              prevAttemptStatus,
+              newAttemptStatus: 'CAPTURED',
+              prevCheckoutStatus,
+              newCheckoutStatus: prevCheckoutStatus,
+              finalizationAttempted: false,
+              finalizationSucceeded: true,
+              rejectionReason: 'already_finalized',
+            });
+          }
+        } else {
+          // Legacy orders table fallback (never finalize unless amount & status verified)
+          const { data: order } = await supabaseAdmin
+            .from('orders')
+            .select('id, payment_status, estimated_total')
+            .eq('razorpay_order_id', rzpOrderId)
+            .maybeSingle();
+
+          if (
+            order &&
+            order.payment_status !== 'PAID' &&
+            rzpPaymentId &&
+            (paymentEntity?.captured === true || paymentEntity?.status === 'captured')
+          ) {
+            const expectedPaise = Math.round(Number(order.estimated_total) * 100);
+            const paidPaise = Number(paymentEntity?.amount ?? orderEntity?.amount_paid ?? 0);
+            if (paidPaise === expectedPaise) {
+              await supabaseAdmin
+                .from('orders')
+                .update({
+                  payment_status: 'PAID',
+                  order_status: 'CONFIRMED',
+                  razorpay_payment_id: rzpPaymentId,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq('id', order.id);
+            }
           }
         }
-      } else if (eventType === 'payment.failed') {
-        const { data: order } = await supabaseAdmin
-          .from('orders')
-          .select('id, payment_status')
-          .eq('razorpay_order_id', rzpOrderId)
-          .maybeSingle();
+      }
+      // ------------------------------------------------------------------------
+      // EVENT: payment.authorized (NEVER marks PAID or finalizes Sales Order)
+      // ------------------------------------------------------------------------
+      else if (eventType === 'payment.authorized') {
+        if (session && session.status !== 'PAID') {
+          await supabaseAdmin
+            .from('payment_attempts')
+            .update({
+              status: 'AUTHORIZED',
+              ...(rzpPaymentId ? { razorpay_payment_id: rzpPaymentId } : {}),
+              payment_method: paymentMethod,
+              raw_gateway_status: 'authorized',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('checkout_session_id', sessionId)
+            .eq('razorpay_order_id', rzpOrderId)
+            .neq('status', 'CAPTURED');
 
-        // Never overwrite a successfully PAID order with FAILED
-        if (order && order.payment_status !== 'PAID') {
+          await supabaseAdmin
+            .from('checkout_sessions')
+            .update({
+              status: 'PAYMENT_VERIFICATION_REQUIRED',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', sessionId)
+            .neq('status', 'PAID');
+
+          logDiagnostic({
+            event: eventType,
+            eventId,
+            razorpayOrderId: rzpOrderId,
+            razorpayPaymentId: rzpPaymentId,
+            checkoutSessionId: sessionId,
+            paymentAttemptId: attemptId,
+            prevAttemptStatus,
+            newAttemptStatus: prevAttemptStatus === 'CAPTURED' ? 'CAPTURED' : 'AUTHORIZED',
+            prevCheckoutStatus,
+            newCheckoutStatus: 'PAYMENT_VERIFICATION_REQUIRED',
+            finalizationAttempted: false,
+            finalizationSucceeded: false,
+            rejectionReason: 'authorized_only_awaiting_capture',
+          });
+        } else {
+          logDiagnostic({
+            event: eventType,
+            eventId,
+            razorpayOrderId: rzpOrderId,
+            razorpayPaymentId: rzpPaymentId,
+            checkoutSessionId: sessionId,
+            paymentAttemptId: attemptId,
+            prevAttemptStatus,
+            newAttemptStatus: prevAttemptStatus,
+            prevCheckoutStatus,
+            newCheckoutStatus: prevCheckoutStatus,
+            finalizationAttempted: false,
+            finalizationSucceeded: false,
+            rejectionReason: 'session_already_paid_or_missing',
+          });
+        }
+      }
+      // ------------------------------------------------------------------------
+      // EVENT: payment.failed (NEVER finalizes, NEVER downgrades PAID)
+      // ------------------------------------------------------------------------
+      else if (eventType === 'payment.failed') {
+        const failReason = String(
+          paymentEntity?.error_description || paymentEntity?.error_reason || 'Payment failed'
+        );
+
+        if (session) {
+          await supabaseAdmin
+            .from('payment_attempts')
+            .update({
+              status: 'FAILED',
+              ...(rzpPaymentId ? { razorpay_payment_id: rzpPaymentId } : {}),
+              payment_method: paymentMethod,
+              failure_reason: failReason,
+              raw_gateway_status: 'failed',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('checkout_session_id', sessionId)
+            .eq('razorpay_order_id', rzpOrderId)
+            .neq('status', 'CAPTURED');
+
+          let newCheckoutStatus = prevCheckoutStatus;
+          if (session.status !== 'PAID') {
+            await supabaseAdmin
+              .from('checkout_sessions')
+              .update({
+                status: 'PAYMENT_FAILED',
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', sessionId)
+              .neq('status', 'PAID');
+            newCheckoutStatus = 'PAYMENT_FAILED';
+          }
+
+          logDiagnostic({
+            event: eventType,
+            eventId,
+            razorpayOrderId: rzpOrderId,
+            razorpayPaymentId: rzpPaymentId,
+            checkoutSessionId: sessionId,
+            paymentAttemptId: attemptId,
+            prevAttemptStatus,
+            newAttemptStatus: prevAttemptStatus === 'CAPTURED' ? 'CAPTURED' : 'FAILED',
+            prevCheckoutStatus,
+            newCheckoutStatus,
+            finalizationAttempted: false,
+            finalizationSucceeded: false,
+            rejectionReason: 'payment_failed_event',
+          });
+        } else {
           await supabaseAdmin
             .from('orders')
             .update({
               payment_status: 'FAILED',
               updated_at: new Date().toISOString(),
             })
-            .eq('id', order.id);
-
-          console.log('[razorpayWebhook] Order marked failed via webhook:', order.id);
+            .eq('razorpay_order_id', rzpOrderId)
+            .neq('payment_status', 'PAID');
         }
       }
     }
 
-    // Handle refund status webhooks truthfully (refund.processed / refund.failed)
+    // Refund status webhooks
     const refundEntity = payload?.refund?.entity;
     if (refundEntity?.id && (eventType === 'refund.processed' || eventType === 'refund.failed')) {
       const rzpRefundId = String(refundEntity.id);
