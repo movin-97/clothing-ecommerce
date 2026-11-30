@@ -23,6 +23,7 @@ function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const oobCode = searchParams.get('oobCode');
+  const callbackError = searchParams.get('error');
 
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
   const [isVerifyingCode, setIsVerifyingCode] = useState(true);
@@ -38,19 +39,19 @@ function ResetPasswordForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  // 1. Verify the oobCode upon load
+  // 1. Verify active Supabase recovery session or callback error upon load
   useEffect(() => {
     let isCancelled = false;
 
     async function checkCode() {
-      if (!oobCode) {
-        setCodeError('No password reset authorization token provided.');
+      if (callbackError) {
+        setCodeError(callbackError);
         setIsVerifyingCode(false);
         return;
       }
 
       try {
-        const userEmail = await verifyResetCode(oobCode);
+        const userEmail = await verifyResetCode(oobCode ?? '');
         if (!isCancelled) {
           setVerifiedEmail(userEmail);
           setIsVerifyingCode(false);
@@ -68,7 +69,7 @@ function ResetPasswordForm() {
     return () => {
       isCancelled = true;
     };
-  }, [oobCode]);
+  }, [oobCode, callbackError]);
 
   const validate = (): boolean => {
     let isValid = true;
@@ -97,13 +98,13 @@ function ResetPasswordForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate() || !oobCode) return;
+    if (!validate()) return;
 
     setIsSubmitting(true);
     setGeneralError('');
 
     try {
-      await confirmResetPassword(oobCode, newPassword);
+      await confirmResetPassword(oobCode ?? '', newPassword);
       setIsSuccess(true);
       toast.success('Password updated successfully', {
         description: 'You may now sign in using your new credentials.',

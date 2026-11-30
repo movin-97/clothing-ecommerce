@@ -24,6 +24,7 @@ function LoginForm() {
 
   const rawReturnUrl = searchParams.get('returnUrl');
   const returnUrl = getSafeReturnUrl(rawReturnUrl, '/account');
+  const authCallbackError = searchParams.get('auth_error');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,7 +33,7 @@ function LoginForm() {
 
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
-  const [generalError, setGeneralError] = useState('');
+  const [generalError, setGeneralError] = useState(authCallbackError ?? '');
   const [isLoading, setIsLoading] = useState(false);
 
   // If already logged in, navigate to returnUrl

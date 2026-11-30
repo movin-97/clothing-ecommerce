@@ -6,6 +6,7 @@
 
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { buildAuthCallbackUrl } from '@/lib/config/site-url';
 import type { CustomerUser, AddressObject, CustomerAccountStatus, AddressType } from '@/types';
 
 export type AuthUser = User & {
@@ -168,6 +169,7 @@ export async function registerUser(name: string, email: string, password: string
     email: trimmedEmail,
     password,
     options: {
+      emailRedirectTo: buildAuthCallbackUrl('/account'),
       data: {
         full_name: trimmedName,
         display_name: trimmedName,
@@ -207,17 +209,24 @@ export async function sendPasswordReset(email: string): Promise<void> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) throw new Error('Authentication service is currently unavailable.');
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: `${origin}/account/profile/reset-password`,
+    redirectTo: buildAuthCallbackUrl('/reset-password'),
   });
 
   if (error) throw error;
 }
 
 export async function verifyResetCode(_code: string): Promise<string> {
-  // Supabase Auth handles tokens via URL hash exchange automatically
-  return 'verified';
+  // Supabase Auth handles tokens via /auth/callback or URL hash exchange
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Authentication service is currently unavailable.');
+
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) {
+    throw new Error('Invalid or expired password reset session.');
+  }
+
+  return data.user.email ?? 'verified';
 }
 
 export async function confirmResetPassword(_code: string, newPassword: string): Promise<void> {
@@ -239,7 +248,22 @@ export async function resendVerificationEmail(user: AuthUser | User): Promise<vo
   const { error } = await supabase.auth.resend({
     type: 'signup',
     email: user.email,
+    options: {
+      emailRedirectTo: buildAuthCallbackUrl('/account'),
+    },
   });
+
+  if (error) throw error;
+}
+
+export async function updateCustomerEmail(newEmail: string): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Authentication service is currently unavailable.');
+
+  const { error } = await supabase.auth.updateUser(
+    { email: newEmail.trim() },
+    { emailRedirectTo: buildAuthCallbackUrl('/account/profile') }
+  );
 
   if (error) throw error;
 }
