@@ -170,8 +170,8 @@ export async function registerUser(name: string, email: string, password: string
     password,
     options: {
       // Use /auth/verify (token_hash landing page) for cross-browser signup confirmation.
-      // Supabase appends token_hash and type=signup to this URL in the email.
-      emailRedirectTo: buildAuthVerifyUrl('/account', 'signup'),
+      // Confirm Signup template uses TokenHash and type=email.
+      emailRedirectTo: buildAuthVerifyUrl('/account', 'email'),
       data: {
         full_name: trimmedName,
         display_name: trimmedName,
@@ -311,7 +311,7 @@ export async function resendVerificationEmail(user: AuthUser | User): Promise<vo
     email: user.email,
     options: {
       // Use /auth/verify (token_hash landing page) for cross-browser signup confirmation.
-      emailRedirectTo: buildAuthVerifyUrl('/account', 'signup'),
+      emailRedirectTo: buildAuthVerifyUrl('/account', 'email'),
     },
   });
 

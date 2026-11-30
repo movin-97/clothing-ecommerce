@@ -7,22 +7,15 @@ import {
   RECOVERY_COOKIE_NAME,
 } from '@/lib/config/site-url';
 
-const SUPPORTED_OTP_TYPES: ReadonlySet<EmailOtpType> = new Set<EmailOtpType>([
-  'signup',
-  'recovery',
-  'email_change',
-  'magiclink',
-  'invite',
-  'email',
-]);
+type SupportedVerificationType = Extract<EmailOtpType, 'email' | 'recovery' | 'email_change'>;
 
-const DEFAULT_NEXT_BY_TYPE: Readonly<Record<EmailOtpType, string>> = {
-  signup: '/account',
+const SUPPORTED_OTP_TYPES: ReadonlySet<SupportedVerificationType> =
+  new Set<SupportedVerificationType>(['email', 'recovery', 'email_change']);
+
+const DEFAULT_NEXT_BY_TYPE: Readonly<Record<SupportedVerificationType, string>> = {
+  email: '/account',
   recovery: '/reset-password',
   email_change: '/account/profile',
-  magiclink: '/account',
-  invite: '/account',
-  email: '/account',
 };
 
 function resolveOrigin(request: NextRequest): string {
@@ -97,10 +90,10 @@ function isSameOriginRequest(request: NextRequest, appOrigin: string): boolean {
 /**
  * POST /auth/verify/confirm
  *
- * Explicitly verifies a Supabase Auth token_hash via `verifyOtp({ type, token_hash })`.
- * Only triggered by an intentional customer click on `/auth/verify`, never on GET.
- * Uses `@supabase/ssr` `getAll()` / `setAll()` cookie adapter so session cookies
- * are persisted directly on the HTTP response across browsers and devices.
+ * Performs one-time server-side `verifyOtp({ token_hash, type })` verification
+ * for `email`, `recovery`, and `email_change` flows after an intentional user click
+ * on `/auth/verify`. Uses `@supabase/ssr` `getAll()` / `setAll()` cookie handling
+ * so session cookies are persisted directly on the HTTP response.
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const origin = resolveOrigin(request);
@@ -126,7 +119,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  // 2. Parse payload
+  // 2. Parse request body
   let tokenHash = '';
   let rawType = '';
   let rawNext = '';
@@ -139,7 +132,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       rawNext = typeof body.next === 'string' ? body.next.trim() : '';
     } catch {
       return applySecurityHeaders(
-        NextResponse.json({ error: 'Invalid request payload.' }, { status: 400 })
+        NextResponse.json({ error: 'Invalid request body.' }, { status: 400 })
       );
     }
   } else {
@@ -155,8 +148,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  // 3. Validate token_hash format & OTP type
-  if (!tokenHash || !rawType || !SUPPORTED_OTP_TYPES.has(rawType as EmailOtpType)) {
+  // 3. Validate token_hash and supported verification type (`email` | `recovery` | `email_change`)
+  if (
+    !tokenHash ||
+    !rawType ||
+    !SUPPORTED_OTP_TYPES.has(rawType as SupportedVerificationType)
+  ) {
     return applySecurityHeaders(
       NextResponse.json({ error: 'Invalid or unsupported verification type.' }, { status: 400 })
     );
@@ -168,7 +165,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const otpType = rawType as EmailOtpType;
+  const otpType = rawType as SupportedVerificationType;
   const isRecovery = otpType === 'recovery';
   const defaultNext = DEFAULT_NEXT_BY_TYPE[otpType];
   const safeNext = sanitizeInternalRedirectPath(rawNext, defaultNext);
@@ -186,8 +183,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   // 4. Create response upfront and bind @supabase/ssr getAll/setAll to it
-  const response = NextResponse.json({ redirectTo: safeNext }, { status: 200 });
-  applySecurityHeaders(response);
+  const responseCookiesToApply: Array<{
+    name: string;
+    value: string;
+    options?: Record<string, unknown>;
+  }> = [];
+  const responseHeadersToApply: Record<string, string> = {};
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
@@ -195,30 +196,31 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet, headers) {
-        for (const { name, value, options } of cookiesToSet) {
-          response.cookies.set(name, value, options);
+        for (const cookie of cookiesToSet) {
+          responseCookiesToApply.push(cookie);
         }
         if (headers) {
           for (const [key, value] of Object.entries(headers)) {
-            response.headers.set(key, value);
+            responseHeadersToApply[key] = value;
           }
         }
       },
     },
   });
 
-  // 5. Verify token_hash with GoTrue (no PKCE code_verifier required)
+  // 5. Verify token_hash via Supabase verifyOtp (no PKCE code_verifier needed)
   const { data: verifyData, error: verifyError } = await supabase.auth.verifyOtp({
     type: otpType,
     token_hash: tokenHash,
   });
 
   if (verifyError) {
-    const errorResponse = NextResponse.json(
-      { error: mapErrorMessage(verifyError.message, isRecovery) },
-      { status: 422 }
+    return applySecurityHeaders(
+      NextResponse.json(
+        { error: mapErrorMessage(verifyError.message, isRecovery) },
+        { status: 422 }
+      )
     );
-    return applySecurityHeaders(errorResponse);
   }
 
   // 6. Enforce Customer / Staff isolation on storefront email verification
@@ -229,32 +231,78 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       });
       if (isStaff === true) {
         await supabase.auth.signOut();
-        const blockedResponse = NextResponse.json(
+        const blocked = NextResponse.json(
           {
             error:
               'Administrative and staff accounts cannot verify via the customer storefront. Please use the Staff Admin Portal.',
           },
           { status: 403 }
         );
-        // Copy cleared session cookies onto blockedResponse
-        for (const cookie of response.cookies.getAll()) {
-          blockedResponse.cookies.set(cookie);
+        for (const c of responseCookiesToApply) {
+          blocked.cookies.set(c.name, c.value, c.options);
         }
-        return applySecurityHeaders(blockedResponse);
+        return applySecurityHeaders(blocked);
       }
     } catch {
       // Non-fatal: AuthContext also enforces staff isolation on storefront load
     }
   }
 
-  // 7. Mark genuine password recovery sessions with an HttpOnly short-lived cookie
-  // so normal logged-in sessions cannot be mistaken for a recovery session.
+  // 7. Handle Secure Email Change (1st of 2 confirmations vs final confirmation)
+  let finalRedirect = safeNext;
+  let emailChangePending = false;
+
+  if (otpType === 'email_change') {
+    const pendingNewEmail = verifyData.user?.new_email;
+    if (pendingNewEmail) {
+      // Secure Email Change is active and one address still requires confirmation.
+      emailChangePending = true;
+      const targetBase = verifyData.session ? safeNext : '/login';
+      const url = new URL(targetBase, origin);
+      url.searchParams.set('email_change', 'pending');
+      finalRedirect = `${url.pathname}${url.search}`;
+    } else if (verifyData.user?.id && verifyData.user.email) {
+      // Email change completed — synchronize public.profiles.email
+      try {
+        await supabase
+          .from('profiles')
+          .update({
+            email: verifyData.user.email,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', verifyData.user.id);
+      } catch {
+        // Non-fatal: profile read also falls back to auth user email
+      }
+      const url = new URL(safeNext, origin);
+      url.searchParams.set('email_change', 'completed');
+      finalRedirect = `${url.pathname}${url.search}`;
+    }
+  }
+
+  // 8. Build final response and attach all SSR cookies + security headers
+  const response = NextResponse.json(
+    {
+      redirectTo: finalRedirect,
+      emailChangePending,
+    },
+    { status: 200 }
+  );
+
+  for (const c of responseCookiesToApply) {
+    response.cookies.set(c.name, c.value, c.options);
+  }
+  for (const [key, value] of Object.entries(responseHeadersToApply)) {
+    response.headers.set(key, value);
+  }
+
+  // 9. Mark genuine password recovery sessions with an HttpOnly short-lived cookie
   if (isRecovery) {
     response.cookies.set(RECOVERY_COOKIE_NAME, '1', {
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
-      maxAge: 900, // 15 minutes
+      maxAge: 900,
       secure: process.env.NODE_ENV === 'production',
     });
   } else {
@@ -267,22 +315,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     });
   }
 
-  // 8. Sync public.profiles.email after email_change confirmation completes
-  if (otpType === 'email_change' && verifyData.user?.id && verifyData.user.email) {
-    try {
-      await supabase
-        .from('profiles')
-        .update({
-          email: verifyData.user.email,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', verifyData.user.id);
-    } catch {
-      // Non-fatal: Secure Email Change may be on 1st of 2 confirmations
-    }
-  }
-
-  return response;
+  return applySecurityHeaders(response);
 }
 
 /**

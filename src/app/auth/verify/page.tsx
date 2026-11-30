@@ -10,12 +10,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// Supported token types and their landing copy
+// Supported token types (`email` for signup confirmation, `recovery`, `email_change`)
 const TYPE_COPY: Record<
   string,
   { heading: string; body: string; buttonLabel: string; nextDefault: string }
 > = {
-  signup: {
+  email: {
     heading: 'Confirm Your Account',
     body: 'Click the button below to verify your email address and activate your Elavin Fashion Hub account.',
     buttonLabel: 'Verify Email Address',
@@ -32,24 +32,6 @@ const TYPE_COPY: Record<
     body: 'Click the button below to confirm the change to your email address.',
     buttonLabel: 'Confirm Email Change',
     nextDefault: '/account/profile',
-  },
-  magiclink: {
-    heading: 'Sign In to Elavin',
-    body: 'Click the button below to securely sign in to your Elavin Fashion Hub account.',
-    buttonLabel: 'Sign In',
-    nextDefault: '/account',
-  },
-  invite: {
-    heading: 'Accept Invitation',
-    body: 'Click the button below to accept your invitation and set up your account.',
-    buttonLabel: 'Accept Invitation',
-    nextDefault: '/account',
-  },
-  email: {
-    heading: 'Verify Email Address',
-    body: 'Click the button below to complete your email verification.',
-    buttonLabel: 'Verify Email Address',
-    nextDefault: '/account',
   },
 };
 

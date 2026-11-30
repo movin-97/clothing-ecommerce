@@ -26,6 +26,7 @@ function LoginForm() {
   const returnUrl = getSafeReturnUrl(rawReturnUrl, '/account');
   const authCallbackError = searchParams.get('auth_error');
   const isPasswordResetSuccess = searchParams.get('reset') === 'success';
+  const emailChangeStatus = searchParams.get('email_change');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -120,6 +121,15 @@ function LoginForm() {
               className="border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-xs text-[#047857]"
             >
               Your password has been updated. Please sign in with your new password.
+            </div>
+          )}
+          {emailChangeStatus === 'pending' && !generalError && (
+            <div
+              role="status"
+              className="border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-xs text-[#92400E]"
+            >
+              First email confirmation recorded. Please confirm the verification link sent to your
+              other email address to complete the change, then sign in.
             </div>
           )}
           {generalError && (

@@ -1,13 +1,16 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { User, Mail, Phone, Calendar, ShieldCheck, Edit3 } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { User, Mail, Phone, Calendar, ShieldCheck, Edit3, CheckCircle2, Clock } from 'lucide-react';
 import { useAuth } from '@/features/authentication';
 import { Button, Badge } from '@/components/shared';
 
-export default function MyProfilePage() {
+function MyProfileContent() {
   const { user, customerProfile } = useAuth();
+  const searchParams = useSearchParams();
+  const emailChangeStatus = searchParams.get('email_change');
 
   const displayName = customerProfile?.displayName || user?.displayName || 'Not provided';
   const email = customerProfile?.email || user?.email || 'Not provided';
@@ -43,6 +46,29 @@ export default function MyProfilePage() {
           </Button>
         </Link>
       </div>
+
+      {emailChangeStatus === 'pending' && (
+        <div
+          role="status"
+          className="flex items-start gap-3 border border-[#FDE68A] bg-[#FFFBEB] px-5 py-4 text-xs text-[#92400E]"
+        >
+          <Clock className="h-4 w-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+          <span>
+            First email confirmation recorded. Please check your other email address and confirm
+            the second verification link to complete your email change.
+          </span>
+        </div>
+      )}
+
+      {emailChangeStatus === 'completed' && (
+        <div
+          role="status"
+          className="flex items-start gap-3 border border-[#A7F3D0] bg-[#ECFDF5] px-5 py-4 text-xs text-[#047857]"
+        >
+          <CheckCircle2 className="h-4 w-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+          <span>Your email address has been verified and updated successfully.</span>
+        </div>
+      )}
 
       {/* Details Card */}
       <div className="bg-[#FFFFFF] border border-[#E8E5DF] divide-y divide-[#E8E5DF] shadow-xs">
@@ -103,5 +129,13 @@ export default function MyProfilePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function MyProfilePage() {
+  return (
+    <Suspense fallback={null}>
+      <MyProfileContent />
+    </Suspense>
   );
 }
