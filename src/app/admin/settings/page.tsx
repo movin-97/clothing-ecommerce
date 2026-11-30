@@ -39,7 +39,7 @@ const SETTINGS_SECTIONS = [
   },
   {
     title: 'Shipping Rules & Couriers',
-    description: 'Complimentary delivery thresholds, express priority fees, 7-day return lifecycles, and approved courier partners.',
+    description: 'Complimentary delivery thresholds, express priority fees, and approved courier partners.',
     href: '/admin/settings/shipping',
     icon: Truck,
     tag: 'Fulfillment',

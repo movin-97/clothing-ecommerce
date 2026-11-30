@@ -704,7 +704,7 @@ export function ProductPurchaseForm({
           </div>
           <div className="flex items-center gap-1.5">
             <Check className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
-            <span>{returnWindowDays || 7}-Day Easy Returns &amp; Exchanges</span>
+            <span>Size Exchange &amp; Defect-Only Return Policy</span>
           </div>
         </div>
       </div>

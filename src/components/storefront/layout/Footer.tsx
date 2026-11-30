@@ -101,7 +101,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/returns" className="inline-block py-1 hover:text-[#141413] transition">
-                  7-Day Returns &amp; Exchanges
+                  Defect Returns &amp; Size Exchanges
                 </Link>
               </li>
               <li>

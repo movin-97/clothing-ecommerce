@@ -527,27 +527,85 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Refund status webhooks
+    // Refund status webhooks (reconciles refund_transactions, orders, order_requests, and timeline)
     const refundEntity = payload?.refund?.entity;
     if (refundEntity?.id && (eventType === 'refund.processed' || eventType === 'refund.failed')) {
       const rzpRefundId = String(refundEntity.id);
       const isSuccess = eventType === 'refund.processed';
       const nowIso = new Date().toISOString();
+      const failureReason = isSuccess
+        ? null
+        : String(refundEntity?.error_description || 'Gateway refund reported failed by Razorpay webhook');
 
-      await supabaseAdmin
-        .from('orders')
-        .update({
-          refund_status: isSuccess ? 'COMPLETED' : 'FAILED',
-          updated_at: nowIso,
-        })
-        .eq('razorpay_refund_id', rzpRefundId);
+      const { data: refundTx } = await supabaseAdmin
+        .from('refund_transactions')
+        .select('id, order_id, order_request_id, amount, status')
+        .eq('razorpay_refund_id', rzpRefundId)
+        .maybeSingle();
+
+      // Never downgrade an already SUCCESSFUL refund
+      if (refundTx && refundTx.status !== 'SUCCESSFUL') {
+        await supabaseAdmin
+          .from('refund_transactions')
+          .update({
+            status: isSuccess ? 'SUCCESSFUL' : 'FAILED',
+            completed_at: isSuccess ? nowIso : null,
+            failure_reason: failureReason,
+            gateway_response: refundEntity,
+            updated_at: nowIso,
+          })
+          .eq('id', refundTx.id);
+      }
+
+      const targetOrderId = refundTx?.order_id || null;
+      if (targetOrderId) {
+        const { data: allOrderRefunds } = await supabaseAdmin
+          .from('refund_transactions')
+          .select('amount, status')
+          .eq('order_id', targetOrderId);
+
+        const totalSuccessful = (allOrderRefunds || [])
+          .filter((r) => r.status === 'SUCCESSFUL')
+          .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+
+        await supabaseAdmin
+          .from('orders')
+          .update({
+            refund_status: isSuccess ? 'COMPLETED' : 'FAILED',
+            refund_amount: totalSuccessful > 0 ? totalSuccessful : refundTx?.amount,
+            refund_error: failureReason,
+            updated_at: nowIso,
+          })
+          .eq('id', targetOrderId);
+
+        await supabaseAdmin.from('order_status_history').insert([
+          {
+            order_id: targetOrderId,
+            status: isSuccess ? 'REFUNDED' : 'REFUND_FAILED',
+            title: isSuccess ? 'Refund Confirmed by Razorpay' : 'Refund Failed',
+            description: isSuccess
+              ? `Razorpay confirmed refund ${rzpRefundId} of ₹${Number(refundTx?.amount || 0).toLocaleString('en-IN')}.`
+              : `Razorpay reported refund ${rzpRefundId} failed: ${failureReason}`,
+          },
+        ]);
+      } else {
+        await supabaseAdmin
+          .from('orders')
+          .update({
+            refund_status: isSuccess ? 'COMPLETED' : 'FAILED',
+            refund_error: failureReason,
+            updated_at: nowIso,
+          })
+          .eq('razorpay_refund_id', rzpRefundId);
+      }
 
       await supabaseAdmin
         .from('order_requests')
         .update({
           status: isSuccess ? 'COMPLETED' : 'REFUND_FAILED',
+          refund_status: isSuccess ? 'COMPLETED' : 'REJECTED',
           refund_completed_at: isSuccess ? nowIso : null,
-          refund_error: isSuccess ? null : 'Gateway refund reported failed by Razorpay webhook',
+          refund_error: failureReason,
           updated_at: nowIso,
         })
         .eq('razorpay_refund_id', rzpRefundId);

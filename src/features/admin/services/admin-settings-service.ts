@@ -29,6 +29,7 @@ export interface GeneralSettings {
   logoUrl?: string;
   supportEmail: string;
   supportPhone: string;
+  whatsappSupportNumber?: string;
   address: string;
   operatingHours: string;
   currency: 'INR';
@@ -124,6 +125,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   logoUrl: '',
   supportEmail: 'concierge@elavinfashionhub.com',
   supportPhone: '+91 22 6900 4800',
+  whatsappSupportNumber: '',
   address: 'Elavin House, 42 Altamount Road, Cumballa Hill, Mumbai, MH 400026, India',
   operatingHours: 'Monday – Saturday, 10:00 AM – 7:00 PM IST',
   currency: 'INR',

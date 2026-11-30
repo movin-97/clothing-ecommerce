@@ -8,6 +8,7 @@ import type {
   OrderStatusHistoryItem,
   CustomerOrderRequest,
   CustomerNotification,
+  CustomerRefundTransaction,
   OrderFilterTab,
   CreateCancellationPayload,
   CreateReturnPayload,
@@ -341,19 +342,43 @@ export async function fetchCustomerOrderRequests(
     if (!error && data) {
       return data.map((row) => ({
         id: String(row.id),
+        requestNumber: row.request_number
+          ? String(row.request_number)
+          : `REQ-${String(row.id).slice(0, 8).toUpperCase()}`,
         orderId: String(row.order_id),
         customerId: String(row.customer_id),
         requestType: row.request_type as CustomerOrderRequest['requestType'],
         status: row.status as CustomerOrderRequest['status'],
         items: (Array.isArray(row.items) ? row.items : []) as OrderItemDetail[],
+        defectType: row.defect_type ? String(row.defect_type) : null,
         reason: String(row.reason),
         customerNotes: row.customer_notes ? String(row.customer_notes) : null,
         photos: Array.isArray(row.photos) ? row.photos : [],
+        hasUnboxingVideoConfirmed: Boolean(row.has_unboxing_video_confirmed),
+        unboxingVideoUrl: row.unboxing_video_url ? String(row.unboxing_video_url) : null,
+        videoVerificationStatus: row.video_verification_status
+          ? (String(row.video_verification_status) as CustomerOrderRequest['videoVerificationStatus'])
+          : 'PENDING',
+        videoReceivedAt: row.video_received_at ? String(row.video_received_at) : null,
+        videoVerifiedAt: row.video_verified_at ? String(row.video_verified_at) : null,
+        adminVideoNotes: row.admin_video_notes ? String(row.admin_video_notes) : null,
+        adminReviewHistory: Array.isArray(row.admin_review_history)
+          ? (row.admin_review_history as CustomerOrderRequest['adminReviewHistory'])
+          : [],
         requestedExchangeSize: row.requested_exchange_size ? String(row.requested_exchange_size) : null,
+        replacementCourier: row.replacement_courier ? String(row.replacement_courier) : null,
+        replacementTrackingNumber: row.replacement_tracking_number
+          ? String(row.replacement_tracking_number)
+          : null,
+        replacementDispatchedAt: row.replacement_dispatched_at
+          ? String(row.replacement_dispatched_at)
+          : null,
         refundAmount: Number(row.refund_amount || 0),
         adminNotes: row.admin_notes ? String(row.admin_notes) : null,
         razorpayRefundId: row.razorpay_refund_id ? String(row.razorpay_refund_id) : null,
         refundError: row.refund_error ? String(row.refund_error) : null,
+        refundInitiatedAt: row.refund_initiated_at ? String(row.refund_initiated_at) : null,
+        refundCompletedAt: row.refund_completed_at ? String(row.refund_completed_at) : null,
         receivedAt: row.received_at ? String(row.received_at) : null,
         inspectedAt: row.inspected_at ? String(row.inspected_at) : null,
         inspectionOutcome: row.inspection_outcome ? String(row.inspection_outcome) : null,
@@ -457,34 +482,149 @@ export async function submitCancellationRequest(
 }
 
 /**
- * Normal product returns are prohibited across Elavin Fashion Hub.
- * Size Exchange is the only post-delivery resolution option.
+ * Fetch customer refund transaction attempts for an order (RLS-protected).
  */
-export async function submitReturnRequest(
-  _payload: CreateReturnPayload
-): Promise<{ success: boolean; message: string }> {
-  throw new Error(
-    'Elavin Fashion Hub does not accept normal product returns. Please use Size Exchange for eligible delivered orders.'
-  );
+export async function fetchCustomerOrderRefunds(
+  orderId: string
+): Promise<CustomerRefundTransaction[]> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return [];
+
+  try {
+    const { data, error } = await supabase
+      .from('refund_transactions')
+      .select('*')
+      .eq('order_id', orderId)
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      return data.map((row) => ({
+        id: String(row.id),
+        orderId: String(row.order_id),
+        orderRequestId: row.order_request_id ? String(row.order_request_id) : null,
+        parentRefundId: row.parent_refund_id ? String(row.parent_refund_id) : null,
+        razorpayRefundId: row.razorpay_refund_id ? String(row.razorpay_refund_id) : null,
+        amount: Number(row.amount || 0),
+        currency: String(row.currency || 'INR'),
+        status: String(row.status) as CustomerRefundTransaction['status'],
+        failureReason: row.failure_reason ? String(row.failure_reason) : null,
+        notes: row.notes ? String(row.notes) : null,
+        initiatedAt: String(row.initiated_at || row.created_at),
+        completedAt: row.completed_at ? String(row.completed_at) : null,
+      }));
+    }
+  } catch (err) {
+    console.warn('[order-service] Refund transactions fetch error:', err);
+  }
+
+  return [];
 }
 
 /**
- * Fetch available inventory sizes (> 0 available_stock) for a specific SKU.
+ * Defect-only product return request with mandatory unboxing video confirmation (shared via WhatsApp).
+ * Ordinary change-of-mind returns are prohibited.
+ */
+export async function submitReturnRequest(
+  payload: CreateReturnPayload
+): Promise<{ success: boolean; requestId: string; requestNumber: string; message: string }> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error('Database client not available');
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error('Customer must be authenticated');
+
+  if (!payload.hasUnboxingVideoConfirmed) {
+    throw new Error(
+      'You must confirm that a complete, unedited unboxing video is available to share on WhatsApp.'
+    );
+  }
+
+  if (!payload.defectType) {
+    throw new Error('Please select the defect or damage reason.');
+  }
+
+  if (!payload.items || payload.items.length !== 1) {
+    throw new Error('Please select one delivered item for the defect return request.');
+  }
+
+  const item = payload.items[0]!;
+  const computedItemAmount = Number(
+    (item.lineTotal || Number(item.price || 0) * Math.max(1, item.quantity || 1)).toFixed(2)
+  );
+
+  const record = {
+    order_id: payload.orderId,
+    customer_id: user.id,
+    request_type: 'RETURN',
+    status: 'AWAITING_VIDEO',
+    defect_type: payload.defectType,
+    reason: payload.reason.trim(),
+    customer_notes: payload.customerNotes?.trim() || null,
+    items: payload.items,
+    product_id: item.productId,
+    original_sku: item.sku,
+    original_color: item.selectedColor,
+    original_size: item.selectedSize,
+    has_unboxing_video_confirmed: true,
+    video_verification_status: 'PENDING',
+    refund_amount: computedItemAmount,
+  };
+
+  const { data, error } = await supabase
+    .from('order_requests')
+    .insert(record)
+    .select('id, request_number')
+    .single();
+
+  if (error || !data) {
+    if (error?.code === 'PGRST204' || error?.message?.includes('schema cache')) {
+      throw new Error(
+        'Return request schema update is pending in Supabase. Please apply migration 20261130000001_consolidated_order_requests_and_refunds.sql and reload the schema cache.'
+      );
+    }
+    throw new Error(error?.message || 'Failed to submit defect return request.');
+  }
+
+  const requestId = String(data.id);
+  const requestNumber = data.request_number
+    ? String(data.request_number)
+    : `REQ-${requestId.slice(0, 8).toUpperCase()}`;
+
+  return {
+    success: true,
+    requestId,
+    requestNumber,
+    message: `Defect return request ${requestNumber} submitted. Please send your complete unboxing video via WhatsApp for verification.`,
+  };
+}
+
+/**
+ * Fetch available inventory sizes (> 0 available_stock) for a product & color.
  * Used by Size Exchange UI so customers only see truly in-stock alternative sizes.
  */
 export async function fetchAvailableExchangeSizes(
-  sku: string
+  productIdOrSku: string,
+  color?: string
 ): Promise<Array<{ size: string; availableStock: number }>> {
   const supabase = getSupabaseBrowserClient();
-  if (!supabase || !sku.trim()) return [];
+  if (!supabase || !productIdOrSku.trim()) return [];
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('inventory')
-    .select('size, available_stock')
-    .eq('sku', sku.trim())
+    .select('size, available_stock, color')
     .gt('available_stock', 0);
 
+  if (color && color.trim()) {
+    query = query.eq('product_id', productIdOrSku.trim()).ilike('color', color.trim());
+  } else {
+    query = query.eq('sku', productIdOrSku.trim());
+  }
+
+  const { data, error } = await query;
   if (error || !Array.isArray(data)) return [];
+
   return data.map((row) => ({
     size: String(row.size),
     availableStock: Number(row.available_stock || 0),
@@ -492,7 +632,7 @@ export async function fetchAvailableExchangeSizes(
 }
 
 /**
- * Submit an item size exchange request with mandatory unboxing video proof
+ * Submit an item size exchange request (no video upload required).
  */
 export async function submitExchangeRequest(
   payload: CreateExchangePayload
@@ -503,10 +643,7 @@ export async function submitExchangeRequest(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Customer must be authenticated');
 
-  if (!payload.unboxingVideoUrl?.trim()) {
-    throw new Error('Continuous unboxing video proof is mandatory for all exchange requests.');
-  }
-
+  const item = payload.items[0];
   const record = {
     order_id: payload.orderId,
     customer_id: user.id,
@@ -516,35 +653,21 @@ export async function submitExchangeRequest(
     requested_exchange_size: payload.requestedExchangeSize,
     customer_notes: payload.customerNotes || null,
     items: payload.items,
-    unboxing_video_url: payload.unboxingVideoUrl.trim(),
-    video_verification_status: 'PENDING',
+    product_id: item?.productId || null,
+    original_sku: item?.sku || null,
+    original_color: item?.selectedColor || null,
+    original_size: item?.selectedSize || null,
     refund_amount: 0,
   };
 
-  let { error } = await supabase.from('order_requests').insert(record);
-  if (error && (error.code === 'PGRST204' || error.message?.includes('unboxing_video_url'))) {
-    const fallbackRecord = {
-      order_id: payload.orderId,
-      customer_id: user.id,
-      request_type: 'EXCHANGE',
-      status: 'PENDING',
-      reason: payload.reason,
-      requested_exchange_size: payload.requestedExchangeSize,
-      customer_notes: `${payload.customerNotes ? payload.customerNotes + '\n' : ''}[Unboxing Video Proof: ${payload.unboxingVideoUrl.trim()}]`,
-      items: payload.items,
-      refund_amount: 0,
-    };
-    const retry = await supabase.from('order_requests').insert(fallbackRecord);
-    error = retry.error;
-  }
-
+  const { error } = await supabase.from('order_requests').insert(record);
   if (error) {
     throw new Error(error.message || 'Failed to submit exchange request');
   }
 
   return {
     success: true,
-    message: `Exchange request for Size ${payload.requestedExchangeSize} and unboxing video proof submitted for Admin review.`,
+    message: `Size exchange request for Size ${payload.requestedExchangeSize} submitted for Admin review.`,
   };
 }
 

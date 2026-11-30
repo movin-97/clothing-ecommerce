@@ -79,7 +79,7 @@ export function RefundTracker({
               {notes ||
                 (isFailed
                   ? 'The automated gateway refund could not be settled yet. Our finance team has been alerted to retry or process manually.'
-                  : 'The return shipment did not pass physical quality criteria or fell outside our 7-day policy window.')}
+                  : 'The defect return request did not pass manual unboxing video verification or eligibility criteria.')}
             </p>
           </div>
         </div>

@@ -36,6 +36,12 @@ export interface AdminPaymentListItem {
   orderStatus: string;
   paymentMethod: string;
   currency: string;
+  refundStatus: string;
+  refundAmount: number;
+  razorpayRefundId: string | null;
+  refundError: string | null;
+  failedRefundId: string | null;
+  failedRefundAmount: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -44,9 +50,11 @@ export interface AdminFinancialKPIs {
   grossSettled: number;
   netCaptured: number;
   gstCollected: number;
+  totalRefundedVolume: number;
   successfulCount: number;
   pendingCount: number;
   failedCount: number;
+  failedRefundCount: number;
   totalTransactions: number;
 }
 
@@ -158,13 +166,58 @@ export async function fetchAdminPayments(options: {
     }
   }
 
+  // Fetch latest refund_transactions for failed retry eligibility and accurate refund totals
+  const refundTxByOrder = new Map<
+    string,
+    { failedId: string | null; failedAmount: number | null; failedReason: string | null; latestRzpId: string | null; successfulSum: number }
+  >();
+  let failedRefundCount = 0;
+  let totalRefundedVolume = 0;
+  try {
+    const { data: refundRows } = await supabase
+      .from('refund_transactions')
+      .select('id, order_id, amount, status, failure_reason, razorpay_refund_id, created_at')
+      .order('created_at', { ascending: false });
+
+    if (refundRows) {
+      for (const r of refundRows) {
+        const oid = String(r.order_id);
+        const existing = refundTxByOrder.get(oid) || {
+          failedId: null,
+          failedAmount: null,
+          failedReason: null,
+          latestRzpId: null,
+          successfulSum: 0,
+        };
+        if (r.status === 'SUCCESSFUL') {
+          existing.successfulSum += Number(r.amount || 0);
+          totalRefundedVolume += Number(r.amount || 0);
+        }
+        if (r.status === 'FAILED' && !existing.failedId) {
+          existing.failedId = String(r.id);
+          existing.failedAmount = Number(r.amount || 0);
+          existing.failedReason = r.failure_reason ? String(r.failure_reason) : null;
+          failedRefundCount += 1;
+        }
+        if (!existing.latestRzpId && r.razorpay_refund_id) {
+          existing.latestRzpId = String(r.razorpay_refund_id);
+        }
+        refundTxByOrder.set(oid, existing);
+      }
+    }
+  } catch {
+    // Non-fatal if migration not yet applied
+  }
+
   const kpis: AdminFinancialKPIs = {
     grossSettled,
     netCaptured,
     gstCollected,
+    totalRefundedVolume,
     successfulCount,
     pendingCount,
     failedCount,
+    failedRefundCount,
     totalTransactions: allOrders.length,
   };
 
@@ -191,10 +244,15 @@ export async function fetchAdminPayments(options: {
       paymentMethod = 'Online Gateway (Direct)';
     }
 
+    const txSummary = refundTxByOrder.get(o.id);
+    const rowRecord = o as unknown as Record<string, unknown>;
+    const orderRefundStatus = String(rowRecord.refund_status || 'NONE').toUpperCase();
+    const orderRefundAmount = txSummary?.successfulSum || Number(rowRecord.refund_amount || 0);
+
     return {
       id: o.id,
       orderId: o.id,
-      orderNumber: (o as any).order_number || `ORD-${o.id.slice(0, 8).toUpperCase()}`,
+      orderNumber: String(rowRecord.order_number || `ORD-${o.id.slice(0, 8).toUpperCase()}`),
       customerId: o.customer_id,
       customerName,
       customerEmail,
@@ -209,6 +267,17 @@ export async function fetchAdminPayments(options: {
       orderStatus: o.order_status || 'PENDING_PAYMENT',
       paymentMethod,
       currency: 'INR',
+      refundStatus: orderRefundStatus,
+      refundAmount: orderRefundAmount,
+      razorpayRefundId:
+        txSummary?.latestRzpId ||
+        (rowRecord.razorpay_refund_id ? String(rowRecord.razorpay_refund_id) : null),
+      refundError:
+        txSummary?.failedReason ||
+        (rowRecord.refund_error ? String(rowRecord.refund_error) : null),
+      failedRefundId: orderRefundStatus === 'FAILED' ? txSummary?.failedId || null : null,
+      failedRefundAmount:
+        orderRefundStatus === 'FAILED' ? txSummary?.failedAmount || orderRefundAmount || null : null,
       createdAt: o.created_at,
       updatedAt: o.updated_at,
     };
@@ -618,18 +687,35 @@ export async function updateAdminRefundStatus(
 }
 
 /**
- * Execute an authoritative Razorpay payment refund via the process-razorpay-refund Edge Function.
- * Resolves WKF-02: replaces client-side status flag update with trusted server-side gateway execution.
+ * Execute an authoritative Razorpay payment refund (or retry) via the process-razorpay-refund Edge Function.
  */
 export async function executeRazorpayRefund(
   orderId: string,
   amount?: number,
-  notes?: string
-): Promise<{ success: boolean; message: string; refundId: string }> {
+  notes?: string,
+  options?: {
+    requestId?: string | null;
+    retryOfRefundId?: string | null;
+    idempotencyKey?: string;
+  }
+): Promise<{
+  success: boolean;
+  refundStatus: string;
+  message: string;
+  refundId: string;
+  refundTransactionId?: string | null;
+}> {
   const supabase = getClient();
 
   const { data, error } = await supabase.functions.invoke('process-razorpay-refund', {
-    body: { orderId, amount, notes },
+    body: {
+      orderId,
+      amount,
+      notes,
+      requestId: options?.requestId ?? null,
+      retryOfRefundId: options?.retryOfRefundId ?? null,
+      idempotencyKey: options?.idempotencyKey,
+    },
   });
 
   if (error) {
@@ -638,14 +724,28 @@ export async function executeRazorpayRefund(
   }
 
   if (data?.error) {
-    throw new Error(data.error);
+    throw new Error(String(data.error));
   }
 
   return {
-    success: true,
-    message: data?.message || 'Refund successfully executed',
-    refundId: data?.refundId,
+    success: Boolean(data?.success ?? true),
+    refundStatus: String(data?.refundStatus || 'PROCESSING'),
+    message: String(data?.message || 'Refund initiated'),
+    refundId: String(data?.refundId || ''),
+    refundTransactionId: data?.refundTransactionId ? String(data.refundTransactionId) : null,
   };
+}
+
+export async function retryFailedRazorpayRefund(params: {
+  orderId: string;
+  refundTransactionId: string;
+  amount?: number;
+  notes?: string;
+}) {
+  return executeRazorpayRefund(params.orderId, params.amount, params.notes, {
+    retryOfRefundId: params.refundTransactionId,
+    idempotencyKey: `retry-${params.refundTransactionId}`,
+  });
 }
 
 // ------------------------------------------------------------------------------

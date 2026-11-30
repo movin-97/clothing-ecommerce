@@ -368,12 +368,12 @@ export default function AdminOverviewPage() {
             </Link>
 
             <Link
-              href="/admin/returns"
+              href="/admin/orders"
               className="p-3.5 bg-[#FBFBF9] border border-[#E8E5DF] hover:border-[#141413] transition group"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[10px] uppercase font-semibold text-[#6B21A8] tracking-wider">
-                  Return Desk
+                  Order Requests
                 </span>
                 <RotateCcw className="h-3.5 w-3.5 text-[#6B21A8]" />
               </div>

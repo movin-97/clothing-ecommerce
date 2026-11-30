@@ -2,12 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { X, Check, Video, Trash2 } from 'lucide-react';
-import { Button, Spinner, toast } from '@/components/shared';
+import { X, Check } from 'lucide-react';
+import { Button, toast } from '@/components/shared';
 import type { CustomerOrder } from '../types';
 import {
   submitExchangeRequest,
-  uploadReturnUnboxingVideo,
   fetchAvailableExchangeSizes,
 } from '../services/order-service';
 
@@ -41,8 +40,6 @@ export function ExchangeModal({
   const [requestedSize, setRequestedSize] = useState<string>('');
   const [reason, setReason] = useState(EXCHANGE_REASONS[0]);
   const [notes, setNotes] = useState('');
-  const [unboxingVideoUrl, setUnboxingVideoUrl] = useState('');
-  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [inStockSizes, setInStockSizes] = useState<Record<string, number> | null>(null);
   const [isCheckingStock, setIsCheckingStock] = useState(false);
@@ -51,12 +48,12 @@ export function ExchangeModal({
   const currentSku = currentItem?.sku || '';
 
   useEffect(() => {
-    if (!isOpen || !currentSku) return;
+    if (!isOpen || !currentItem?.productId) return;
     let active = true;
     Promise.resolve().then(() => {
       if (active) setIsCheckingStock(true);
     });
-    fetchAvailableExchangeSizes(currentSku)
+    fetchAvailableExchangeSizes(currentItem.productId, currentItem.selectedColor)
       .then((rows) => {
         if (!active) return;
         const map: Record<string, number> = {};
@@ -71,7 +68,7 @@ export function ExchangeModal({
     return () => {
       active = false;
     };
-  }, [isOpen, currentSku]);
+  }, [isOpen, currentItem?.productId, currentItem?.selectedColor]);
 
   if (!isOpen) return null;
 
@@ -79,36 +76,8 @@ export function ExchangeModal({
   const boundedQty = Math.min(maxQty, Math.max(1, exchangeQty));
   const eligibleSizes = AVAILABLE_SIZES.filter((sz) => {
     if (currentItem && sz === currentItem.selectedSize) return false;
-    if (inStockSizes === null) return true;
-    return (inStockSizes[sz.toUpperCase()] ?? 0) >= boundedQty;
+    return true;
   });
-
-  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    const file = files[0];
-    if (file.size > 50 * 1024 * 1024) {
-      toast.error('Video Too Large', {
-        description: 'Unboxing video must be under 50 MB.',
-      });
-      return;
-    }
-
-    setIsUploadingVideo(true);
-    try {
-      const storagePath = await uploadReturnUnboxingVideo(order.customerId, order.id, file);
-      setUnboxingVideoUrl(storagePath);
-      toast.success('Unboxing Video Attached', {
-        description: 'Continuous unboxing video proof uploaded for Admin verification.',
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Video upload failed';
-      toast.error('Upload Error', { description: msg });
-    } finally {
-      setIsUploadingVideo(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,12 +85,6 @@ export function ExchangeModal({
     if (!requestedSize) {
       toast.error('Size Required', {
         description: 'Please select your desired replacement size.',
-      });
-      return;
-    }
-    if (!unboxingVideoUrl.trim()) {
-      toast.error('Unboxing Video Required', {
-        description: 'Please upload your continuous unboxing video proof before submitting.',
       });
       return;
     }
@@ -142,7 +105,6 @@ export function ExchangeModal({
         reason,
         requestedExchangeSize: requestedSize,
         customerNotes: notes.trim() || undefined,
-        unboxingVideoUrl: unboxingVideoUrl.trim(),
       });
 
       toast.success('Exchange Logged', {
@@ -207,11 +169,10 @@ export function ExchangeModal({
                         setExchangeQty(1);
                         setRequestedSize('');
                       }}
-                      className={`w-full text-left flex items-center gap-3 p-2.5 border transition ${
-                        isSelected
-                          ? 'border-[#141413] bg-[#FBFBF9] ring-1 ring-[#141413]'
-                          : 'border-[#E8E5DF] hover:bg-[#F4F1EA]/50'
-                      }`}
+                      className={`w-full text-left flex items-center gap-3 p-2.5 border transition ${isSelected
+                        ? 'border-[#141413] bg-[#FBFBF9] ring-1 ring-[#141413]'
+                        : 'border-[#E8E5DF] hover:bg-[#F4F1EA]/50'
+                        }`}
                     >
                       <div className="relative h-12 w-10 shrink-0 bg-[#F4F1EA] overflow-hidden">
                         <Image
@@ -268,11 +229,7 @@ export function ExchangeModal({
                 Choose Replacement Size (Same Product &amp; Color Only) *
               </label>
               {isCheckingStock ? (
-                <p className="text-xs text-[#706E6B] py-2">Checking live size availability...</p>
-              ) : eligibleSizes.length === 0 ? (
-                <div className="p-3 border border-amber-200 bg-amber-50 text-xs text-amber-900">
-                  No alternative sizes are currently available in inventory for this garment and color.
-                </div>
+                <p className="text-xs text-[#706E6B] py-2">Loading size options...</p>
               ) : (
                 <div className="grid grid-cols-5 gap-2">
                   {eligibleSizes.map((sz) => {
@@ -282,11 +239,10 @@ export function ExchangeModal({
                         type="button"
                         key={sz}
                         onClick={() => setRequestedSize(sz)}
-                        className={`py-2 text-xs font-medium border text-center transition ${
-                          isChosen
-                            ? 'border-[#141413] bg-[#141413] text-white'
-                            : 'border-[#E8E5DF] bg-white text-[#141413] hover:border-[#141413]'
-                        }`}
+                        className={`py-2 text-xs font-medium border text-center transition ${isChosen
+                          ? 'border-[#141413] bg-[#141413] text-white'
+                          : 'border-[#E8E5DF] bg-white text-[#141413] hover:border-[#141413]'
+                          }`}
                       >
                         {sz}
                       </button>
@@ -297,7 +253,7 @@ export function ExchangeModal({
             </div>
 
             <div className="p-2.5 bg-[#FBFBF9] border border-[#E8E5DF] text-[11px] text-[#706E6B] leading-relaxed">
-              <strong className="text-[#141413]">Size Exchange Policy:</strong> Elavin Fashion Hub offers size exchange only for eligible delivered orders (same product and color). Normal product returns or refunds are not supported. Admin approval and quality inspection are required.
+              <strong className="text-[#141413]">Size Exchange Policy:</strong> Elavin Fashion Hub offers size exchange for eligible delivered orders (same product and color). Requests are subject to admin review and replacement size availability confirmation. No stock is reserved until approved.
             </div>
 
             {/* 3. Reason */}
@@ -321,46 +277,7 @@ export function ExchangeModal({
               </select>
             </div>
 
-            {/* 4. Mandatory Unboxing Video Proof */}
-            <div className="p-3.5 border border-[#141413] bg-[#F4F1EA]/60 space-y-2">
-              <label className="block text-xs font-semibold text-[#141413]">
-                Continuous Unboxing Video Proof * (Mandatory)
-              </label>
-              <p className="text-[11px] text-[#55534E] leading-relaxed">
-                Upload a continuous unboxing video showing the sealed package and garment received (Max 50 MB).
-              </p>
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-2 border border-[#141413] bg-white text-xs font-medium text-[#141413] hover:bg-[#141413] hover:text-white transition">
-                  <Video className="h-3.5 w-3.5" />
-                  {isUploadingVideo ? 'Uploading Video...' : unboxingVideoUrl ? 'Replace Video' : 'Upload Unboxing Video'}
-                  <input
-                    type="file"
-                    accept="video/mp4,video/webm,video/quicktime,video/*"
-                    onChange={handleVideoUpload}
-                    disabled={isUploadingVideo || isSubmitting}
-                    className="hidden"
-                  />
-                </label>
-                {isUploadingVideo && <Spinner size="sm" />}
-              </div>
-              {unboxingVideoUrl && (
-                <div className="flex items-center justify-between gap-2 bg-white border border-[#E8E5DF] px-2.5 py-1.5 text-[11px] text-emerald-800">
-                  <span className="truncate font-medium">
-                    Attached: {unboxingVideoUrl.split('/').pop()}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setUnboxingVideoUrl('')}
-                    className="text-[#991B1B] hover:text-[#B91C1C] shrink-0 cursor-pointer"
-                    aria-label="Remove unboxing video"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* 5. Notes */}
+            {/* 4. Notes */}
             <div>
               <label htmlFor="exchange-notes" className="block text-xs font-medium text-[#141413] mb-1.5">
                 Fit Specifications / Tailoring Notes
@@ -370,7 +287,7 @@ export function ExchangeModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 disabled={isSubmitting}
-                rows={2}
+                rows={5}
                 placeholder="E.g. Bust fit is perfect but hip area requires extra ease..."
                 className="w-full border border-[#E8E5DF] bg-white p-2.5 text-xs text-[#141413] placeholder-[#9E8975] focus:border-[#141413] focus:outline-none resize-none"
               />
@@ -392,7 +309,7 @@ export function ExchangeModal({
                 size="sm"
                 isLoading={isSubmitting}
                 loadingText="Processing..."
-                disabled={isSubmitting || isUploadingVideo || !requestedSize || !unboxingVideoUrl}
+                disabled={isSubmitting || !requestedSize}
               >
                 Request Size Exchange
               </Button>

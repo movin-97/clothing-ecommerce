@@ -30,6 +30,7 @@ import {
   Pagination,
   ErrorState,
   StatusBadge,
+  ConfirmationDialog,
   type Column,
 } from '@/components/admin';
 import { PermissionGuard } from '@/features/admin';
@@ -37,10 +38,11 @@ import { useStaffAuth } from '@/features/admin/context/StaffAuthContext';
 import {
   fetchAdminPayments,
   reconcilePaymentWithGateway,
+  retryFailedRazorpayRefund,
   type AdminPaymentListItem,
   type AdminFinancialKPIs,
 } from '@/features/admin/services/admin-finance-service';
-import { toast } from '@/components/shared';
+import { Button, toast } from '@/components/shared';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
 
 const formatINR = (amt: number) => {
@@ -84,15 +86,19 @@ export default function AdminPaymentsPage() {
     grossSettled: 0,
     netCaptured: 0,
     gstCollected: 0,
+    totalRefundedVolume: 0,
     successfulCount: 0,
     pendingCount: 0,
     failedCount: 0,
+    failedRefundCount: 0,
     totalTransactions: 0,
   });
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [reconcilingId, setReconcilingId] = useState<string | null>(null);
+  const [retryTarget, setRetryTarget] = useState<AdminPaymentListItem | null>(null);
+  const [isRetryingRefund, setIsRetryingRefund] = useState<boolean>(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -277,14 +283,49 @@ export default function AdminPaymentsPage() {
       ),
     },
     {
+      header: 'Refund Status',
+      accessorKey: 'refundStatus',
+      cell: (row) => (
+        <div className="space-y-0.5">
+          {row.refundStatus && row.refundStatus !== 'NONE' ? (
+            <>
+              <StatusBadge status={row.refundStatus} size="sm" />
+              <div className="text-[10px] text-[#706E6B]">
+                {row.refundAmount > 0 ? formatINR(row.refundAmount) : '—'}
+                {row.razorpayRefundId ? ` · ${row.razorpayRefundId}` : ''}
+              </div>
+              {row.refundError && row.refundStatus === 'FAILED' && (
+                <div className="text-[10px] text-[#B91C1C] max-w-[180px] truncate" title={row.refundError}>
+                  {row.refundError}
+                </div>
+              )}
+            </>
+          ) : (
+            <span className="text-[11px] text-[#9E8975]">Not Requested</span>
+          )}
+        </div>
+      ),
+    },
+    {
       header: 'Settlement Actions',
       className: 'text-right',
       cell: (row) => (
         <div className="flex items-center justify-end gap-1.5">
+          {canRefund && row.refundStatus === 'FAILED' && row.failedRefundId && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setRetryTarget(row)}
+              leftIcon={<RefreshCw className="h-3 w-3" />}
+            >
+              Retry Refund
+            </Button>
+          )}
           <Link
-            href={`/admin/orders/${row.orderId}`}
+            href={`/admin/orders/${row.orderId}?tab=payments`}
             className="p-1.5 text-[#706E6B] hover:text-[#141413] hover:bg-[#F4F1EA] rounded-xs transition-colors"
-            title="View Sales Order Dossier"
+            title="View Order Payments & Refunds"
           >
             <Eye className="h-3.5 w-3.5" />
           </Link>
@@ -306,9 +347,8 @@ export default function AdminPaymentsPage() {
               title="Sync Live with Razorpay Gateway"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${
-                  reconcilingId === row.orderId ? 'animate-spin text-[#9E8975]' : ''
-                }`}
+                className={`h-3.5 w-3.5 ${reconcilingId === row.orderId ? 'animate-spin text-[#9E8975]' : ''
+                  }`}
               />
             </button>
           )}
@@ -331,15 +371,6 @@ export default function AdminPaymentsPage() {
           ]}
           actions={
             <div className="flex items-center gap-2">
-              {canRefund && (
-                <Link
-                  href="/admin/refunds"
-                  className="inline-flex items-center gap-2 px-3 py-1.5 border border-[#E8E5DF] text-[#141413] bg-white hover:bg-[#F4F1EA] text-xs font-medium rounded-xs transition-colors"
-                >
-                  <DollarSign className="h-3.5 w-3.5 text-[#9E8975]" />
-                  <span>Customer Refunds</span>
-                </Link>
-              )}
               <button
                 type="button"
                 onClick={refreshPayments}
@@ -347,9 +378,8 @@ export default function AdminPaymentsPage() {
                 className="inline-flex items-center gap-2 px-3 py-1.5 border border-[#E8E5DF] text-[#141413] bg-white hover:bg-[#F4F1EA] text-xs font-medium rounded-xs transition-colors disabled:opacity-50"
               >
                 <RefreshCw
-                  className={`h-3.5 w-3.5 text-[#9E8975] ${
-                    isRefreshing ? 'animate-spin' : ''
-                  }`}
+                  className={`h-3.5 w-3.5 text-[#9E8975] ${isRefreshing ? 'animate-spin' : ''
+                    }`}
                 />
                 <span>Refresh</span>
               </button>
@@ -358,7 +388,7 @@ export default function AdminPaymentsPage() {
         />
 
         {/* Financial KPI Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3">
           <div className="bg-white p-3.5 rounded-xs border border-[#E8E5DF] space-y-1">
             <div className="flex items-center justify-between text-[#706E6B]">
               <span className="text-[10px] uppercase font-bold tracking-wider">Gross Settled</span>
@@ -392,6 +422,19 @@ export default function AdminPaymentsPage() {
               {formatINR(kpis.gstCollected)}
             </div>
             <div className="text-[10px] text-[#706E6B]">Statutory 5% &amp; 12% GST</div>
+          </div>
+
+          <div className="bg-white p-3.5 rounded-xs border border-[#E8E5DF] space-y-1">
+            <div className="flex items-center justify-between text-[#706E6B]">
+              <span className="text-[10px] uppercase font-bold tracking-wider">Refunds</span>
+              <RefreshCw className="h-3.5 w-3.5 text-[#9E8975]" />
+            </div>
+            <div className="text-base font-bold font-sans text-[#141413]">
+              {formatINR(kpis.totalRefundedVolume)}
+            </div>
+            <div className="text-[10px] text-[#B91C1C]">
+              {kpis.failedRefundCount} failed refund{kpis.failedRefundCount === 1 ? '' : 's'}
+            </div>
           </div>
 
           <div className="bg-white p-3.5 rounded-xs border border-[#E8E5DF] space-y-1">
@@ -512,6 +555,35 @@ export default function AdminPaymentsPage() {
             </span>
           </div>
         </div>
+
+        <ConfirmationDialog
+          isOpen={Boolean(retryTarget)}
+          title="Confirm Retry Failed Refund"
+          message={`Retry Razorpay refund of ${retryTarget?.failedRefundAmount ? formatINR(retryTarget.failedRefundAmount) : ''} for order ${retryTarget?.orderNumber || ''}? Failure reason: ${retryTarget?.refundError || 'Gateway error'}.`}
+          confirmLabel="Retry Refund Now"
+          isDestructive
+          isLoading={isRetryingRefund}
+          onConfirm={async () => {
+            if (!retryTarget?.failedRefundId) return;
+            setIsRetryingRefund(true);
+            try {
+              const res = await retryFailedRazorpayRefund({
+                orderId: retryTarget.orderId,
+                refundTransactionId: retryTarget.failedRefundId,
+                amount: retryTarget.failedRefundAmount ?? undefined,
+                notes: `Retry from Payments Ledger for ${retryTarget.orderNumber}`,
+              });
+              toast.success(res.message);
+              setRetryTarget(null);
+              await refreshPayments();
+            } catch (err: unknown) {
+              toast.error(err instanceof Error ? err.message : 'Refund retry failed.');
+            } finally {
+              setIsRetryingRefund(false);
+            }
+          }}
+          onClose={() => setRetryTarget(null)}
+        />
       </div>
     </PermissionGuard>
   );

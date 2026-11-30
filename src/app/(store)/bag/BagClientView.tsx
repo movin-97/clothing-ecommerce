@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ShoppingBag, ArrowLeft, Trash2 } from 'lucide-react';
-import { Breadcrumb } from '@/components/shared';
+import { Breadcrumb, Spinner } from '@/components/shared';
 import { useCart, CartItemRow, CartSummary, CartEmptyState } from '@/features/cart';
 
 export function BagClientView() {
@@ -52,7 +52,8 @@ export function BagClientView() {
         {/* Content Area */}
         {isLoading ? (
           <div className="py-20 text-center text-xs text-[#706E6B] font-light">
-            Loading your shopping bag...
+            <p>Loading your shopping bag</p>
+            <h1 className='mt-5'><Spinner size='lg' /></h1>
           </div>
         ) : items.length === 0 ? (
           <div className="bg-white border border-[#E8E5DF] py-12 rounded-xs shadow-2xs">
@@ -83,7 +84,7 @@ export function BagClientView() {
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Continue Exploring Curations</span>
                 </Link>
-                <span>Free express delivery on all orders across India</span>
+                <span>Express delivery on all orders across India</span>
               </div>
             </div>
 

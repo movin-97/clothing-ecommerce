@@ -62,6 +62,78 @@ export interface AdminOrderStatusHistory {
   createdAt: string;
 }
 
+export interface AdminOrderRequestItem {
+  id: string;
+  requestNumber: string;
+  orderId: string;
+  customerId: string;
+  requestType: 'CANCELLATION' | 'RETURN' | 'EXCHANGE';
+  status: string;
+  previousStatus: string | null;
+  items: AdminOrderItem[];
+  defectType: string | null;
+  reason: string;
+  customerNotes: string | null;
+  hasUnboxingVideoConfirmed: boolean;
+  videoVerificationStatus: 'PENDING' | 'VERIFIED' | 'REJECTED' | 'MISSING';
+  videoReceivedAt: string | null;
+  videoVerifiedAt: string | null;
+  adminVideoNotes: string | null;
+  adminNotes: string | null;
+  adminReviewHistory: Array<{
+    timestamp: string;
+    actor_id?: string | null;
+    from_status?: string | null;
+    to_status: string;
+    video_status?: string | null;
+    note?: string;
+  }>;
+  requestedExchangeSize: string | null;
+  replacementSku: string | null;
+  replacementSize: string | null;
+  replacementCourier: string | null;
+  replacementTrackingNumber: string | null;
+  replacementDispatchedAt: string | null;
+  refundAmount: number;
+  refundStatus: string;
+  razorpayRefundId: string | null;
+  refundError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminPaymentAttemptItem {
+  id: string;
+  attemptNumber: number;
+  razorpayOrderId: string | null;
+  razorpayPaymentId: string | null;
+  paymentMethod: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  failureReason: string | null;
+  rawGatewayStatus: string | null;
+  createdAt: string;
+}
+
+export interface AdminRefundTransactionItem {
+  id: string;
+  orderId: string;
+  orderRequestId: string | null;
+  parentRefundId: string | null;
+  idempotencyKey: string;
+  razorpayPaymentId: string;
+  razorpayRefundId: string | null;
+  amount: number;
+  currency: string;
+  status: 'REQUESTED' | 'PROCESSING' | 'SUCCESSFUL' | 'FAILED';
+  failureReason: string | null;
+  notes: string | null;
+  initiatedBy: string | null;
+  initiatedAt: string;
+  completedAt: string | null;
+}
+
 export interface AdminOrderListItem {
   id: string;
   orderNumber: string;
@@ -137,7 +209,11 @@ export interface AdminOrderDetail {
   refundStatus: string;
   refundAmount: number;
   refundNotes?: string;
+  refundError?: string;
   statusHistory: AdminOrderStatusHistory[];
+  orderRequests: AdminOrderRequestItem[];
+  paymentAttempts: AdminPaymentAttemptItem[];
+  refundTransactions: AdminRefundTransactionItem[];
   createdAt: string;
   updatedAt: string;
 }
@@ -504,6 +580,108 @@ export async function fetchAdminOrderById(orderId: string): Promise<AdminOrderDe
     createdAt: h.created_at,
   }));
 
+  // Fetch consolidated post-purchase requests for this order
+  const { data: requestRows } = await supabase
+    .from('order_requests')
+    .select('*')
+    .eq('order_id', row.id)
+    .order('created_at', { ascending: false });
+
+  const orderRequests: AdminOrderRequestItem[] = (requestRows || []).map((r: any) => ({
+    id: String(r.id),
+    requestNumber: r.request_number
+      ? String(r.request_number)
+      : `REQ-${String(r.id).slice(0, 8).toUpperCase()}`,
+    orderId: String(r.order_id),
+    customerId: String(r.customer_id),
+    requestType: r.request_type as AdminOrderRequestItem['requestType'],
+    status: String(r.status),
+    previousStatus: r.previous_status ? String(r.previous_status) : null,
+    items: (Array.isArray(r.items) ? r.items : []).map(mapRowToAdminOrderItem),
+    defectType: r.defect_type ? String(r.defect_type) : null,
+    reason: String(r.reason || ''),
+    customerNotes: r.customer_notes ? String(r.customer_notes) : null,
+    hasUnboxingVideoConfirmed: Boolean(r.has_unboxing_video_confirmed),
+    videoVerificationStatus: (r.video_verification_status || 'PENDING') as AdminOrderRequestItem['videoVerificationStatus'],
+    videoReceivedAt: r.video_received_at ? String(r.video_received_at) : null,
+    videoVerifiedAt: r.video_verified_at ? String(r.video_verified_at) : null,
+    adminVideoNotes: r.admin_video_notes ? String(r.admin_video_notes) : null,
+    adminNotes: r.admin_notes ? String(r.admin_notes) : null,
+    adminReviewHistory: Array.isArray(r.admin_review_history) ? r.admin_review_history : [],
+    requestedExchangeSize: r.requested_exchange_size ? String(r.requested_exchange_size) : null,
+    replacementSku: r.replacement_sku ? String(r.replacement_sku) : null,
+    replacementSize: r.replacement_size ? String(r.replacement_size) : null,
+    replacementCourier: r.replacement_courier ? String(r.replacement_courier) : null,
+    replacementTrackingNumber: r.replacement_tracking_number
+      ? String(r.replacement_tracking_number)
+      : null,
+    replacementDispatchedAt: r.replacement_dispatched_at
+      ? String(r.replacement_dispatched_at)
+      : null,
+    refundAmount: Number(r.refund_amount || 0),
+    refundStatus: String(r.refund_status || 'NONE'),
+    razorpayRefundId: r.razorpay_refund_id ? String(r.razorpay_refund_id) : null,
+    refundError: r.refund_error ? String(r.refund_error) : null,
+    createdAt: String(r.created_at),
+    updatedAt: String(r.updated_at),
+  }));
+
+  // Fetch payment attempts via checkout_session_uuid (non-fatal)
+  let paymentAttempts: AdminPaymentAttemptItem[] = [];
+  if (row.checkout_session_uuid) {
+    try {
+      const { data: attemptRows } = await supabase
+        .from('payment_attempts')
+        .select('*')
+        .eq('checkout_session_id', row.checkout_session_uuid)
+        .order('attempt_number', { ascending: false });
+      paymentAttempts = (attemptRows || []).map((a: any) => ({
+        id: String(a.id),
+        attemptNumber: Number(a.attempt_number || 1),
+        razorpayOrderId: a.razorpay_order_id ? String(a.razorpay_order_id) : null,
+        razorpayPaymentId: a.razorpay_payment_id ? String(a.razorpay_payment_id) : null,
+        paymentMethod: a.payment_method ? String(a.payment_method) : null,
+        amount: Number(a.amount || 0),
+        currency: String(a.currency || 'INR'),
+        status: String(a.status || 'CREATED'),
+        failureReason: a.failure_reason ? String(a.failure_reason) : null,
+        rawGatewayStatus: a.raw_gateway_status ? String(a.raw_gateway_status) : null,
+        createdAt: String(a.created_at),
+      }));
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  // Fetch refund transactions (non-fatal if migration not yet applied)
+  let refundTransactions: AdminRefundTransactionItem[] = [];
+  try {
+    const { data: refundRows } = await supabase
+      .from('refund_transactions')
+      .select('*')
+      .eq('order_id', row.id)
+      .order('created_at', { ascending: false });
+    refundTransactions = (refundRows || []).map((tx: any) => ({
+      id: String(tx.id),
+      orderId: String(tx.order_id),
+      orderRequestId: tx.order_request_id ? String(tx.order_request_id) : null,
+      parentRefundId: tx.parent_refund_id ? String(tx.parent_refund_id) : null,
+      idempotencyKey: String(tx.idempotency_key),
+      razorpayPaymentId: String(tx.razorpay_payment_id),
+      razorpayRefundId: tx.razorpay_refund_id ? String(tx.razorpay_refund_id) : null,
+      amount: Number(tx.amount || 0),
+      currency: String(tx.currency || 'INR'),
+      status: String(tx.status) as AdminRefundTransactionItem['status'],
+      failureReason: tx.failure_reason ? String(tx.failure_reason) : null,
+      notes: tx.notes ? String(tx.notes) : null,
+      initiatedBy: tx.initiated_by ? String(tx.initiated_by) : null,
+      initiatedAt: String(tx.initiated_at || tx.created_at),
+      completedAt: tx.completed_at ? String(tx.completed_at) : null,
+    }));
+  } catch {
+    // Non-fatal
+  }
+
   const orderNumber = `ORD-${row.id.slice(0, 8).toUpperCase()}`;
 
   return {
@@ -540,7 +718,11 @@ export async function fetchAdminOrderById(orderId: string): Promise<AdminOrderDe
     refundStatus: row.refund_status || 'NONE',
     refundAmount: Number(row.refund_amount) || 0,
     refundNotes: row.refund_notes,
+    refundError: row.refund_error || undefined,
     statusHistory,
+    orderRequests,
+    paymentAttempts,
+    refundTransactions,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -581,6 +763,202 @@ export async function cancelAdminOrderWithReason(
     refundQueued: Boolean(result.refundQueued),
     reason: cleanReason,
   };
+}
+
+/**
+ * Record manual WhatsApp unboxing video receipt / verification for a Defect Return request.
+ */
+export async function recordDefectReturnVideoAction(params: {
+  requestId: string;
+  orderId: string;
+  action: 'VIDEO_RECEIVED' | 'VERIFY_VIDEO' | 'REJECT_VIDEO';
+  note?: string;
+}): Promise<void> {
+  const supabase = getClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const nowIso = new Date().toISOString();
+
+  const updatePayload: Record<string, unknown> = {
+    reviewed_by: user?.id || null,
+    reviewed_at: nowIso,
+    admin_video_notes: params.note?.trim() || null,
+    updated_at: nowIso,
+  };
+
+  let historyTitle = 'Unboxing Video Updated';
+  if (params.action === 'VIDEO_RECEIVED') {
+    updatePayload.status = 'VIDEO_RECEIVED';
+    updatePayload.video_received_at = nowIso;
+    updatePayload.video_verification_status = 'PENDING';
+    historyTitle = 'Unboxing Video Received via WhatsApp';
+  } else if (params.action === 'VERIFY_VIDEO') {
+    updatePayload.status = 'UNDER_REVIEW';
+    updatePayload.video_verification_status = 'VERIFIED';
+    updatePayload.video_verified_by = user?.id || null;
+    updatePayload.video_verified_at = nowIso;
+    historyTitle = 'Unboxing Video Proof Verified';
+  } else {
+    updatePayload.status = 'REJECTED';
+    updatePayload.video_verification_status = 'REJECTED';
+    updatePayload.admin_notes = params.note?.trim() || 'Unboxing video proof rejected.';
+    historyTitle = 'Unboxing Video Proof Rejected';
+  }
+
+  const { error } = await supabase
+    .from('order_requests')
+    .update(updatePayload)
+    .eq('id', params.requestId)
+    .eq('order_id', params.orderId);
+
+  if (error) {
+    throw new Error(error.message || 'Failed to update defect return video verification.');
+  }
+
+  await supabase.from('order_status_history').insert({
+    order_id: params.orderId,
+    status: String(updatePayload.status),
+    title: historyTitle,
+    description: params.note?.trim() || historyTitle,
+    created_by: user?.id || null,
+  });
+
+  await writeAuditLog(supabase, `DEFECT_RETURN_${params.action}`, 'order_requests', params.requestId, {
+    orderId: params.orderId,
+    note: params.note?.trim() || null,
+  });
+}
+
+/**
+ * Approve or reject a Defect Return request (requires video_verification_status = VERIFIED for approval).
+ */
+export async function reviewDefectReturnAction(params: {
+  requestId: string;
+  orderId: string;
+  decision: 'APPROVE' | 'REJECT';
+  note?: string;
+}): Promise<void> {
+  const supabase = getClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const nowIso = new Date().toISOString();
+
+  const { data: reqRow, error: fetchErr } = await supabase
+    .from('order_requests')
+    .select('id, video_verification_status, status')
+    .eq('id', params.requestId)
+    .eq('order_id', params.orderId)
+    .single();
+
+  if (fetchErr || !reqRow) {
+    throw new Error('Defect return request not found.');
+  }
+
+  if (params.decision === 'APPROVE' && reqRow.video_verification_status !== 'VERIFIED') {
+    throw new Error('Unboxing video proof must be verified before approving a defect return.');
+  }
+
+  const nextStatus = params.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+  const { error } = await supabase
+    .from('order_requests')
+    .update({
+      status: nextStatus,
+      refund_status: params.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED',
+      admin_notes: params.note?.trim() || null,
+      reviewed_by: user?.id || null,
+      reviewed_at: nowIso,
+      updated_at: nowIso,
+    })
+    .eq('id', params.requestId);
+
+  if (error) {
+    throw new Error(error.message || 'Failed to update defect return decision.');
+  }
+
+  await supabase.from('order_status_history').insert({
+    order_id: params.orderId,
+    status: nextStatus,
+    title:
+      params.decision === 'APPROVE'
+        ? 'Defect Return Approved (Ready for Refund)'
+        : 'Defect Return Rejected',
+    description: params.note?.trim() || `Admin ${params.decision.toLowerCase()}ed defect return.`,
+    created_by: user?.id || null,
+  });
+
+  await writeAuditLog(
+    supabase,
+    params.decision === 'APPROVE' ? 'DEFECT_RETURN_APPROVED' : 'DEFECT_RETURN_REJECTED',
+    'order_requests',
+    params.requestId,
+    { orderId: params.orderId, note: params.note?.trim() || null }
+  );
+}
+
+/**
+ * Approve or reject a pre-dispatch Cancellation request.
+ * Approval delegates to cancel_order_admin_atomic (preserving inventory & pre-dispatch guard).
+ */
+export async function reviewCancellationRequestAction(params: {
+  requestId: string;
+  orderId: string;
+  decision: 'APPROVE' | 'REJECT';
+  note?: string;
+}): Promise<void> {
+  const supabase = getClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const nowIso = new Date().toISOString();
+
+  if (params.decision === 'APPROVE') {
+    await cancelAdminOrderWithReason(
+      params.orderId,
+      params.note?.trim() || 'Customer cancellation request approved by administrator.'
+    );
+    await supabase
+      .from('order_requests')
+      .update({
+        status: 'APPROVED',
+        refund_status: 'REQUESTED',
+        admin_notes: params.note?.trim() || 'Cancellation approved.',
+        reviewed_by: user?.id || null,
+        reviewed_at: nowIso,
+        updated_at: nowIso,
+      })
+      .eq('id', params.requestId);
+    return;
+  }
+
+  const { error } = await supabase
+    .from('order_requests')
+    .update({
+      status: 'REJECTED',
+      admin_notes: params.note?.trim() || 'Cancellation request rejected.',
+      reviewed_by: user?.id || null,
+      reviewed_at: nowIso,
+      updated_at: nowIso,
+    })
+    .eq('id', params.requestId);
+
+  if (error) {
+    throw new Error(error.message || 'Failed to reject cancellation request.');
+  }
+
+  await supabase.from('order_status_history').insert({
+    order_id: params.orderId,
+    status: 'CANCELLATION_REJECTED',
+    title: 'Cancellation Request Rejected',
+    description: params.note?.trim() || 'Cancellation request rejected by administrator.',
+    created_by: user?.id || null,
+  });
+
+  await writeAuditLog(supabase, 'CANCELLATION_REQUEST_REJECTED', 'order_requests', params.requestId, {
+    orderId: params.orderId,
+    note: params.note?.trim() || null,
+  });
 }
 
 /**

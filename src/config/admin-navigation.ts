@@ -123,16 +123,6 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
     permission: 'PAYMENT_VIEW',
     items: [
       { title: 'Payments Ledger', href: '/admin/payments', icon: CreditCard, permission: 'PAYMENT_VIEW' },
-      { title: 'Customer Refunds', href: '/admin/refunds', icon: DollarSign, permission: 'PAYMENT_REFUND_EXECUTE' },
-    ],
-  },
-  {
-    id: 'exchanges',
-    title: 'Size Exchanges',
-    icon: ArrowLeftRight,
-    permission: 'EXCHANGE_MANAGE',
-    items: [
-      { title: 'Size Exchanges', href: '/admin/exchanges', icon: ArrowLeftRight, permission: 'EXCHANGE_MANAGE' },
     ],
   },
   {

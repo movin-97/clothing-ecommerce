@@ -6,7 +6,7 @@ import { useBusinessSettings } from '@/features/store-settings';
 
 export function AnnouncementBar() {
   const [isVisible, setIsVisible] = useState(true);
-  const { freeShippingThreshold, returnWindowDays } = useBusinessSettings();
+  const { freeShippingThreshold } = useBusinessSettings();
 
   if (!isVisible) return null;
 
@@ -23,7 +23,7 @@ export function AnnouncementBar() {
           Complimentary shipping across India on orders {formattedThreshold} &amp; above
           <span className="mx-2 hidden lg:inline opacity-40">•</span>
           <span className="hidden lg:inline opacity-80">
-            {returnWindowDays || 7}-day doorstep returns &amp; exchanges
+            Size exchanges &amp; defect-only returns
           </span>
         </p>
       </div>

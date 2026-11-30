@@ -150,7 +150,7 @@ export default function AccountOverviewPage() {
             </div>
 
             <p className="mt-4 text-xs font-light text-[#706E6B] leading-relaxed">
-              Track live shipment dispatch status, view GST invoices, and access our 7-day doorstep return and size exchange portal.
+              Track live shipment dispatch status, view GST invoices, and manage size exchanges or defect-return requests.
             </p>
           </div>
 

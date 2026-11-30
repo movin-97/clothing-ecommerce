@@ -33,7 +33,7 @@ import type {
   CreateOrderFunctionResult,
 } from '@/features/checkout/types';
 import type { AddressObject as AddressObjectGlobal } from '@/types';
-import { Button, Spinner, toast, Breadcrumb } from '@/components/shared';
+import { Button, Spinner, toast, Breadcrumb, Badge } from '@/components/shared';
 
 // ---------------------------------------------------------------------------
 // Razorpay browser SDK type declaration
@@ -211,9 +211,24 @@ function OrderReview() {
               {item.name}
             </p>
             <p className="text-xs text-[#706E6B] mt-1">
-              Size: {item.selectedSize} · {item.selectedColor}
+              Size: <span className="border border-[#E8E5DF] bg-[#F4F1EA] px-1.5 py-0.5 text-[10px] font-medium tracking-widest uppercase text-[#141413]">
+                {item.selectedSize}
+              </span>
             </p>
-            <p className="text-xs text-[#9E8975] mt-0.5">Qty: {item.quantity}</p>
+            <p className="text-xs text-[#706E6B] mt-1">
+              Color:  <Badge variant="outline" size="sm">{item.selectedColor && (
+                <span className="flex items-center gap-1 text-[11px]">
+                  <span
+                    className="h-2 w-2 rounded-full border border-black/10"
+                    style={{ backgroundColor: item.colorHex || '#141413' }}
+                  />
+                  <span className="truncate">{item.selectedColor}</span>
+                </span>
+              )}</Badge>
+            </p>
+            <p className="text-xs text-[#9E8975] mt-0.5">Qty: <span className="border border-[#E8E5DF] bg-[#F4F1EA] px-1.5 py-0.5 text-[10px] font-medium tracking-widest uppercase text-[#141413]">
+              {item.quantity}
+            </span></p>
           </div>
           <div className="text-right shrink-0">
             <p className="text-sm font-sans font-medium tabular-nums text-[#141413]">
@@ -713,7 +728,7 @@ export default function CheckoutClientView() {
           } else {
             throw new Error(
               verified.error ||
-                'Payment was not completed. Your items are safe in your cart. Please retry using another payment method.'
+              'Payment was not completed. Your items are safe in your cart. Please retry using another payment method.'
             );
           }
         } catch (verifyErr) {
@@ -1133,7 +1148,7 @@ export default function CheckoutClientView() {
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#047857] shrink-0 mt-0.5" />
-                  {returnWindowDays || 7}-day easy return &amp; exchange policy
+                  Size exchange &amp; defect-only return policy (unboxing video required)
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#047857] shrink-0 mt-0.5" />

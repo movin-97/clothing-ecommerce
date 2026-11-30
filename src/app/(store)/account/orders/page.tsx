@@ -123,7 +123,7 @@ export default function CustomerOrdersPage() {
             Orders & Dispatches
           </h1>
           <p className="text-xs text-[#706E6B] mt-1 font-light">
-            Monitor garment tailoring milestones, track courier dispatches, and access door-to-door returns.
+            Monitor garment tailoring milestones, track courier dispatches, and manage size exchanges or defect returns.
           </p>
         </div>
 

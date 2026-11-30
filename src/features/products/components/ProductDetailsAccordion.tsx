@@ -108,14 +108,14 @@ export function ProductDetailsAccordion({ product }: ProductDetailsAccordionProp
     },
     {
       id: 'returns',
-      title: 'Concierge Returns & Exchanges',
+      title: 'Defect Returns & Size Exchanges',
       content: (
         <div className="space-y-2 text-xs font-light text-[#706E6B] leading-relaxed">
           <p>
-            We offer a seamless 7-day complimentary return or size exchange service. Our courier concierge collects the garment directly from your doorstep.
+            Ordinary change-of-mind returns are not accepted. Size exchanges are available on delivered garments subject to replacement stock availability.
           </p>
           <p>
-            Returned garments must remain unworn, unaltered, and with all original security ribbons intact.
+            Defect-related returns are accepted only for products received in defective or damaged condition with a complete, unedited unboxing video shared on our official WhatsApp support number.
           </p>
         </div>
       ),

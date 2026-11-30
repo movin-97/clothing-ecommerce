@@ -79,7 +79,7 @@ export default function FAQPage() {
             Frequently Asked Questions
           </h1>
           <p className="mt-3 text-xs sm:text-sm text-[#706E6B] font-light leading-relaxed">
-            Essential guidelines regarding our artisan sourcing, bespoke sizing, insured transit, and 7-day returns.
+            Essential guidelines regarding our artisan sourcing, bespoke sizing, insured transit, and size exchanges / defect returns.
           </p>
         </header>
 

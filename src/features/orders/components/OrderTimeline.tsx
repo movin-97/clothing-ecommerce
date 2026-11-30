@@ -10,6 +10,7 @@ import {
   MapPin,
   XCircle,
   RotateCcw,
+  ChevronDown,
 } from 'lucide-react';
 import type { CustomerOrder, OrderStatusHistoryItem } from '../types';
 
@@ -72,6 +73,7 @@ export function OrderTimeline({
   className = '',
 }: OrderTimelineProps) {
   const [copiedAwb, setCopiedAwb] = useState(false);
+  const [isCheckpointLogOpen, setIsCheckpointLogOpen] = useState(false);
 
   const isCancelled = order.orderStatus === 'CANCELLED';
   const isDeliveryFailed = order.orderStatus === 'DELIVERY_FAILED';
@@ -418,34 +420,77 @@ export function OrderTimeline({
         </div>
       )}
 
-      {/* Detailed Status Milestone Event Log (from order_status_history) */}
-      {statusHistory.length > 0 && (
-        <div className="border-t border-[#E8E5DF] pt-5 space-y-3">
-          <h4 className="text-[10px] uppercase tracking-[0.18em] text-[#9E8975] font-medium">
-            Checkpoint Log
-          </h4>
-          <div className="divide-y divide-[#E8E5DF] border border-[#E8E5DF] bg-[#FBFBF9]">
-            {statusHistory.map((history) => (
-              <div key={history.id} className="p-3 text-xs flex items-start justify-between gap-3">
-                <div className="space-y-0.5">
-                  <p className="font-medium text-[#141413]">{history.title}</p>
-                  {history.description && (
-                    <p className="text-[#706E6B] text-[11px]">{history.description}</p>
-                  )}
-                  {history.location && (
-                    <span className="inline-flex items-center gap-1 text-[10px] text-[#9E8975]">
-                      <MapPin className="h-3 w-3" /> {history.location}
-                    </span>
-                  )}
+      {/* Collapsible Checkpoint Log Accordion (Default: Collapsed) */}
+      {statusHistory.length > 0 && (() => {
+        const latestCheckpoint = statusHistory[statusHistory.length - 1];
+        return (
+          <div className="border-t border-[#E8E5DF] pt-5">
+            <button
+              type="button"
+              aria-expanded={isCheckpointLogOpen}
+              aria-controls="checkpoint-log-panel"
+              onClick={() => setIsCheckpointLogOpen((prev) => !prev)}
+              className="w-full flex items-center justify-between gap-3 border border-[#E8E5DF] bg-[#FBFBF9] px-4 py-3 text-left hover:border-[#141413] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] cursor-pointer"
+            >
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] uppercase tracking-[0.18em] text-[#9E8975] font-semibold">
+                    Checkpoint Log
+                  </span>
+                  <span className="px-1.5 py-0.5 text-[10px] bg-white border border-[#E8E5DF] text-[#141413] font-mono">
+                    {statusHistory.length} {statusHistory.length === 1 ? 'event' : 'events'}
+                  </span>
                 </div>
-                <span className="text-[10px] text-[#9E8975] shrink-0 font-mono">
-                  {formatDate(history.createdAt)}
-                </span>
+                {latestCheckpoint && (
+                  <p className="text-xs text-[#141413] truncate">
+                    Latest: <span className="font-medium">{latestCheckpoint.title}</span>
+                  </p>
+                )}
               </div>
-            ))}
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                {latestCheckpoint && (
+                  <span className="hidden sm:inline text-[10px] text-[#9E8975] font-mono">
+                    {formatDate(latestCheckpoint.createdAt)}
+                  </span>
+                )}
+                <ChevronDown
+                  className={`h-4 w-4 text-[#706E6B] motion-safe:transition-transform motion-safe:duration-200 ${
+                    isCheckpointLogOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </div>
+            </button>
+
+            {isCheckpointLogOpen && (
+              <div
+                id="checkpoint-log-panel"
+                className="mt-2 divide-y divide-[#E8E5DF] border border-[#E8E5DF] bg-[#FBFBF9]"
+              >
+                {statusHistory.map((history) => (
+                  <div key={history.id} className="p-3 text-xs flex items-start justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <p className="font-medium text-[#141413]">{history.title}</p>
+                      {history.description && (
+                        <p className="text-[#706E6B] text-[11px]">{history.description}</p>
+                      )}
+                      {history.location && (
+                        <span className="inline-flex items-center gap-1 text-[10px] text-[#9E8975]">
+                          <MapPin className="h-3 w-3" /> {history.location}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-[#9E8975] shrink-0 font-mono">
+                      {formatDate(history.createdAt)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

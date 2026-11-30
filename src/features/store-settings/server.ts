@@ -68,6 +68,10 @@ export async function getPublicBusinessSettings(): Promise<PublicBusinessSetting
         general.supportPhone,
         DEFAULT_PUBLIC_BUSINESS_SETTINGS.supportPhone
       ),
+      whatsappSupportNumber:
+        typeof general.whatsappSupportNumber === 'string'
+          ? general.whatsappSupportNumber.trim()
+          : '',
       address: asString(general.address, DEFAULT_PUBLIC_BUSINESS_SETTINGS.address),
       operatingHours: asString(
         general.operatingHours,

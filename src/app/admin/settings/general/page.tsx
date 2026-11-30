@@ -28,6 +28,7 @@ import {
   type GeneralSettings,
 } from '@/features/admin';
 import { STORAGE_BUCKETS, uploadStorageFile } from '@/lib/supabase/storage';
+import { isValidWhatsappNumber, normalizeWhatsappNumber } from '@/lib/utils/whatsapp';
 
 export default function AdminGeneralSettingsPage() {
   const router = useRouter();
@@ -101,7 +102,20 @@ export default function AdminGeneralSettingsPage() {
       setSuccessMessage(null);
 
       try {
-        await updateStoreSettings<GeneralSettings>('general', settings);
+        const rawWhatsapp = settings.whatsappSupportNumber?.trim() || '';
+        if (rawWhatsapp && !isValidWhatsappNumber(rawWhatsapp)) {
+          setError(
+            'Official WhatsApp Support Number must be a valid 10-to-15 digit phone number (with country code, e.g. +919876543210).'
+          );
+          setIsSaving(false);
+          return;
+        }
+        const normalizedPayload: GeneralSettings = {
+          ...settings,
+          whatsappSupportNumber: rawWhatsapp ? normalizeWhatsappNumber(rawWhatsapp) : '',
+        };
+        await updateStoreSettings<GeneralSettings>('general', normalizedPayload);
+        setSettings(normalizedPayload);
         setSuccessMessage(
           'Business settings saved successfully. Changes reflect dynamically across storefront, headers, footers, emails, and invoices.'
         );
@@ -181,17 +195,15 @@ export default function AdminGeneralSettingsPage() {
           <form onSubmit={handleSave} className="space-y-6">
             {/* Maintenance Mode */}
             <div
-              className={`p-4 border transition-colors flex items-start justify-between gap-4 ${
-                settings.maintenanceMode
-                  ? 'bg-amber-50 border-amber-200 text-amber-900'
-                  : 'bg-white border-[#E8E5DF] text-[#141413]'
-              }`}
+              className={`p-4 border transition-colors flex items-start justify-between gap-4 ${settings.maintenanceMode
+                ? 'bg-amber-50 border-amber-200 text-amber-900'
+                : 'bg-white border-[#E8E5DF] text-[#141413]'
+                }`}
             >
               <div className="flex items-start gap-3">
                 <AlertTriangle
-                  className={`h-5 w-5 shrink-0 ${
-                    settings.maintenanceMode ? 'text-amber-600' : 'text-[#9E8975]'
-                  }`}
+                  className={`h-5 w-5 shrink-0 ${settings.maintenanceMode ? 'text-amber-600' : 'text-[#9E8975]'
+                    }`}
                 />
                 <div>
                   <h3 className="font-serif text-sm font-semibold">Storefront Maintenance Mode</h3>
@@ -303,6 +315,24 @@ export default function AdminGeneralSettingsPage() {
                   onChange={(e) => handleFieldChange('supportPhone', e.target.value)}
                   required
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Input
+                  label="Official WhatsApp Support Number (For Defect Return Unboxing Videos)"
+                  placeholder="+91 98765 43210"
+                  value={settings.whatsappSupportNumber ?? ''}
+                  onChange={(e) => handleFieldChange('whatsappSupportNumber', e.target.value)}
+                  helperText="Customers with defect return requests use this number to share mandatory unboxing videos via WhatsApp. Leave blank if not active yet."
+                />
+                {!isValidWhatsappNumber(settings.whatsappSupportNumber) && (
+                  <InlineAlert
+                    variant="warning"
+                    title="WhatsApp Support Number Not Configured"
+                  >
+                    Until a valid WhatsApp number is saved here, customers submitting Defect Return requests will not see a WhatsApp link.
+                  </InlineAlert>
+                )}
               </div>
 
               <Input

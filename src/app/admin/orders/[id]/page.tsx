@@ -9,7 +9,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   Truck,
@@ -43,11 +43,14 @@ import {
   type AdminOrderDetail,
 } from '@/features/admin/services/admin-order-service';
 import { Button, Modal, Textarea, toast } from '@/components/shared';
-import { processAdminRazorpayRefundAction } from '@/features/admin/actions/refund-actions';
+import { executeRazorpayRefund } from '@/features/admin/services/admin-finance-service';
+import { AdminOrderRequestsTab } from '@/features/admin/components/AdminOrderRequestsTab';
+import { AdminOrderPaymentsTab } from '@/features/admin/components/AdminOrderPaymentsTab';
 
 export default function AdminOrderDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { hasPermission, isSuperAdmin } = useStaffAuth();
 
   const orderId = params.id as string;
@@ -55,6 +58,12 @@ export default function AdminOrderDetailPage() {
   const canDispatch = isSuperAdmin || hasPermission('ORDER_DISPATCH');
   const canCancel = isSuperAdmin || hasPermission('ORDER_CANCEL');
   const canRefund = isSuperAdmin || hasPermission('PAYMENT_REFUND_EXECUTE');
+  const canManageExchanges = isSuperAdmin || hasPermission('EXCHANGE_MANAGE');
+
+  const initialTabParam = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<'order' | 'requests' | 'payments'>(
+    initialTabParam === 'requests' || initialTabParam === 'payments' ? initialTabParam : 'order'
+  );
 
   const [order, setOrder] = useState<AdminOrderDetail | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -208,11 +217,11 @@ export default function AdminOrderDetailPage() {
     try {
       const amountToRefund =
         order.refundAmount > 0 ? order.refundAmount : order.estimatedTotal;
-      const res = await processAdminRazorpayRefundAction({
-        orderId: order.id,
-        amount: amountToRefund,
-        notes: `Refund following administrative order cancellation: ${order.cancellationReason || ''}`.trim(),
-      });
+      const res = await executeRazorpayRefund(
+        order.id,
+        amountToRefund,
+        `Refund following administrative order cancellation: ${order.cancellationReason || ''}`.trim()
+      );
 
       if (res.success) {
         toast.success(
@@ -314,9 +323,87 @@ export default function AdminOrderDetailPage() {
 
       {['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'RTO_INITIATED', 'RTO_DELIVERED'].includes(order.orderStatus) && (
         <div className="px-4 py-2.5 bg-[#F4F1EA] border border-[#E8E5DF] text-xs text-[#141413]">
-          <strong>Policy Enforcement:</strong> This order has already been dispatched/delivered and cannot be cancelled through Order Management. Normal product returns are disabled; only Size Exchange is permitted for delivered items.
+          <strong>Policy Enforcement:</strong> This order has already been dispatched/delivered and cannot be cancelled through Order Management. Ordinary returns are disabled; only Defect Returns (with verified WhatsApp unboxing video) and Size Exchanges are permitted for delivered items.
         </div>
       )}
+
+      {/* 3-Tab Consolidated Order Management Navigation */}
+      <div
+        role="tablist"
+        aria-label="Order management sections"
+        className="flex flex-wrap items-center gap-2 border-b border-[#E8E5DF]"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'order'}
+          onClick={() => setActiveTab('order')}
+          className={`px-4 py-2.5 text-xs font-medium uppercase tracking-wider border-b-2 transition-colors cursor-pointer ${
+            activeTab === 'order'
+              ? 'border-[#141413] text-[#141413]'
+              : 'border-transparent text-[#706E6B] hover:text-[#141413]'
+          }`}
+        >
+          Order
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'requests'}
+          onClick={() => setActiveTab('requests')}
+          className={`px-4 py-2.5 text-xs font-medium uppercase tracking-wider border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
+            activeTab === 'requests'
+              ? 'border-[#141413] text-[#141413]'
+              : 'border-transparent text-[#706E6B] hover:text-[#141413]'
+          }`}
+        >
+          <span>Requests</span>
+          {(order.orderRequests?.length ?? 0) > 0 && (
+            <span className="px-1.5 py-0.5 text-[10px] bg-[#F4F1EA] text-[#141413] border border-[#E8E5DF]">
+              {order.orderRequests.length}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'payments'}
+          onClick={() => setActiveTab('payments')}
+          className={`px-4 py-2.5 text-xs font-medium uppercase tracking-wider border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
+            activeTab === 'payments'
+              ? 'border-[#141413] text-[#141413]'
+              : 'border-transparent text-[#706E6B] hover:text-[#141413]'
+          }`}
+        >
+          <span>Payments &amp; Refunds</span>
+          {(order.refundTransactions?.length ?? 0) > 0 && (
+            <span className="px-1.5 py-0.5 text-[10px] bg-[#F4F1EA] text-[#141413] border border-[#E8E5DF]">
+              {order.refundTransactions.length}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {activeTab === 'requests' && (
+        <AdminOrderRequestsTab
+          order={order}
+          canManageOrders={canUpdate || canCancel}
+          canManageExchanges={canManageExchanges}
+          canRefund={canRefund}
+          onRefresh={loadOrderDetail}
+        />
+      )}
+
+      {activeTab === 'payments' && (
+        <AdminOrderPaymentsTab
+          order={order}
+          canRefund={canRefund}
+          onRefresh={loadOrderDetail}
+        />
+      )}
+
+      {activeTab === 'order' && (
+        <>
 
       {actionError && (
         <InlineAlert variant="error" title="Fulfillment Error">
@@ -731,6 +818,8 @@ export default function AdminOrderDetailPage() {
           </div>
         </div>
       </div>
+        </>
+      )}
 
       {/* Cancellation Modal with Mandatory Reason */}
       <Modal

@@ -34,7 +34,7 @@ export function CartSummary({
   onCloseDrawer,
 }: CartSummaryProps) {
   const { appliedCoupon, applyCoupon, removeCoupon } = useCart();
-  const { freeShippingThreshold, maxShippingCap, returnWindowDays } =
+  const { freeShippingThreshold, maxShippingCap } =
     useBusinessSettings();
   const [couponCode, setCouponCode] = useState('');
   const [isApplying, setIsApplying] = useState(false);
@@ -139,8 +139,8 @@ export function CartSummary({
   const computedShippingFee = qualifiesFree
     ? 0
     : shippingQuote && shippingQuote.valid && shippingQuote.isServiceable
-    ? shippingQuote.shippingFee
-    : 0;
+      ? shippingQuote.shippingFee
+      : 0;
   const totalWithShipping = postDiscountSubtotal + computedShippingFee;
 
   return (
@@ -148,11 +148,10 @@ export function CartSummary({
       {/* Compact Free Shipping Status */}
       {hasItems && (
         <div
-          className={`px-3 py-2 border text-[11px] ${
-            qualifiesFree
+          className={`px-3 py-2 border text-[11px] ${qualifiesFree
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-[#FAF8F5] border-[#E8E5DF] text-[#141413]'
-          }`}
+            }`}
         >
           {qualifiesFree ? (
             <span>FREE shipping unlocked (orders ≥ {formatPrice(threshold)})</span>
@@ -214,7 +213,7 @@ export function CartSummary({
       )}
 
       {/* Compact Pincode Shipping Estimator */}
-      {hasItems && !qualifiesFree && (
+      {/* {hasItems && !qualifiesFree && (
         <div className="border border-[#E8E5DF] p-2.5 bg-white space-y-1.5">
           <form onSubmit={handleEstimateShipping} className="flex gap-2">
             <div className="relative flex-1 min-w-0">
@@ -252,7 +251,7 @@ export function CartSummary({
             </p>
           )}
         </div>
-      )}
+      )} */}
 
       {/* Itemized Calculation Block (GST Inclusive) */}
       <div className="space-y-2.5 text-xs text-[#55534E]">
@@ -371,7 +370,7 @@ export function CartSummary({
         </div>
         <div className="flex flex-col items-center gap-1">
           <RotateCcw className="h-3.5 w-3.5 stroke-[1.4] text-[#9E8975]" />
-          <span>{returnWindowDays || 7}-Day Returns</span>
+          <span>Size Exchanges &amp; Defect Returns</span>
         </div>
         <div className="flex flex-col items-center gap-1">
           <ShieldCheck className="h-3.5 w-3.5 stroke-[1.4] text-[#9E8975]" />
