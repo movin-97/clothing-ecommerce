@@ -1,5 +1,7 @@
 const LOCAL_DEV_FALLBACK_URL = 'http://localhost:3000';
 
+export const RECOVERY_COOKIE_NAME = 'elavin_recovery_session';
+
 function isLocalhostHostname(hostname: string): boolean {
   const normalized = hostname.toLowerCase();
   return (
@@ -123,6 +125,7 @@ export function getSiteUrl(): string {
 
 /**
  * Builds the canonical Supabase Auth callback URL (`/auth/callback`) with a sanitized internal `next` path.
+ * Used ONLY for PKCE OAuth flows. Email-based flows must use `buildAuthVerifyUrl`.
  */
 export function buildAuthCallbackUrl(nextPath = '/account'): string {
   const siteUrl = getSiteUrl();
@@ -130,4 +133,37 @@ export function buildAuthCallbackUrl(nextPath = '/account'): string {
   const callbackUrl = new URL('/auth/callback', siteUrl);
   callbackUrl.searchParams.set('next', safeNext);
   return callbackUrl.toString();
+}
+
+/**
+ * Builds the email verification landing page URL (`/auth/verify`).
+ *
+ * This URL is passed to Supabase Auth as `emailRedirectTo` for email-based flows
+ * (signup, recovery, email_change, magiclink).
+ *
+ * Supabase appends `token_hash` and `type` to this URL when sending the email,
+ * so the landing page can render a user-confirmation button without consuming
+ * the token automatically on GET.
+ *
+ * The `type` parameter MUST match the Supabase email template type:
+ * - `signup`      → Confirm signup email
+ * - `recovery`    → Reset password email
+ * - `email_change`→ Change email confirmation
+ * - `magiclink`   → Magic link sign-in
+ *
+ * Note: We embed only `next` here. Supabase Auth appends `token_hash` and `type`
+ * automatically when constructing the email link from `{{ .SiteURL }}/auth/verify`.
+ */
+export function buildAuthVerifyUrl(nextPath: string, type: string): string {
+  const siteUrl = getSiteUrl();
+  const defaultNext =
+    type === 'recovery'
+      ? '/reset-password'
+      : type === 'email_change'
+        ? '/account/profile'
+        : '/account';
+  const safeNext = sanitizeInternalRedirectPath(nextPath, defaultNext);
+  const verifyUrl = new URL('/auth/verify', siteUrl);
+  verifyUrl.searchParams.set('next', safeNext);
+  return verifyUrl.toString();
 }

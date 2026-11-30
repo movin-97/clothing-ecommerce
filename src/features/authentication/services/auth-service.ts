@@ -6,7 +6,7 @@
 
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
-import { buildAuthCallbackUrl } from '@/lib/config/site-url';
+import { buildAuthVerifyUrl } from '@/lib/config/site-url';
 import type { CustomerUser, AddressObject, CustomerAccountStatus, AddressType } from '@/types';
 
 export type AuthUser = User & {
@@ -169,7 +169,9 @@ export async function registerUser(name: string, email: string, password: string
     email: trimmedEmail,
     password,
     options: {
-      emailRedirectTo: buildAuthCallbackUrl('/account'),
+      // Use /auth/verify (token_hash landing page) for cross-browser signup confirmation.
+      // Supabase appends token_hash and type=signup to this URL in the email.
+      emailRedirectTo: buildAuthVerifyUrl('/account', 'signup'),
       data: {
         full_name: trimmedName,
         display_name: trimmedName,
@@ -210,23 +212,68 @@ export async function sendPasswordReset(email: string): Promise<void> {
   if (!supabase) throw new Error('Authentication service is currently unavailable.');
 
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: buildAuthCallbackUrl('/reset-password'),
+    // Use /auth/verify (token_hash landing page) for cross-browser recovery.
+    // Supabase appends token_hash and type=recovery to this URL in the email.
+    redirectTo: buildAuthVerifyUrl('/reset-password', 'recovery'),
   });
 
   if (error) throw error;
 }
 
-export async function verifyResetCode(_code: string): Promise<string> {
-  // Supabase Auth handles tokens via /auth/callback or URL hash exchange
+function hasRecoveryAmrClaim(accessToken: string | undefined): boolean {
+  if (!accessToken) return false;
+  try {
+    const parts = accessToken.split('.');
+    if (parts.length < 2 || !parts[1]) return false;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const jsonStr =
+      typeof atob === 'function'
+        ? atob(base64)
+        : Buffer.from(base64, 'base64').toString('utf8');
+    const payload = JSON.parse(jsonStr) as {
+      amr?: Array<{ method?: string } | string>;
+    };
+    if (!Array.isArray(payload.amr)) return false;
+    return payload.amr.some((entry) =>
+      typeof entry === 'string'
+        ? entry === 'recovery'
+        : entry?.method === 'recovery'
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function verifyResetCode(
+  _code: string,
+  hasRecoveryCookie = false
+): Promise<string> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) throw new Error('Authentication service is currently unavailable.');
 
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) {
+  const [{ data: userData, error: userError }, { data: sessionData }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.auth.getSession(),
+  ]);
+
+  if (userError || !userData.user) {
     throw new Error('Invalid or expired password reset session.');
   }
 
-  return data.user.email ?? 'verified';
+  const isStaff = await checkIsCurrentUserStaff();
+  if (isStaff) {
+    await supabase.auth.signOut();
+    throw new AdminAccountStorefrontBlockedError();
+  }
+
+  const hasAmrRecovery = hasRecoveryAmrClaim(sessionData.session?.access_token);
+  if (!hasRecoveryCookie && !hasAmrRecovery) {
+    throw new Error(
+      'No active password recovery session found. Please request a new password reset link.'
+    );
+  }
+
+  return userData.user.email ?? 'verified';
 }
 
 export async function confirmResetPassword(_code: string, newPassword: string): Promise<void> {
@@ -238,6 +285,20 @@ export async function confirmResetPassword(_code: string, newPassword: string): 
   });
 
   if (error) throw error;
+
+  // Clear short-lived recovery cookie and sign out temporary recovery session
+  // so the customer cleanly signs in with their new password.
+  if (typeof fetch === 'function') {
+    try {
+      await fetch('/auth/verify/confirm', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+    } catch {
+      // Non-fatal
+    }
+  }
+  await supabase.auth.signOut();
 }
 
 export async function resendVerificationEmail(user: AuthUser | User): Promise<void> {
@@ -249,7 +310,8 @@ export async function resendVerificationEmail(user: AuthUser | User): Promise<vo
     type: 'signup',
     email: user.email,
     options: {
-      emailRedirectTo: buildAuthCallbackUrl('/account'),
+      // Use /auth/verify (token_hash landing page) for cross-browser signup confirmation.
+      emailRedirectTo: buildAuthVerifyUrl('/account', 'signup'),
     },
   });
 
@@ -262,7 +324,8 @@ export async function updateCustomerEmail(newEmail: string): Promise<void> {
 
   const { error } = await supabase.auth.updateUser(
     { email: newEmail.trim() },
-    { emailRedirectTo: buildAuthCallbackUrl('/account/profile') }
+    // Use /auth/verify (token_hash landing page) for cross-browser email change confirmation.
+    { emailRedirectTo: buildAuthVerifyUrl('/account/profile', 'email_change') }
   );
 
   if (error) throw error;

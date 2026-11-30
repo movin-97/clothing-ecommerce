@@ -1,18 +1,21 @@
+/**
+ * /auth/callback – PKCE OAuth Code Exchange
+ *
+ * This route handles ONLY the PKCE authorization code exchange, which is used
+ * by OAuth providers (Google, GitHub, etc.) and requires the original PKCE
+ * code_verifier to be present in the same browser session.
+ *
+ * Email-based authentication (signup, recovery, email_change, magiclink) is
+ * handled via /auth/verify (GET for landing page + POST for token verification),
+ * which uses token_hash and is fully browser-agnostic / cross-device safe.
+ *
+ * Do NOT add token_hash / verifyOtp logic here — that belongs in /auth/verify.
+ */
 import { NextRequest, NextResponse } from 'next/server';
-import type { EmailOtpType } from '@supabase/supabase-js';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { getSiteUrl, sanitizeInternalRedirectPath } from '@/lib/config/site-url';
 
-const SUPPORTED_OTP_TYPES: ReadonlySet<EmailOtpType> = new Set<EmailOtpType>([
-  'signup',
-  'recovery',
-  'email_change',
-  'magiclink',
-  'invite',
-  'email',
-]);
-
-function resolveRedirectOrigin(request: NextRequest): string {
+function resolveOrigin(request: NextRequest): string {
   try {
     return getSiteUrl();
   } catch {
@@ -20,102 +23,50 @@ function resolveRedirectOrigin(request: NextRequest): string {
   }
 }
 
-function buildErrorRedirect(
-  origin: string,
-  targetPath: string,
-  errorMessage: string
-): NextResponse {
-  const isRecovery = targetPath.startsWith('/reset-password');
-  const destination = new URL(isRecovery ? '/reset-password' : '/login', origin);
-  destination.searchParams.set(isRecovery ? 'error' : 'auth_error', errorMessage);
-  return NextResponse.redirect(destination);
-}
-
-function mapAuthFailureMessage(rawMessage: string | null | undefined, isRecovery: boolean): string {
-  const normalized = (rawMessage ?? '').toLowerCase();
-  if (normalized.includes('expired') || normalized.includes('otp_expired')) {
-    return isRecovery
-      ? 'This password reset link has expired. Please request a new reset link.'
-      : 'This verification link has expired. Please request a new confirmation email.';
-  }
-  if (normalized.includes('already') || normalized.includes('used') || normalized.includes('invalid')) {
-    return isRecovery
-      ? 'This password reset link is invalid or has already been used. Please request a new one.'
-      : 'This verification link is invalid or has already been used. Please sign in or request a new link.';
-  }
-  return isRecovery
-    ? 'Unable to verify your password reset link. Please request a new reset link.'
-    : 'Unable to complete email verification. Please sign in or request a new verification link.';
-}
-
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const requestUrl = new URL(request.url);
-  const origin = resolveRedirectOrigin(request);
+  const origin = resolveOrigin(request);
 
   const code = requestUrl.searchParams.get('code');
-  const tokenHash = requestUrl.searchParams.get('token_hash');
-  const rawType = requestUrl.searchParams.get('type');
   const rawError = requestUrl.searchParams.get('error');
   const rawErrorDescription = requestUrl.searchParams.get('error_description');
+  const safeNext = sanitizeInternalRedirectPath(
+    requestUrl.searchParams.get('next'),
+    '/account'
+  );
 
-  const otpType =
-    rawType && SUPPORTED_OTP_TYPES.has(rawType as EmailOtpType)
-      ? (rawType as EmailOtpType)
-      : null;
-
-  const defaultNext = otpType === 'recovery' ? '/reset-password' : '/account';
-  const safeNext = sanitizeInternalRedirectPath(requestUrl.searchParams.get('next'), defaultNext);
-  const isRecovery = otpType === 'recovery' || safeNext.startsWith('/reset-password');
-
+  // Handle provider-returned errors (e.g., user denied OAuth consent)
   if (rawError || rawErrorDescription) {
-    return buildErrorRedirect(
-      origin,
-      safeNext,
-      mapAuthFailureMessage(rawErrorDescription ?? rawError, isRecovery)
+    const errorUrl = new URL('/login', origin);
+    errorUrl.searchParams.set(
+      'auth_error',
+      rawErrorDescription ?? rawError ?? 'Authentication was cancelled or failed.'
     );
+    return NextResponse.redirect(errorUrl);
+  }
+
+  // No code present — redirect to login
+  if (!code) {
+    const errorUrl = new URL('/login', origin);
+    errorUrl.searchParams.set('auth_error', 'Invalid or incomplete authentication link.');
+    return NextResponse.redirect(errorUrl);
   }
 
   const supabase = await getSupabaseServerClient();
   if (!supabase) {
-    return buildErrorRedirect(
-      origin,
-      safeNext,
-      'Authentication service is temporarily unavailable. Please try again.'
-    );
+    const errorUrl = new URL('/login', origin);
+    errorUrl.searchParams.set('auth_error', 'Authentication service is temporarily unavailable.');
+    return NextResponse.redirect(errorUrl);
   }
 
-  if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) {
-      return buildErrorRedirect(
-        origin,
-        safeNext,
-        mapAuthFailureMessage(error.message, isRecovery)
-      );
-    }
-    return NextResponse.redirect(new URL(safeNext, origin));
+  // PKCE code exchange — requires code_verifier from same browser session.
+  // This correctly handles OAuth flows where the same browser initiated the request.
+  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  if (error) {
+    const errorUrl = new URL('/login', origin);
+    errorUrl.searchParams.set('auth_error', 'Unable to complete sign-in. Please try again.');
+    return NextResponse.redirect(errorUrl);
   }
 
-  if (tokenHash && otpType) {
-    const { error } = await supabase.auth.verifyOtp({
-      type: otpType,
-      token_hash: tokenHash,
-    });
-    if (error) {
-      return buildErrorRedirect(
-        origin,
-        safeNext,
-        mapAuthFailureMessage(error.message, isRecovery)
-      );
-    }
-    return NextResponse.redirect(new URL(safeNext, origin));
-  }
-
-  return buildErrorRedirect(
-    origin,
-    safeNext,
-    isRecovery
-      ? 'Invalid or incomplete password reset link. Please request a new reset link.'
-      : 'Invalid or incomplete verification link. Please sign in or request a new link.'
-  );
+  return NextResponse.redirect(new URL(safeNext, origin));
 }

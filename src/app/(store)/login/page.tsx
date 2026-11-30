@@ -25,6 +25,7 @@ function LoginForm() {
   const rawReturnUrl = searchParams.get('returnUrl');
   const returnUrl = getSafeReturnUrl(rawReturnUrl, '/account');
   const authCallbackError = searchParams.get('auth_error');
+  const isPasswordResetSuccess = searchParams.get('reset') === 'success';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -113,6 +114,14 @@ function LoginForm() {
       {/* Form Card */}
       <div className="border border-[#E8E5DF] bg-[#FFFFFF] p-6 sm:p-8 shadow-xs">
         <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          {isPasswordResetSuccess && !generalError && (
+            <div
+              role="status"
+              className="border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-xs text-[#047857]"
+            >
+              Your password has been updated. Please sign in with your new password.
+            </div>
+          )}
           {generalError && (
             <div className="space-y-2">
               <FormError error={generalError} />

@@ -3,9 +3,13 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { User, Phone, ArrowLeft, Save } from 'lucide-react';
+import { User, Phone, Mail, ArrowLeft, Save, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/features/authentication';
-import { updateUserProfile, formatAuthError } from '@/features/authentication/services/auth-service';
+import {
+  updateUserProfile,
+  updateCustomerEmail,
+  formatAuthError,
+} from '@/features/authentication/services/auth-service';
 import { Button, Input, FormError, toast } from '@/components/shared';
 
 export default function EditProfilePage() {
@@ -21,6 +25,12 @@ export default function EditProfilePage() {
   const [phoneError, setPhoneError] = useState('');
   const [generalError, setGeneralError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Email change state (Secure Email Change flow)
+  const [newEmail, setNewEmail] = useState('');
+  const [emailChangeError, setEmailChangeError] = useState('');
+  const [isChangingEmail, setIsChangingEmail] = useState(false);
+  const [emailChangeSent, setEmailChangeSent] = useState(false);
 
   const validate = (): boolean => {
     let isValid = true;
@@ -63,6 +73,43 @@ export default function EditProfilePage() {
       setGeneralError(formatAuthError(err));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleEmailChangeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEmailChangeError('');
+    setEmailChangeSent(false);
+
+    const trimmed = newEmail.trim();
+    const currentEmail = (customerProfile?.email || user?.email || '').trim().toLowerCase();
+
+    if (!trimmed) {
+      setEmailChangeError('Please enter your new email address.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setEmailChangeError('Please enter a valid email address.');
+      return;
+    }
+    if (trimmed.toLowerCase() === currentEmail) {
+      setEmailChangeError('The new email address must differ from your current email.');
+      return;
+    }
+
+    setIsChangingEmail(true);
+    try {
+      await updateCustomerEmail(trimmed);
+      setEmailChangeSent(true);
+      setNewEmail('');
+      toast.success('Email Change Confirmation Sent', {
+        description:
+          'Please check both your current and new email inboxes to confirm the change.',
+      });
+    } catch (err) {
+      setEmailChangeError(formatAuthError(err));
+    } finally {
+      setIsChangingEmail(false);
     }
   };
 
@@ -109,13 +156,13 @@ export default function EditProfilePage() {
             helperText="Appears on bespoke order invoices and courier packing slips."
           />
 
-          {/* Email Address (Read-only) */}
+          {/* Email Address (Read-only display) */}
           <Input
-            label="Email Address"
+            label="Current Email Address"
             type="email"
             value={customerProfile?.email || user?.email || ''}
             disabled
-            helperText="Primary email cannot be changed directly. Contact concierge for email re-assignment."
+            helperText="To update your email address, use the Secure Email Change section below."
           />
 
           {/* Contact Phone */}
@@ -150,6 +197,61 @@ export default function EditProfilePage() {
             </Link>
           </div>
         </form>
+      </div>
+
+      {/* Secure Email Change Card */}
+      <div className="bg-[#FFFFFF] border border-[#E8E5DF] p-6 sm:p-8 shadow-xs">
+        <div className="max-w-lg space-y-4">
+          <div>
+            <span className="text-[10px] font-medium tracking-[0.22em] uppercase text-[#9E8975]">
+              Account Security
+            </span>
+            <h2 className="mt-1 font-serif text-xl font-normal text-[#141413]">
+              Change Email Address
+            </h2>
+            <p className="mt-1 text-xs font-light text-[#706E6B] leading-relaxed">
+              Your email updates only after confirming the verification links sent to your
+              current and new email addresses.
+            </p>
+          </div>
+
+          {emailChangeSent && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-xs text-[#047857]"
+            >
+              <CheckCircle2 className="h-4 w-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                Confirmation email dispatched. Open the verification link(s) to complete your
+                email change.
+              </span>
+            </div>
+          )}
+
+          {emailChangeError && <FormError error={emailChangeError} />}
+
+          <form onSubmit={handleEmailChangeSubmit} noValidate className="space-y-4">
+            <Input
+              label="New Email Address"
+              type="email"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              placeholder="new.email@example.com"
+              autoComplete="email"
+              leftIcon={<Mail className="h-4 w-4" />}
+              disabled={isChangingEmail}
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              size="md"
+              isLoading={isChangingEmail}
+              loadingText="Sending Confirmation..."
+            >
+              Request Email Change
+            </Button>
+          </form>
+        </div>
       </div>
     </div>
   );
