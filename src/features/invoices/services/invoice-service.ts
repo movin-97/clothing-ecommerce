@@ -67,6 +67,18 @@ function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
+function rupeesToPaise(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100);
+}
+
+function extractIncludedTax(grossPaise: number, rate: number): { taxablePaise: number; taxPaise: number } {
+  const rateBasisPoints = Math.round(rate * 10_000);
+  const denominator = BigInt(10_000 + rateBasisPoints);
+  const gross = BigInt(grossPaise);
+  const taxablePaise = Number((gross * 10_000n * 2n + denominator) / (denominator * 2n));
+  return { taxablePaise, taxPaise: grossPaise - taxablePaise };
+}
+
 export function getIndianFinancialYear(date: Date = new Date()): string {
   const year = date.getFullYear();
   const month = date.getMonth() + 1; // 1-12
@@ -372,8 +384,12 @@ export function buildCanonicalTaxInvoiceSnapshot(
         : 0;
     productDiscountsTotal = round2(productDiscountsTotal + mrpDiscount);
 
-    let apportionedCoupon = 0;
-    if (effectiveOrderDiscount > 0 && grossMerchandiseSelling > 0) {
+    const persistedCouponDiscountPaise = Number(it.couponDiscountPaise);
+    let apportionedCoupon = Number.isSafeInteger(persistedCouponDiscountPaise)
+      ? persistedCouponDiscountPaise / 100
+      : 0;
+    const hasPersistedCouponAllocation = Number.isSafeInteger(persistedCouponDiscountPaise);
+    if (!hasPersistedCouponAllocation && effectiveOrderDiscount > 0 && grossMerchandiseSelling > 0) {
       if (idx === grossLines.length - 1) {
         apportionedCoupon = round2(effectiveOrderDiscount - allocatedDiscountSoFar);
       } else {
@@ -382,9 +398,11 @@ export function buildCanonicalTaxInvoiceSnapshot(
       }
     }
 
-    const finalLineTotal = round2(Math.max(0, lineTotal - apportionedCoupon));
-    const taxableValue = round2(finalLineTotal / (1 + rate));
-    const lineTaxAmount = round2(finalLineTotal - taxableValue);
+    const finalLineTotalPaise = rupeesToPaise(Math.max(0, lineTotal - apportionedCoupon));
+    const finalLineTotal = finalLineTotalPaise / 100;
+    const includedTax = extractIncludedTax(finalLineTotalPaise, rate);
+    const taxableValue = includedTax.taxablePaise / 100;
+    const lineTaxAmount = includedTax.taxPaise / 100;
 
     taxableSubtotal = round2(taxableSubtotal + taxableValue);
 

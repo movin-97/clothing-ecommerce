@@ -6,6 +6,7 @@
 // ==============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isExactPaiseMatch, rupeesToPaise } from '../_shared/checkout-money.ts';
 
 function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -66,11 +67,13 @@ Deno.serve(async (req) => {
     return new Response('Method Not Allowed', { status: 405 });
   }
 
+  let retryContext: { client: ReturnType<typeof createClient>; eventId: string } | null = null;
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
     const webhookSecret = Deno.env.get('RAZORPAY_WEBHOOK_SECRET') ?? '';
-    const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID') ?? '';
+    const razorpayKeyId =
+      Deno.env.get('RAZORPAY_KEY_ID') || Deno.env.get('NEXT_PUBLIC_RAZORPAY_KEY_ID') || '';
     const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET') ?? '';
     const basicAuth =
       razorpayKeyId && razorpayKeySecret ? btoa(`${razorpayKeyId}:${razorpayKeySecret}`) : null;
@@ -99,13 +102,32 @@ Deno.serve(async (req) => {
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
     // 2. Durable Idempotency Check via payment_events
-    const { data: existingEvent } = await supabaseAdmin
+    const { data: existingEvent, error: existingEventError } = await supabaseAdmin
       .from('payment_events')
-      .select('id')
+      .select('id, processing_status, processing_started_at')
       .or(`id.eq.${eventId},razorpay_event_id.eq.${eventId}`)
       .maybeSingle();
 
+    if (existingEventError) return new Response('Unable to check event ledger; retry delivery.', { status: 503 });
+
+    let eventReclaimed = false;
     if (existingEvent) {
+      if (existingEvent.processing_status === 'PROCESSING') {
+        const staleBefore = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+        const isStale = !existingEvent.processing_started_at || existingEvent.processing_started_at < staleBefore;
+        if (!isStale) return new Response('Event is already processing; retry delivery.', { status: 503 });
+        const { data: reclaimedEvent } = await supabaseAdmin
+          .from('payment_events')
+          .update({ processing_started_at: new Date().toISOString() })
+          .eq('id', existingEvent.id)
+          .eq('processing_status', 'PROCESSING')
+          .lt('processing_started_at', staleBefore)
+          .select('id')
+          .maybeSingle();
+        if (!reclaimedEvent) return new Response('Event is already processing; retry delivery.', { status: 503 });
+        retryContext = { client: supabaseAdmin, eventId: String(existingEvent.id) };
+        eventReclaimed = true;
+      } else {
       logDiagnostic({
         event: eventType,
         eventId,
@@ -122,22 +144,50 @@ Deno.serve(async (req) => {
         rejectionReason: 'duplicate_event_id',
       });
       return new Response('OK (Duplicate)', { status: 200 });
+      }
     }
 
-    const { error: insertError } = await supabaseAdmin.from('payment_events').insert({
-      id: eventId,
-      razorpay_event_id: eventId,
-      type: eventType,
-      payload: event,
-      processed_at: new Date().toISOString(),
-    });
+    let insertError: { code?: string } | null = null;
+    if (!eventReclaimed) {
+      const result = await supabaseAdmin.from('payment_events').insert({
+        id: eventId,
+        razorpay_event_id: eventId,
+        type: eventType,
+        payload: event,
+        processing_status: 'PROCESSING',
+        processing_started_at: new Date().toISOString(),
+        processed_at: new Date().toISOString(),
+      });
+      insertError = result.error;
+    }
 
     if (insertError) {
-      if (insertError.code === '23505') {
-        return new Response('OK (Duplicate)', { status: 200 });
+        if (insertError.code === '23505') {
+        return new Response('Event is already processing; retry delivery.', { status: 503 });
       }
       return new Response('Failed to log event', { status: 500 });
     }
+    retryContext = { client: supabaseAdmin, eventId };
+
+    const markEventProcessed = async (): Promise<boolean> => {
+      const { error } = await supabaseAdmin
+        .from('payment_events')
+        .update({ processing_status: 'PROCESSED', processing_started_at: null, processed_at: new Date().toISOString() })
+        .eq('id', eventId);
+      if (error) {
+        await supabaseAdmin.from('payment_events').delete().eq('id', eventId);
+        retryContext = null;
+        return false;
+      }
+      retryContext = null;
+      return true;
+    };
+    const retryEvent = async (message: string): Promise<Response> => {
+      const { error } = await supabaseAdmin.from('payment_events').delete().eq('id', eventId);
+      if (error) console.error('[razorpayWebhook] Failed to release event for retry.');
+      retryContext = null;
+      return new Response(message, { status: 500 });
+    };
 
     const payload = event.payload;
     const paymentEntity = payload?.payment?.entity;
@@ -183,11 +233,10 @@ Deno.serve(async (req) => {
       // ------------------------------------------------------------------------
       if (eventType === 'payment.captured' || eventType === 'order.paid') {
         if (session) {
-          const expectedPaise = Math.round(Number(session.estimated_total) * 100);
+          const expectedPaise = rupeesToPaise(String(session.estimated_total));
           let verifiedPaymentId = rzpPaymentId;
           let verifiedStatus = String(paymentEntity?.status || '').toLowerCase();
-          let verifiedCaptured =
-            paymentEntity?.captured === true || verifiedStatus === 'captured';
+          let verifiedCaptured = paymentEntity?.captured === true || verifiedStatus === 'captured';
           let verifiedAmount = Number(paymentEntity?.amount ?? orderEntity?.amount_paid ?? 0);
           let verifiedCurrency = String(
             paymentEntity?.currency ?? orderEntity?.currency ?? 'INR'
@@ -219,6 +268,7 @@ Deno.serve(async (req) => {
                     finalizationSucceeded: false,
                     rejectionReason: 'gateway_order_id_mismatch',
                   });
+                  if (!(await markEventProcessed())) return new Response('Event completion failed; retry delivery.', { status: 503 });
                   return new Response('OK (Order ID Mismatch)', { status: 200 });
                 }
                 verifiedStatus = String(apiPay.status).toLowerCase();
@@ -271,10 +321,11 @@ Deno.serve(async (req) => {
               finalizationSucceeded: false,
               rejectionReason: `not_captured_status_${verifiedStatus || 'missing'}`,
             });
+            if (!(await markEventProcessed())) return new Response('Event completion failed; retry delivery.', { status: 503 });
             return new Response('OK (Not Captured)', { status: 200 });
           }
 
-          if (verifiedAmount !== expectedPaise || verifiedCurrency !== 'INR') {
+          if (!isExactPaiseMatch(expectedPaise, verifiedAmount) || verifiedCurrency !== 'INR') {
             await supabaseAdmin
               .from('checkout_sessions')
               .update({
@@ -299,11 +350,12 @@ Deno.serve(async (req) => {
               finalizationSucceeded: false,
               rejectionReason: 'amount_or_currency_mismatch',
             });
+            if (!(await markEventProcessed())) return new Response('Event completion failed; retry delivery.', { status: 503 });
             return new Response('OK (Discrepancy Logged)', { status: 200 });
           }
 
           // Mark ONLY the matching Payment Attempt as CAPTURED
-          await supabaseAdmin
+          const { data: capturedAttempt, error: attemptUpdateError } = await supabaseAdmin
             .from('payment_attempts')
             .update({
               status: 'CAPTURED',
@@ -313,9 +365,17 @@ Deno.serve(async (req) => {
               updated_at: new Date().toISOString(),
             })
             .eq('checkout_session_id', sessionId)
-            .eq('razorpay_order_id', rzpOrderId);
+            .eq('razorpay_order_id', rzpOrderId)
+            .select('id')
+            .maybeSingle();
 
-          if (!session.finalized_order_id) {
+          if (attemptUpdateError || !capturedAttempt) {
+            await supabaseAdmin.from('payment_events').delete().eq('id', eventId);
+            return new Response('Payment attempt update failed; retry delivery.', { status: 500 });
+          }
+
+          let paidOrderId: string | null = session.finalized_order_id || null;
+          if (!paidOrderId) {
             const { data: finData, error: finErr } = await supabaseAdmin.rpc(
               'finalize_checkout_order',
               {
@@ -327,19 +387,7 @@ Deno.serve(async (req) => {
               }
             );
 
-            const finalizedOrderId = (finData as { order_id?: string })?.order_id;
-            if (!finErr && session.coupon_code && finalizedOrderId) {
-              try {
-                await supabaseAdmin.rpc('increment_coupon_usage', {
-                  p_code: session.coupon_code,
-                  p_order_id: finalizedOrderId,
-                  p_customer_id: session.customer_id,
-                  p_discount_applied: Number(session.discount_amount || 0),
-                });
-              } catch {
-                // Non-fatal
-              }
-            }
+            paidOrderId = (finData as { order_id?: string })?.order_id || null;
 
             logDiagnostic({
               event: eventType,
@@ -356,6 +404,25 @@ Deno.serve(async (req) => {
               finalizationSucceeded: !finErr,
               rejectionReason: finErr ? finErr.message : null,
             });
+
+            if (finErr || !paidOrderId) {
+              const { error: eventReleaseError } = await supabaseAdmin
+                .from('payment_events')
+                .delete()
+                .eq('id', eventId);
+
+              if (eventReleaseError) {
+                console.error(
+                  JSON.stringify({
+                    event: 'payment.webhook_retry_release_failed',
+                    function: 'razorpay-webhook',
+                    eventId,
+                  })
+                );
+              }
+
+              return new Response('Order finalization failed; retry delivery.', { status: 500 });
+            }
           } else {
             logDiagnostic({
               event: eventType,
@@ -373,6 +440,20 @@ Deno.serve(async (req) => {
               rejectionReason: 'already_finalized',
             });
           }
+
+          if (session.coupon_code && paidOrderId) {
+            const { error: couponUsageError } = await supabaseAdmin.rpc('increment_coupon_usage', {
+              p_code: session.coupon_code,
+              p_order_id: paidOrderId,
+              p_customer_id: session.customer_id,
+              p_discount_applied: Number(session.discount_amount || 0),
+            });
+            if (couponUsageError) {
+              console.error('[razorpayWebhook] Paid coupon redemption reconciliation failed.');
+              await supabaseAdmin.from('payment_events').delete().eq('id', eventId);
+              return new Response('Coupon redemption update failed; retry delivery.', { status: 500 });
+            }
+          }
         } else {
           // Legacy orders table fallback (never finalize unless amount & status verified)
           const { data: order } = await supabaseAdmin
@@ -387,9 +468,9 @@ Deno.serve(async (req) => {
             rzpPaymentId &&
             (paymentEntity?.captured === true || paymentEntity?.status === 'captured')
           ) {
-            const expectedPaise = Math.round(Number(order.estimated_total) * 100);
+            const expectedPaise = rupeesToPaise(String(order.estimated_total));
             const paidPaise = Number(paymentEntity?.amount ?? orderEntity?.amount_paid ?? 0);
-            if (paidPaise === expectedPaise) {
+            if (isExactPaiseMatch(expectedPaise, paidPaise)) {
               await supabaseAdmin
                 .from('orders')
                 .update({
@@ -408,7 +489,7 @@ Deno.serve(async (req) => {
       // ------------------------------------------------------------------------
       else if (eventType === 'payment.authorized') {
         if (session && session.status !== 'PAID') {
-          await supabaseAdmin
+          const { error: authorizedUpdateError } = await supabaseAdmin
             .from('payment_attempts')
             .update({
               status: 'AUTHORIZED',
@@ -420,6 +501,11 @@ Deno.serve(async (req) => {
             .eq('checkout_session_id', sessionId)
             .eq('razorpay_order_id', rzpOrderId)
             .neq('status', 'CAPTURED');
+
+          if (authorizedUpdateError) {
+            await supabaseAdmin.from('payment_events').delete().eq('id', eventId);
+            return new Response('Payment attempt update failed; retry delivery.', { status: 500 });
+          }
 
           await supabaseAdmin
             .from('checkout_sessions')
@@ -472,32 +558,34 @@ Deno.serve(async (req) => {
         );
 
         if (session) {
-          await supabaseAdmin
-            .from('payment_attempts')
-            .update({
-              status: 'FAILED',
-              ...(rzpPaymentId ? { razorpay_payment_id: rzpPaymentId } : {}),
-              payment_method: paymentMethod,
-              failure_reason: failReason,
-              raw_gateway_status: 'failed',
-              updated_at: new Date().toISOString(),
-            })
-            .eq('checkout_session_id', sessionId)
-            .eq('razorpay_order_id', rzpOrderId)
-            .neq('status', 'CAPTURED');
-
-          let newCheckoutStatus = prevCheckoutStatus;
-          if (session.status !== 'PAID') {
-            await supabaseAdmin
-              .from('checkout_sessions')
-              .update({
-                status: 'PAYMENT_FAILED',
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', sessionId)
-              .neq('status', 'PAID');
-            newCheckoutStatus = 'PAYMENT_FAILED';
+          const { data: failureResult, error: failureError } = await supabaseAdmin.rpc(
+            'record_checkout_payment_failure',
+            {
+              p_session_id: sessionId,
+              p_razorpay_order_id: rzpOrderId,
+              p_razorpay_payment_id: rzpPaymentId || null,
+              p_failure_reason: failReason,
+              p_next_status: 'FAILED',
+            }
+          );
+          if (failureError) {
+            await supabaseAdmin.from('payment_events').delete().eq('id', eventId);
+            return new Response('Payment failure update failed; retry delivery.', { status: 500 });
           }
+          const failureState = String(failureResult?.state || '');
+          const preservedCaptured = failureState === 'CAPTURED' || failureState === 'PAID';
+          if (!preservedCaptured && session.coupon_code) {
+            const { error: couponReleaseError } = await supabaseAdmin.rpc('release_coupon_usage_reservation', {
+              p_code: session.coupon_code,
+              p_customer_id: session.customer_id,
+              p_checkout_session_id: session.id,
+            });
+            if (couponReleaseError) {
+              await supabaseAdmin.from('payment_events').delete().eq('id', eventId);
+              return new Response('Coupon reservation release failed; retry delivery.', { status: 500 });
+            }
+          }
+          const newCheckoutStatus = preservedCaptured ? prevCheckoutStatus : 'PAYMENT_FAILED';
 
           logDiagnostic({
             event: eventType,
@@ -507,7 +595,7 @@ Deno.serve(async (req) => {
             checkoutSessionId: sessionId,
             paymentAttemptId: attemptId,
             prevAttemptStatus,
-            newAttemptStatus: prevAttemptStatus === 'CAPTURED' ? 'CAPTURED' : 'FAILED',
+            newAttemptStatus: preservedCaptured ? 'CAPTURED' : 'FAILED',
             prevCheckoutStatus,
             newCheckoutStatus,
             finalizationAttempted: false,
@@ -535,17 +623,20 @@ Deno.serve(async (req) => {
       const nowIso = new Date().toISOString();
       const failureReason = isSuccess
         ? null
-        : String(refundEntity?.error_description || 'Gateway refund reported failed by Razorpay webhook');
+        : String(
+            refundEntity?.error_description || 'Gateway refund reported failed by Razorpay webhook'
+          );
 
-      const { data: refundTx } = await supabaseAdmin
+      const { data: refundTx, error: refundFetchError } = await supabaseAdmin
         .from('refund_transactions')
         .select('id, order_id, order_request_id, amount, status')
         .eq('razorpay_refund_id', rzpRefundId)
         .maybeSingle();
+      if (refundFetchError) return await retryEvent('Refund lookup failed; retry delivery.');
 
       // Never downgrade an already SUCCESSFUL refund
       if (refundTx && refundTx.status !== 'SUCCESSFUL') {
-        await supabaseAdmin
+        const { error: refundUpdateError } = await supabaseAdmin
           .from('refund_transactions')
           .update({
             status: isSuccess ? 'SUCCESSFUL' : 'FAILED',
@@ -555,20 +646,22 @@ Deno.serve(async (req) => {
             updated_at: nowIso,
           })
           .eq('id', refundTx.id);
+        if (refundUpdateError) return await retryEvent('Refund update failed; retry delivery.');
       }
 
       const targetOrderId = refundTx?.order_id || null;
       if (targetOrderId) {
-        const { data: allOrderRefunds } = await supabaseAdmin
+        const { data: allOrderRefunds, error: allRefundsError } = await supabaseAdmin
           .from('refund_transactions')
           .select('amount, status')
           .eq('order_id', targetOrderId);
+        if (allRefundsError) return await retryEvent('Refund reconciliation failed; retry delivery.');
 
         const totalSuccessful = (allOrderRefunds || [])
           .filter((r) => r.status === 'SUCCESSFUL')
           .reduce((sum, r) => sum + Number(r.amount || 0), 0);
 
-        await supabaseAdmin
+        const { error: orderRefundUpdateError } = await supabaseAdmin
           .from('orders')
           .update({
             refund_status: isSuccess ? 'COMPLETED' : 'FAILED',
@@ -577,8 +670,10 @@ Deno.serve(async (req) => {
             updated_at: nowIso,
           })
           .eq('id', targetOrderId);
+        if (orderRefundUpdateError) return await retryEvent('Order refund update failed; retry delivery.');
 
-        await supabaseAdmin.from('order_status_history').insert([
+        if (refundTx?.status !== (isSuccess ? 'SUCCESSFUL' : 'FAILED')) {
+        const { error: historyError } = await supabaseAdmin.from('order_status_history').insert([
           {
             order_id: targetOrderId,
             status: isSuccess ? 'REFUNDED' : 'REFUND_FAILED',
@@ -588,8 +683,10 @@ Deno.serve(async (req) => {
               : `Razorpay reported refund ${rzpRefundId} failed: ${failureReason}`,
           },
         ]);
+        if (historyError) return await retryEvent('Refund history update failed; retry delivery.');
+        }
       } else {
-        await supabaseAdmin
+        const { error: orderRefundUpdateError } = await supabaseAdmin
           .from('orders')
           .update({
             refund_status: isSuccess ? 'COMPLETED' : 'FAILED',
@@ -597,9 +694,10 @@ Deno.serve(async (req) => {
             updated_at: nowIso,
           })
           .eq('razorpay_refund_id', rzpRefundId);
+        if (orderRefundUpdateError) return await retryEvent('Order refund update failed; retry delivery.');
       }
 
-      await supabaseAdmin
+      const { error: requestRefundUpdateError } = await supabaseAdmin
         .from('order_requests')
         .update({
           status: isSuccess ? 'COMPLETED' : 'REFUND_FAILED',
@@ -609,11 +707,21 @@ Deno.serve(async (req) => {
           updated_at: nowIso,
         })
         .eq('razorpay_refund_id', rzpRefundId);
+      if (requestRefundUpdateError) return await retryEvent('Refund request update failed; retry delivery.');
     }
 
+    if (!(await markEventProcessed())) return new Response('Event completion failed; retry delivery.', { status: 503 });
     return new Response('OK', { status: 200 });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Internal server error';
+    if (retryContext) {
+      const { error: releaseError } = await retryContext.client
+        .from('payment_events')
+        .delete()
+        .eq('id', retryContext.eventId);
+      if (releaseError) console.error('[razorpayWebhook] Failed to release event for retry.');
+      retryContext = null;
+    }
     console.error('[razorpayWebhook] Unhandled webhook error:', message);
     return new Response('Internal Server Error', { status: 500 });
   }

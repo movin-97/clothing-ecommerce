@@ -1,11 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { derivePaginationState } from './pagination-state';
 
 interface PaginationProps {
   currentPage: number;
-  totalPages: number;
+  /** @deprecated Total pages are derived from totalCount and pageSize. */
+  totalPages?: number;
   totalCount: number;
   pageSize: number;
   onPageChange: (page: number) => void;
@@ -16,7 +18,6 @@ interface PaginationProps {
 
 export function Pagination({
   currentPage,
-  totalPages,
   totalCount,
   pageSize,
   onPageChange,
@@ -24,8 +25,24 @@ export function Pagination({
   pageSizeOptions = [10, 25, 50, 100],
   className = '',
 }: PaginationProps) {
-  const startItem = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const endItem = Math.min(currentPage * pageSize, totalCount);
+  const pagination = derivePaginationState(currentPage, totalCount, pageSize);
+  const availablePageSizes = pageSizeOptions.includes(pagination.pageSize)
+    ? pageSizeOptions
+    : [...pageSizeOptions, pagination.pageSize];
+  const safeTotalCount = Number.isFinite(totalCount) ? Math.max(0, Math.floor(totalCount)) : 0;
+  const startItem = safeTotalCount === 0 ? 0 : (pagination.page - 1) * pagination.pageSize + 1;
+  const endItem = Math.min(pagination.page * pagination.pageSize, safeTotalCount);
+  const visiblePages = [...new Set([
+    1,
+    pagination.page - 1,
+    pagination.page,
+    pagination.page + 1,
+    pagination.totalPages,
+  ])].filter((page) => page >= 1 && page <= pagination.totalPages).sort((a, b) => a - b);
+
+  useEffect(() => {
+    if (currentPage !== pagination.page) onPageChange(pagination.page);
+  }, [currentPage, pagination.page, onPageChange]);
 
   return (
     <div
@@ -43,11 +60,11 @@ export function Pagination({
             <span className="text-[11px] text-[#9E8975]">Per page:</span>
             <select
               aria-label="Items per page"
-              value={pageSize}
+              value={pagination.pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               className="text-xs border border-[#E8E5DF] bg-white px-2 py-0.5 text-[#141413] focus:border-[#141413] focus:outline-none"
             >
-              {pageSizeOptions.map((opt) => (
+              {availablePageSizes.map((opt) => (
                 <option key={opt} value={opt}>
                   {opt}
                 </option>
@@ -60,8 +77,8 @@ export function Pagination({
       <div className="flex items-center gap-1">
         <button
           type="button"
-          onClick={() => onPageChange(currentPage - 1)}
-          disabled={currentPage <= 1}
+          onClick={() => onPageChange(pagination.page - 1)}
+          disabled={!pagination.canGoPrevious}
           className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-[#E8E5DF] bg-white text-xs font-medium text-[#141413] hover:bg-[#F4F1EA] disabled:opacity-40 disabled:hover:bg-white transition-colors"
           aria-label="Previous page"
         >
@@ -69,14 +86,32 @@ export function Pagination({
           <span className="hidden sm:inline">Previous</span>
         </button>
 
-        <span className="px-3 py-1 font-sans tabular-nums text-xs font-medium text-[#141413]">
-          Page {currentPage} of {Math.max(1, totalPages)}
-        </span>
+        <div className="flex items-center gap-1" aria-label="Page number navigation">
+          {visiblePages.map((pageNumber, index) => (
+            <React.Fragment key={pageNumber}>
+              {index > 0 && pageNumber - visiblePages[index - 1]! > 1 && (
+                <span aria-hidden="true" className="px-1 text-[#9E8975]">…</span>
+              )}
+              <button
+                type="button"
+                onClick={() => onPageChange(pageNumber)}
+                aria-label={`Page ${pageNumber}`}
+                aria-current={pagination.page === pageNumber ? 'page' : undefined}
+                className={`min-w-8 px-2 py-1 font-sans tabular-nums text-xs font-medium transition-colors ${pagination.page === pageNumber ? 'bg-[#141413] text-white' : 'text-[#141413] hover:bg-[#F4F1EA]'}`}
+              >
+                {pageNumber}
+              </button>
+            </React.Fragment>
+          ))}
+          <span className="px-2 py-1 font-sans tabular-nums text-xs font-medium text-[#141413]">
+            Page {pagination.page} of {pagination.displayTotalPages}
+          </span>
+        </div>
 
         <button
           type="button"
-          onClick={() => onPageChange(currentPage + 1)}
-          disabled={currentPage >= totalPages}
+          onClick={() => onPageChange(pagination.page + 1)}
+          disabled={!pagination.canGoNext}
           className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-[#E8E5DF] bg-white text-xs font-medium text-[#141413] hover:bg-[#F4F1EA] disabled:opacity-40 disabled:hover:bg-white transition-colors"
           aria-label="Next page"
         >

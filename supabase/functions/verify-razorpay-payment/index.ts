@@ -5,6 +5,8 @@
 // ==============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { captureWithClaim } from '../_shared/capture-coordinator.ts';
+import { isExactPaiseMatch, rupeesToPaise } from '../_shared/checkout-money.ts';
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -83,6 +85,49 @@ async function captureRazorpayPayment(
   }
 }
 
+type CaptureClaimResult =
+  | { state: 'CAPTURED'; payment: RazorpayPaymentEntity }
+  | { state: 'AUTHORIZED'; payment: RazorpayPaymentEntity }
+  | { state: 'BUSY' | 'UNKNOWN' | 'PAID' };
+
+async function captureCheckoutPayment(
+  supabaseAdmin: ReturnType<typeof createClient>,
+  sessionId: string,
+  payment: RazorpayPaymentEntity,
+  amountPaise: number,
+  basicAuth: string
+): Promise<CaptureClaimResult> {
+  const claimToken = crypto.randomUUID();
+  const result = await captureWithClaim<RazorpayPaymentEntity>({
+    claim: async () => {
+      const { data, error } = await supabaseAdmin.rpc('claim_checkout_payment_capture', {
+        p_session_id: sessionId,
+        p_payment_id: payment.id,
+        p_claim_token: claimToken,
+        p_lease_seconds: 120,
+      });
+      if (error || !data) return 'UNKNOWN';
+      if (data.state === 'BUSY' || data.state === 'PAID') return data.state;
+      return data.state === 'CLAIMED' ? 'CLAIMED' : 'UNKNOWN';
+    },
+    capture: () => captureRazorpayPayment(payment.id, amountPaise, basicAuth),
+    fetchCurrent: async () => {
+      const response = await fetch(`https://api.razorpay.com/v1/payments/${payment.id}`, {
+        headers: { Authorization: `Basic ${basicAuth}` },
+      });
+      return response.ok ? ((await response.json()) as RazorpayPaymentEntity) : null;
+    },
+    release: async () => {
+      const { error } = await supabaseAdmin.rpc('release_checkout_payment_capture', {
+        p_session_id: sessionId,
+        p_claim_token: claimToken,
+      });
+      if (error) console.error('[verifyRazorpayPayment] Capture claim release failed.');
+    },
+  });
+  return result;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -91,17 +136,18 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-    const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID') ?? '';
+    const razorpayKeyId =
+      Deno.env.get('RAZORPAY_KEY_ID') || Deno.env.get('NEXT_PUBLIC_RAZORPAY_KEY_ID') || '';
     const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET') ?? '';
 
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: 'Authentication required to verify payment.' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'Authentication required to verify payment.' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const token = authHeader.replace(/^Bearer\s+/i, '');
@@ -111,10 +157,10 @@ Deno.serve(async (req) => {
     } = await supabaseAdmin.auth.getUser(token);
 
     if (authError || !user) {
-      return new Response(
-        JSON.stringify({ error: 'Invalid or expired session.' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'Invalid or expired session.' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const uid = user.id;
@@ -132,9 +178,7 @@ Deno.serve(async (req) => {
     } = payload ?? {};
 
     const basicAuth =
-      razorpayKeyId && razorpayKeySecret
-        ? btoa(`${razorpayKeyId}:${razorpayKeySecret}`)
-        : null;
+      razorpayKeyId && razorpayKeySecret ? btoa(`${razorpayKeyId}:${razorpayKeySecret}`) : null;
 
     // --------------------------------------------------------------------------
     // BRANCH A: Checkout Session Lifecycle Verification & Finalization (Primary)
@@ -147,10 +191,10 @@ Deno.serve(async (req) => {
         .maybeSingle();
 
       if (sessErr || !session) {
-        return new Response(
-          JSON.stringify({ error: 'Checkout session not found.' }),
-          { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        return new Response(JSON.stringify({ error: 'Checkout session not found.' }), {
+          status: 404,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
 
       if (session.customer_id !== uid) {
@@ -161,6 +205,21 @@ Deno.serve(async (req) => {
       }
 
       if (session.status === 'PAID' && session.finalized_order_id) {
+        if (session.coupon_code) {
+          const { error: couponUsageError } = await supabaseAdmin.rpc('increment_coupon_usage', {
+            p_code: session.coupon_code,
+            p_order_id: session.finalized_order_id,
+            p_customer_id: session.customer_id,
+            p_discount_applied: Number(session.discount_amount || 0),
+          });
+          if (couponUsageError) {
+            return new Response(JSON.stringify({
+              success: false,
+              paymentStatus: 'VERIFICATION_REQUIRED',
+              error: 'Payment was captured. Coupon usage reconciliation is pending; retry verification shortly.',
+            }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+          }
+        }
         return new Response(
           JSON.stringify({
             success: true,
@@ -172,8 +231,35 @@ Deno.serve(async (req) => {
         );
       }
 
-      const expectedPaise = Math.round(Number(session.estimated_total) * 100);
+      const expectedPaise = rupeesToPaise(String(session.estimated_total));
       const targetRzpOrderId = razorpayOrderId || session.current_razorpay_order_id;
+      const recordFailure = async (
+        gatewayOrderId: string,
+        paymentId: string | null,
+        reason: string,
+        status: 'FAILED' | 'CANCELLED'
+      ) => {
+        const result = await supabaseAdmin.rpc('record_checkout_payment_failure', {
+          p_session_id: session.id,
+          p_razorpay_order_id: gatewayOrderId,
+          p_razorpay_payment_id: paymentId,
+          p_failure_reason: reason,
+          p_next_status: status,
+        });
+        const failureState = String(result.data?.state || '');
+        if (
+          !result.error && session.coupon_code &&
+          failureState !== 'CAPTURED' && failureState !== 'PAID'
+        ) {
+          const { error: releaseError } = await supabaseAdmin.rpc('release_coupon_usage_reservation', {
+            p_code: session.coupon_code,
+            p_customer_id: session.customer_id,
+            p_checkout_session_id: session.id,
+          });
+          if (releaseError) console.error('[verifyRazorpayPayment] Coupon reservation release failed.');
+        }
+        return result;
+      };
 
       // Helper to finalize a verified captured Razorpay payment
       const finalizeCaptured = async (payment: RazorpayPaymentEntity, signature?: string) => {
@@ -185,7 +271,7 @@ Deno.serve(async (req) => {
         }
 
         if (
-          Number(payment.amount) !== expectedPaise ||
+          !isExactPaiseMatch(expectedPaise, Number(payment.amount)) ||
           String(payment.currency).toUpperCase() !== 'INR'
         ) {
           const msg = `Amount/currency mismatch: expected ${expectedPaise} INR, received ${payment.amount} ${payment.currency}.`;
@@ -208,7 +294,7 @@ Deno.serve(async (req) => {
           );
         }
 
-        await supabaseAdmin
+        const { data: attemptRow, error: attemptError } = await supabaseAdmin
           .from('payment_attempts')
           .update({
             status: 'CAPTURED',
@@ -218,7 +304,16 @@ Deno.serve(async (req) => {
             updated_at: new Date().toISOString(),
           })
           .eq('checkout_session_id', session.id)
-          .eq('razorpay_order_id', payment.order_id || targetRzpOrderId);
+          .eq('razorpay_order_id', payment.order_id || targetRzpOrderId)
+          .select('id')
+          .maybeSingle();
+
+        if (attemptError || !attemptRow) {
+          return new Response(
+            JSON.stringify({ success: false, paymentStatus: 'VERIFICATION_REQUIRED', error: 'Captured payment could not be recorded. Please retry verification.' }),
+            { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
 
         const { data: finData, error: finErr } = await supabaseAdmin.rpc(
           'finalize_checkout_order',
@@ -237,23 +332,34 @@ Deno.serve(async (req) => {
             JSON.stringify({
               success: false,
               paymentStatus: 'VERIFICATION_REQUIRED',
-              error: 'Payment was captured, but order finalization encountered a temporary error. Please click Verify Payment without paying again.',
+              error:
+                'Payment was captured, but order finalization encountered a temporary error. Please click Verify Payment without paying again.',
             }),
             { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
 
         const finalizedOrderId = (finData as { order_id?: string })?.order_id;
+        if (!finalizedOrderId) {
+          return new Response(
+            JSON.stringify({ success: false, paymentStatus: 'VERIFICATION_REQUIRED', error: 'Payment was captured but order finalization is pending. Please retry verification.' }),
+            { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
         if (session.coupon_code && finalizedOrderId) {
-          try {
-            await supabaseAdmin.rpc('increment_coupon_usage', {
-              p_code: session.coupon_code,
-              p_order_id: finalizedOrderId,
-              p_customer_id: session.customer_id,
-              p_discount_applied: Number(session.discount_amount || 0),
-            });
-          } catch {
-            // Non-fatal
+          const { error: couponUsageError } = await supabaseAdmin.rpc('increment_coupon_usage', {
+            p_code: session.coupon_code,
+            p_order_id: finalizedOrderId,
+            p_customer_id: session.customer_id,
+            p_discount_applied: Number(session.discount_amount || 0),
+          });
+          if (couponUsageError) {
+            console.error('[verifyRazorpayPayment] Paid coupon redemption could not be recorded.');
+            return new Response(JSON.stringify({
+              success: false,
+              paymentStatus: 'VERIFICATION_REQUIRED',
+              error: 'Payment was captured. Coupon usage reconciliation is pending; retry verification shortly.',
+            }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
           }
         }
 
@@ -280,24 +386,28 @@ Deno.serve(async (req) => {
             if (rzpRes.ok) {
               const data = (await rzpRes.json()) as { items?: RazorpayPaymentEntity[] };
               const payments = Array.isArray(data?.items) ? data.items : [];
-              const captured = payments.find(
-                (p) => p.status === 'captured' || p.captured === true
-              );
+              const captured = payments.find((p) => p.status === 'captured' || p.captured === true);
               if (captured) {
                 return await finalizeCaptured(captured);
               }
 
               const authorized = payments.find((p) => p.status === 'authorized');
               if (authorized) {
-                const cap = await captureRazorpayPayment(
-                  authorized.id,
+                const capture = await captureCheckoutPayment(
+                  supabaseAdmin,
+                  session.id,
+                  authorized,
                   authorized.amount || expectedPaise,
                   basicAuth
                 );
-                if (cap && (cap.status === 'captured' || cap.captured === true)) {
-                  return await finalizeCaptured(cap);
+                if (capture.state === 'CAPTURED') return await finalizeCaptured(capture.payment);
+                if (capture.state === 'BUSY' || capture.state === 'UNKNOWN' || capture.state === 'PAID') {
+                  return new Response(JSON.stringify({ success: false, paymentStatus: 'VERIFICATION_REQUIRED', verificationRequired: true, error: 'Payment capture is being reconciled. Please retry verification shortly.' }), {
+                    status: 202,
+                    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                  });
                 }
-                await supabaseAdmin
+                const { data: authorizedAttempt, error: authorizedAttemptError } = await supabaseAdmin
                   .from('payment_attempts')
                   .update({
                     status: 'AUTHORIZED',
@@ -307,7 +417,16 @@ Deno.serve(async (req) => {
                     updated_at: new Date().toISOString(),
                   })
                   .eq('checkout_session_id', session.id)
-                  .eq('razorpay_order_id', targetRzpOrderId);
+                  .eq('razorpay_order_id', targetRzpOrderId)
+                  .select('id')
+                  .maybeSingle();
+
+                if (authorizedAttemptError || !authorizedAttempt) {
+                  return new Response(JSON.stringify({ error: 'Authorized payment could not be recorded. Retry verification.' }), {
+                    status: 503,
+                    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                  });
+                }
 
                 await supabaseAdmin
                   .from('checkout_sessions')
@@ -335,39 +454,37 @@ Deno.serve(async (req) => {
                   failed?.error_description ||
                   failed?.error_reason ||
                   'Payment was not completed.';
-                await supabaseAdmin
-                  .from('payment_attempts')
-                  .update({
-                    status: 'FAILED',
-                    razorpay_payment_id: failed?.id || razorpayPaymentId || null,
-                    payment_method: failed?.method || null,
-                    failure_reason: reason,
-                    raw_gateway_status: failed?.status || 'failed',
-                    updated_at: new Date().toISOString(),
-                  })
-                  .eq('checkout_session_id', session.id)
-                  .eq('razorpay_order_id', targetRzpOrderId)
-                  .neq('status', 'CAPTURED');
-
-                await supabaseAdmin
-                  .from('checkout_sessions')
-                  .update({
-                    status: 'PAYMENT_FAILED',
-                    updated_at: new Date().toISOString(),
-                  })
-                  .eq('id', session.id)
-                  .neq('status', 'PAID');
-
-                console.log(JSON.stringify({
-                  source: 'verify-razorpay-payment',
-                  mode: 'reconcile',
-                  checkoutSessionId: session.id,
-                  razorpayOrderId: targetRzpOrderId,
-                  razorpayPaymentId: failed?.id || razorpayPaymentId || null,
-                  newStatus: 'FAILED',
-                  finalizationAttempted: false,
+                const { data: failureResult, error: failureError } = await recordFailure(
+                  targetRzpOrderId,
+                  failed?.id || razorpayPaymentId || null,
                   reason,
-                }));
+                  'FAILED'
+                );
+                if (failureError) {
+                  return new Response(JSON.stringify({ error: 'Payment status could not be saved. Retry verification.' }), {
+                    status: 503,
+                    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                  });
+                }
+                if (failureResult?.state === 'CAPTURED' || failureResult?.state === 'PAID') {
+                  return new Response(JSON.stringify({ success: false, paymentStatus: 'CAPTURED', verificationRequired: true }), {
+                    status: 202,
+                    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                  });
+                }
+
+                console.log(
+                  JSON.stringify({
+                    source: 'verify-razorpay-payment',
+                    mode: 'reconcile',
+                    checkoutSessionId: session.id,
+                    razorpayOrderId: targetRzpOrderId,
+                    razorpayPaymentId: failed?.id || razorpayPaymentId || null,
+                    newStatus: 'FAILED',
+                    finalizationAttempted: false,
+                    reason,
+                  })
+                );
 
                 return new Response(
                   JSON.stringify({
@@ -386,30 +503,30 @@ Deno.serve(async (req) => {
         }
 
         const nextAttemptStatus = reportAttemptStatus === 'FAILED' ? 'FAILED' : 'CANCELLED';
-        const nextSessionStatus =
-          reportAttemptStatus === 'FAILED' ? 'PAYMENT_FAILED' : 'PAYMENT_CANCELLED';
-
-        if (targetRzpOrderId) {
-          await supabaseAdmin
-            .from('payment_attempts')
-            .update({
-              status: nextAttemptStatus,
-              failure_reason: failureReason || null,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('checkout_session_id', session.id)
-            .eq('razorpay_order_id', targetRzpOrderId)
-            .neq('status', 'CAPTURED');
+        if (!targetRzpOrderId) {
+          return new Response(JSON.stringify({ error: 'Payment order is not available for status reconciliation.' }), {
+            status: 409,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
         }
-
-        await supabaseAdmin
-          .from('checkout_sessions')
-          .update({
-            status: nextSessionStatus,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', session.id)
-          .neq('status', 'PAID');
+        const { data: failureResult, error: failureError } = await recordFailure(
+          targetRzpOrderId,
+          razorpayPaymentId || null,
+          failureReason || 'Payment was not completed.',
+          nextAttemptStatus
+        );
+        if (failureError) {
+          return new Response(JSON.stringify({ error: 'Payment status could not be saved. Retry verification.' }), {
+            status: 503,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        if (failureResult?.state === 'CAPTURED' || failureResult?.state === 'PAID') {
+          return new Response(JSON.stringify({ success: false, paymentStatus: 'CAPTURED', verificationRequired: true }), {
+            status: 202,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
 
         return new Response(
           JSON.stringify({
@@ -429,7 +546,10 @@ Deno.serve(async (req) => {
         );
       }
 
-      if (session.current_razorpay_order_id && session.current_razorpay_order_id !== razorpayOrderId) {
+      if (
+        session.current_razorpay_order_id &&
+        session.current_razorpay_order_id !== razorpayOrderId
+      ) {
         return new Response(
           JSON.stringify({ error: 'Razorpay order ID does not match active checkout session.' }),
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -448,21 +568,10 @@ Deno.serve(async (req) => {
         `${razorpayOrderId}|${razorpayPaymentId}`
       );
       if (!timingSafeEqual(expectedSig.toLowerCase(), razorpaySignature.toLowerCase())) {
-        await supabaseAdmin
-          .from('payment_attempts')
-          .update({
-            status: 'FAILED',
-            razorpay_payment_id: razorpayPaymentId,
-            failure_reason: 'HMAC signature verification failed.',
-            updated_at: new Date().toISOString(),
-          })
-          .eq('checkout_session_id', session.id)
-          .eq('razorpay_order_id', razorpayOrderId);
-
-        return new Response(
-          JSON.stringify({ error: 'Payment signature verification failed.' }),
-          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        return new Response(JSON.stringify({ error: 'Payment signature verification failed.' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
 
       // Mandatory server-side Razorpay payment fetch to confirm capture, amount, currency & order_id
@@ -483,7 +592,8 @@ Deno.serve(async (req) => {
             success: false,
             paymentStatus: 'UNKNOWN',
             verificationRequired: true,
-            error: 'Unable to confirm payment capture with gateway right now. Please retry verification.',
+            error:
+              'Unable to confirm payment capture with gateway right now. Please retry verification.',
           }),
           { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
@@ -491,16 +601,22 @@ Deno.serve(async (req) => {
 
       const payData = (await payRes.json()) as RazorpayPaymentEntity;
       if (payData.status === 'authorized') {
-        const captured = await captureRazorpayPayment(
-          razorpayPaymentId,
+        const capture = await captureCheckoutPayment(
+          supabaseAdmin,
+          session.id,
+          payData,
           payData.amount || expectedPaise,
           basicAuth
         );
-        if (captured && (captured.status === 'captured' || captured.captured === true)) {
-          return await finalizeCaptured(captured, razorpaySignature);
+        if (capture.state === 'CAPTURED') return await finalizeCaptured(capture.payment, razorpaySignature);
+        if (capture.state === 'BUSY' || capture.state === 'UNKNOWN' || capture.state === 'PAID') {
+          return new Response(JSON.stringify({ success: false, paymentStatus: 'VERIFICATION_REQUIRED', verificationRequired: true, error: 'Payment capture is being reconciled. Please retry verification shortly.' }), {
+            status: 202,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
         }
 
-        await supabaseAdmin
+        const { data: authorizedAttempt, error: authorizedAttemptError } = await supabaseAdmin
           .from('payment_attempts')
           .update({
             status: 'AUTHORIZED',
@@ -510,7 +626,16 @@ Deno.serve(async (req) => {
             updated_at: new Date().toISOString(),
           })
           .eq('checkout_session_id', session.id)
-          .eq('razorpay_order_id', razorpayOrderId);
+          .eq('razorpay_order_id', razorpayOrderId)
+          .select('id')
+          .maybeSingle();
+
+        if (authorizedAttemptError || !authorizedAttempt) {
+          return new Response(JSON.stringify({ error: 'Authorized payment could not be recorded. Retry verification.' }), {
+            status: 503,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
 
         await supabaseAdmin
           .from('checkout_sessions')
@@ -537,26 +662,24 @@ Deno.serve(async (req) => {
 
       const failMsg =
         payData.error_description || payData.error_reason || 'Payment was not captured.';
-      await supabaseAdmin
-        .from('payment_attempts')
-        .update({
-          status: 'FAILED',
-          razorpay_payment_id: razorpayPaymentId,
-          payment_method: payData.method || null,
-          failure_reason: failMsg,
-          raw_gateway_status: payData.status,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('checkout_session_id', session.id)
-        .eq('razorpay_order_id', razorpayOrderId);
-
-      await supabaseAdmin
-        .from('checkout_sessions')
-        .update({
-          status: 'PAYMENT_FAILED',
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', session.id);
+      const { data: failureResult, error: failureError } = await recordFailure(
+        razorpayOrderId,
+        razorpayPaymentId,
+        failMsg,
+        'FAILED'
+      );
+      if (failureError) {
+        return new Response(JSON.stringify({ error: 'Payment status could not be saved. Retry verification.' }), {
+          status: 503,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      if (failureResult?.state === 'CAPTURED' || failureResult?.state === 'PAID') {
+        return new Response(JSON.stringify({ success: false, paymentStatus: 'CAPTURED', verificationRequired: true }), {
+          status: 202,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
 
       return new Response(
         JSON.stringify({
@@ -572,10 +695,10 @@ Deno.serve(async (req) => {
     // BRANCH B: Legacy Order Reconciliation (for pre-existing pending orders)
     // --------------------------------------------------------------------------
     if (!orderId) {
-      return new Response(
-        JSON.stringify({ error: 'checkoutSessionId or orderId is required.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'checkoutSessionId or orderId is required.' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const { data: order, error: fetchError } = await supabaseAdmin
@@ -585,10 +708,10 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (fetchError || !order) {
-      return new Response(
-        JSON.stringify({ error: 'Order not found in database.' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'Order not found in database.' }), {
+        status: 404,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     if (order.customer_id !== uid) {
@@ -618,10 +741,10 @@ Deno.serve(async (req) => {
       if (rzpRes.ok) {
         const data = (await rzpRes.json()) as { items?: RazorpayPaymentEntity[] };
         const payments = Array.isArray(data?.items) ? data.items : [];
-        const expectedPaise = Math.round(Number(order.estimated_total) * 100);
+        const expectedPaise = rupeesToPaise(String(order.estimated_total));
         const captured = payments.find((p) => p.status === 'captured' || p.captured === true);
 
-        if (captured && Number(captured.amount) === expectedPaise) {
+        if (captured && isExactPaiseMatch(expectedPaise, Number(captured.amount))) {
           await supabaseAdmin
             .from('orders')
             .update({
@@ -658,9 +781,9 @@ Deno.serve(async (req) => {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Internal server error';
     console.error('[verifyRazorpayPayment] Unexpected error:', err);
-    return new Response(
-      JSON.stringify({ error: message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return new Response(JSON.stringify({ error: message }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
   }
 });

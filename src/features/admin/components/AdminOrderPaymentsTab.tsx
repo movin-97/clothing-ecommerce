@@ -135,6 +135,12 @@ export const AdminOrderPaymentsTab: React.FC<AdminOrderPaymentsTabProps> = ({
             <span className="font-semibold text-[#141413]">{formatINR(order.estimatedTotal)}</span>
           </div>
           <div>
+            <span className="text-[#706E6B] block">Coupon Applied</span>
+            <span className="font-semibold text-[#141413]">
+              {order.couponCode ? `${order.couponCode} · ${formatINR(order.discountAmount)} discount` : 'None'}
+            </span>
+          </div>
+          <div>
             <span className="text-[#706E6B] block">Remaining Refundable</span>
             <span className="font-semibold text-[#047857]">{formatINR(remainingRefundable)}</span>
           </div>

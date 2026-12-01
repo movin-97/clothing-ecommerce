@@ -4,6 +4,7 @@
 // ==============================================================================
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import type {
   CreateOrderFunctionPayload,
   CreateOrderFunctionResult,
@@ -65,6 +66,50 @@ export const SAMPLE_FALLBACK_ORDER: OrderDocument = {
   updatedAt: { seconds: Math.floor(Date.now() / 1000) - 3600, nanoseconds: 0 },
 };
 
+export class CheckoutFunctionError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+    readonly traceId?: string
+  ) {
+    super(message);
+    this.name = 'CheckoutFunctionError';
+  }
+}
+
+interface FunctionErrorDetails {
+  message: string;
+  code?: string;
+  traceId?: string;
+}
+
+async function readFunctionErrorDetails(error: unknown): Promise<FunctionErrorDetails | null> {
+  if (!(error instanceof FunctionsHttpError)) return null;
+
+  try {
+    const body: unknown = await error.context.clone().json();
+    if (!body || typeof body !== 'object') return null;
+
+    const responseBody = body as { error?: unknown; message?: unknown; code?: unknown; traceId?: unknown };
+    const message = typeof responseBody.error === 'string'
+      ? responseBody.error
+      : typeof responseBody.message === 'string'
+        ? responseBody.message
+        : null;
+    if (message) {
+      return {
+        message,
+        ...(typeof responseBody.code === 'string' ? { code: responseBody.code } : {}),
+        ...(typeof responseBody.traceId === 'string' ? { traceId: responseBody.traceId } : {}),
+      };
+    }
+  } catch {
+    // Keep the SDK's generic message if the function did not return JSON.
+  }
+
+  return null;
+}
+
 function cacheLocalOrder(doc: OrderDocument): void {
   if (typeof window === 'undefined') return;
   try {
@@ -111,20 +156,16 @@ function mapDatabaseOrderToDocument(row: Record<string, unknown>): OrderDocument
     addressLine2: rawAddr.addressLine2
       ? String(rawAddr.addressLine2)
       : rawAddr.address_line2
-      ? String(rawAddr.address_line2)
-      : undefined,
+        ? String(rawAddr.address_line2)
+        : undefined,
     landmark: rawAddr.landmark ? String(rawAddr.landmark) : undefined,
     city: String(rawAddr.city || ''),
     state: String(rawAddr.state || ''),
     stateCode: rawAddr.stateCode ? String(rawAddr.stateCode) : undefined,
-    pincode: String(
-      rawAddr.pincode || rawAddr.postal_code || rawAddr.postalCode || ''
-    ),
+    pincode: String(rawAddr.pincode || rawAddr.postal_code || rawAddr.postalCode || ''),
     country: (rawAddr.country || 'India') as 'India',
     addressType: (rawAddr.addressType || rawAddr.address_type || 'HOME') as
-      | 'HOME'
-      | 'WORK'
-      | 'OTHER',
+      'HOME' | 'WORK' | 'OTHER',
     isDefault: Boolean(rawAddr.isDefault ?? rawAddr.is_default ?? false),
   };
 
@@ -142,12 +183,8 @@ function mapDatabaseOrderToDocument(row: Record<string, unknown>): OrderDocument
     taxRate,
     estimatedTotal,
     razorpayOrderId: String(row.razorpay_order_id || ''),
-    razorpayPaymentId: row.razorpay_payment_id
-      ? String(row.razorpay_payment_id)
-      : undefined,
-    razorpaySignature: row.razorpay_signature
-      ? String(row.razorpay_signature)
-      : undefined,
+    razorpayPaymentId: row.razorpay_payment_id ? String(row.razorpay_payment_id) : undefined,
+    razorpaySignature: row.razorpay_signature ? String(row.razorpay_signature) : undefined,
     paymentStatus: row.payment_status as OrderPaymentStatus,
     orderStatus: row.order_status as OrderLifecycleStatus,
     checkoutSessionId: String(row.checkout_session_id || ''),
@@ -168,12 +205,13 @@ export async function createRazorpayOrder(
     throw new Error('Authentication service is unavailable. Please refresh and try again.');
   }
 
-  const { data, error } = await supabase.functions.invoke<CreateOrderFunctionResult & { error?: string }>(
-    'create-razorpay-order',
-    { body: payload }
-  );
+  const { data, error } = await supabase.functions.invoke<
+    CreateOrderFunctionResult & { error?: string }
+  >('create-razorpay-order', { body: payload });
 
   if (error) {
+    const details = await readFunctionErrorDetails(error);
+    if (details) throw new CheckoutFunctionError(details.message, details.code, details.traceId);
     throw new Error(error.message || 'Unable to initialize payment gateway.');
   }
   if (!data || data.error) {
@@ -210,9 +248,7 @@ export async function verifyRazorpayPayment(
   return data;
 }
 
-export async function fetchOrderById(
-  orderId: string
-): Promise<OrderDocument | null> {
+export async function fetchOrderById(orderId: string): Promise<OrderDocument | null> {
   const supabase = getSupabaseBrowserClient();
   if (supabase) {
     try {

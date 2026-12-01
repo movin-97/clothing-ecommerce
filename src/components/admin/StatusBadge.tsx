@@ -36,6 +36,7 @@ export function StatusBadge({
       'PUBLISHED',
       'IN_STOCK',
       'PAID',
+      'PAID_CAPTURED',
       'DELIVERED',
       'ACTIVE',
       'FULLY_RECEIVED',
@@ -43,6 +44,7 @@ export function StatusBadge({
       'COMPLETED',
       'ACCEPTED',
       'SUCCESS',
+      'SUCCESSFUL',
     ].includes(normalized)
   ) {
     style = 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]';
@@ -90,9 +92,13 @@ export function StatusBadge({
     dotColor = 'bg-[#DC2626]';
   }
   // Purple / Return states
-  else if (['RETURN_INITIATED', 'RETURNED', 'RTO_INITIATED', 'RTO_DELIVERED', 'REFUNDED'].includes(normalized)) {
+  else if (['RETURN_INITIATED', 'RETURNED', 'RTO_INITIATED', 'RTO_DELIVERED', 'REFUNDED', 'PARTIALLY_REFUNDED'].includes(normalized)) {
     style = 'bg-[#FAF5FF] text-[#6B21A8] border-[#E9D5FF]';
     dotColor = 'bg-[#7C3AED]';
+  }
+  else if (normalized === 'REFUND_PROCESSING') {
+    style = 'bg-[#FEFCE8] text-[#854D0E] border-[#FEF08A]';
+    dotColor = 'bg-[#D97706]';
   }
   // Grey / Archived states
   else if (['ARCHIVED', 'INACTIVE'].includes(normalized)) {
@@ -105,6 +111,7 @@ export function StatusBadge({
     : 'px-2.5 py-0.5 text-xs';
 
   const formatText = (text: string) => {
+    if (text === 'PAID_CAPTURED') return 'Paid / Captured';
     return text.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
   };
 

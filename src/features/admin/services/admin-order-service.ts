@@ -34,6 +34,20 @@ export interface AdminOrderItem {
   taxableAmount: number;
   gstAmount: number;
   lineTotal: number;
+  grossLineTotalPaise?: number;
+  couponDiscountPaise?: number;
+  couponDiscountByUnitPaise?: number[];
+  discountedLineTotalPaise?: number;
+  couponSnapshot?: {
+    code: string;
+    type: 'PERCENTAGE' | 'FIXED_AMOUNT';
+    value: number;
+    eligibleSubtotalPaise: number;
+    originalMerchandiseSubtotalPaise: number;
+    appliedDiscountPaise: number;
+    eligibleProductIds: string[];
+    eligibleCategorySlugs: string[];
+  } | null;
 }
 
 export interface AdminOrderAddress {
@@ -352,6 +366,22 @@ function mapRowToAdminOrderItem(raw: Record<string, unknown>): AdminOrderItem {
     taxableAmount,
     gstAmount,
     lineTotal,
+    grossLineTotalPaise: Number.isSafeInteger(Number(raw.grossLineTotalPaise))
+      ? Number(raw.grossLineTotalPaise)
+      : undefined,
+    couponDiscountPaise: Number.isSafeInteger(Number(raw.couponDiscountPaise))
+      ? Number(raw.couponDiscountPaise)
+      : undefined,
+    couponDiscountByUnitPaise: Array.isArray(raw.couponDiscountByUnitPaise)
+      ? raw.couponDiscountByUnitPaise.map(Number)
+      : undefined,
+    discountedLineTotalPaise: Number.isSafeInteger(Number(raw.discountedLineTotalPaise))
+      ? Number(raw.discountedLineTotalPaise)
+      : undefined,
+    couponSnapshot:
+      raw.couponSnapshot && typeof raw.couponSnapshot === 'object'
+        ? (raw.couponSnapshot as AdminOrderItem['couponSnapshot'])
+        : null,
   };
 }
 

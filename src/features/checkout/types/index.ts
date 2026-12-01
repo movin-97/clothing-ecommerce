@@ -74,6 +74,7 @@ export interface CreateOrderFunctionResult {
   reconciled?: boolean;
   verificationRequired?: boolean;
   orderId?: string;
+  priceBreakdown?: OrderTotals;
 }
 
 export interface VerifyPaymentFunctionPayload {

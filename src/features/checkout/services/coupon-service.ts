@@ -31,6 +31,7 @@ function normalizeRpcResult(raw: Record<string, unknown>): CouponValidationResul
   const rawId = raw.couponId ?? raw.coupon_id;
   const rawEligible = raw.eligibleSubtotal ?? raw.eligible_subtotal;
 
+  const rawError = typeof raw.error === 'string' ? raw.error : undefined;
   return {
     valid,
     couponId: rawId ? String(rawId) : undefined,
@@ -45,7 +46,9 @@ function normalizeRpcResult(raw: Record<string, unknown>): CouponValidationResul
       rawEligible !== undefined ? Math.round(Number(rawEligible) || 0) : undefined,
     description:
       typeof raw.description === 'string' ? raw.description : undefined,
-    error: typeof raw.error === 'string' ? raw.error : undefined,
+    error: rawError && /already (?:redeemed|used)|per-customer usage limit/i.test(rawError)
+      ? 'You have already used this coupon.'
+      : rawError,
   };
 }
 
@@ -117,7 +120,7 @@ export async function validateCoupon(
       if ((count ?? 0) >= Number(coupon.per_customer_limit)) {
         return {
           valid: false,
-          error: 'You have already reached the per-customer usage limit for this coupon.',
+          error: 'You have already used this coupon.',
         };
       }
     }

@@ -31,6 +31,7 @@ export default function CustomerOrdersPage() {
   const [invoicesByOrderId, setInvoicesByOrderId] = useState<Record<string, InvoiceRecord>>({});
   const [totalCount, setTotalCount] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
+  const [eligibilityClock, setEligibilityClock] = useState(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -105,6 +106,15 @@ export default function CustomerOrdersPage() {
   }, [isAuthLoading, user, activeTab, page]);
 
   const totalPages = Math.ceil(totalCount / ORDERS_PER_PAGE) || 1;
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setEligibilityClock(Date.now()), 0);
+    const interval = window.setInterval(() => setEligibilityClock(Date.now()), 30_000);
+    return () => {
+      window.clearTimeout(timeout);
+      window.clearInterval(interval);
+    };
+  }, []);
 
   const handleTabChange = (tab: OrderFilterTab) => {
     setActiveTab(tab);
@@ -228,6 +238,7 @@ export default function CustomerOrdersPage() {
               key={order.id}
               order={order}
               issuedInvoiceNumber={invoicesByOrderId[order.id]?.invoiceNumber}
+              eligibilityNow={eligibilityClock}
             />
           ))}
 

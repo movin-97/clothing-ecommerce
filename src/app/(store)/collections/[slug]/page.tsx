@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
   getCollectionBySlug,
-  getProductsByCollectionSlug,
+  getStorefrontProductPage,
 } from '@/features/products';
 import { CollectionClientView } from './CollectionClientView';
 
@@ -44,12 +44,14 @@ export default async function CollectionDetailPage({
     notFound();
   }
 
-  const result = await getProductsByCollectionSlug(slug);
+  const result = await getStorefrontProductPage({}, { page: 1, collectionSlug: slug });
 
   return (
     <CollectionClientView
       collection={collection}
       initialProducts={result.products}
+      initialTotalCount={result.totalCount}
+      initialPageCount={result.pageCount}
     />
   );
 }

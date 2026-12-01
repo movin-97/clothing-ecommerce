@@ -8,10 +8,12 @@ import type { CustomerOrder } from '../types';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { downloadInvoicePdfDirect } from '@/features/invoices';
 import { toast } from '@/components/shared';
+import { getReturnExchangeEligibility } from '../utils/return-eligibility';
 
 interface OrderCardProps {
   order: CustomerOrder;
   issuedInvoiceNumber?: string;
+  eligibilityNow: number;
 }
 
 function formatINR(amount: number): string {
@@ -36,10 +38,11 @@ function formatDate(dateStr: string): string {
   }
 }
 
-export function OrderCard({ order, issuedInvoiceNumber }: OrderCardProps) {
+export function OrderCard({ order, issuedInvoiceNumber, eligibilityNow }: OrderCardProps) {
   const [isDownloading, setIsDownloading] = useState(false);
   const firstItem = order.items[0];
   const remainingCount = order.items.length - 1;
+  const returnEligibility = getReturnExchangeEligibility(order.orderStatus, order.deliveredAt, eligibilityNow);
 
   const handleDownloadInvoice = async () => {
     if (!issuedInvoiceNumber) return;
@@ -132,6 +135,10 @@ export function OrderCard({ order, issuedInvoiceNumber }: OrderCardProps) {
 
         {/* Action Links */}
         <div className="shrink-0 flex flex-wrap items-center justify-end sm:justify-start gap-2">
+          {returnEligibility.eligible && <>
+            <Link href={`/account/orders/${order.id}#return-exchange`} className="inline-flex min-h-[44px] items-center justify-center border border-[#E8E5DF] px-3.5 text-xs font-medium text-[#141413] hover:border-[#141413]">Return</Link>
+            <Link href={`/account/orders/${order.id}#return-exchange`} className="inline-flex min-h-[44px] items-center justify-center border border-[#E8E5DF] px-3.5 text-xs font-medium text-[#141413] hover:border-[#141413]">Exchange</Link>
+          </>}
           {issuedInvoiceNumber && (
             <button
               type="button"
@@ -154,6 +161,7 @@ export function OrderCard({ order, issuedInvoiceNumber }: OrderCardProps) {
             <span>View Order & Tracking</span>
             <ChevronRight className="h-3.5 w-3.5" />
           </Link>
+          {returnEligibility.expired && <p role="status" className="w-full text-right text-xs text-[#706E6B]">Return and Exchange period has expired.</p>}
         </div>
       </div>
     </div>

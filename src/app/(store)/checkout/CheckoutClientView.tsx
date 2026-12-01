@@ -31,6 +31,7 @@ import {
 import type {
   CheckoutFlowState,
   CreateOrderFunctionResult,
+  OrderTotals,
 } from '@/features/checkout/types';
 import type { AddressObject as AddressObjectGlobal } from '@/types';
 import { Button, Spinner, toast, Breadcrumb, Badge } from '@/components/shared';
@@ -427,6 +428,10 @@ export default function CheckoutClientView() {
   const [flowState, setFlowState] = useState<CheckoutFlowState>('ready');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [shippingQuote, setShippingQuote] = useState<ShippingQuoteResult | null>(null);
+  const [authoritativePricing, setAuthoritativePricing] = useState<{
+    key: string;
+    totals: OrderTotals;
+  } | null>(null);
 
   // Mutable ref to eliminate stale closure bugs during Razorpay callbacks
   const flowStateRef = useRef<CheckoutFlowState>(flowState);
@@ -461,6 +466,11 @@ export default function CheckoutClientView() {
   );
   const discountAmount = appliedCoupon?.discountAmount ?? 0;
   const postDiscountSubtotal = Math.max(0, rawMerchandiseSubtotal - discountAmount);
+  const pricingKey = JSON.stringify({
+    items: items.map((item) => [String(item.productId), item.selectedSize, item.quantity, item.price]),
+    coupon: [appliedCoupon?.code ?? null, discountAmount],
+    pincode: selectedAddress?.pincode ?? null,
+  });
   const totalQty = useMemo(
     () => items.reduce((acc, i) => acc + i.quantity, 0),
     [items]
@@ -535,7 +545,7 @@ export default function CheckoutClientView() {
       ? shippingQuote.shippingFee
       : 0;
 
-  const totals = useMemo(
+  const estimatedTotals = useMemo(
     () =>
       computeClientOrderTotals(items, {
         discountAmount,
@@ -543,6 +553,9 @@ export default function CheckoutClientView() {
       }),
     [items, discountAmount, activeShippingFee]
   );
+  const totals = authoritativePricing?.key === pricingKey
+    ? authoritativePricing.totals
+    : estimatedTotals;
 
   // Auth redirect - priority 1: guest must log in to checkout
   useEffect(() => {
@@ -633,8 +646,17 @@ export default function CheckoutClientView() {
         })),
       });
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Failed to initialize checkout payment. Please try again.';
+      const baseMessage = err instanceof Error
+        ? err.message
+        : 'Failed to initialize checkout payment. Please try again.';
+      const diagnostic = err && typeof err === 'object'
+        ? err as { code?: unknown; traceId?: unknown }
+        : undefined;
+      const reference = [
+        typeof diagnostic?.code === 'string' ? diagnostic.code : null,
+        typeof diagnostic?.traceId === 'string' ? `Trace ${diagnostic.traceId}` : null,
+      ].filter(Boolean).join(' · ');
+      const message = reference ? `${baseMessage} (${reference})` : baseMessage;
       setErrorMessage(message);
       setFlowState('failed');
       flowStateRef.current = 'failed';
@@ -644,6 +666,9 @@ export default function CheckoutClientView() {
 
     activeCheckoutUuidRef.current = orderData.checkoutSessionId;
     activeRzpOrderIdRef.current = orderData.razorpayOrderId;
+    if (orderData.priceBreakdown) {
+      setAuthoritativePricing({ key: pricingKey, totals: orderData.priceBreakdown });
+    }
 
     // Scenario C: Gateway Order was already paid & reconciled -> finalize & redirect without charging again!
     if (orderData.alreadyPaid && orderData.orderId) {
@@ -852,6 +877,7 @@ export default function CheckoutClientView() {
     user,
     selectedAddress,
     appliedCoupon?.code,
+    pricingKey,
     storeName,
     items,
     customerProfile,

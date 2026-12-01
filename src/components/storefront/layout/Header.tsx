@@ -4,19 +4,18 @@ import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Search, User, Heart, ShoppingBag, X } from 'lucide-react';
+import { Search, Heart, ShoppingBag, X } from 'lucide-react';
 import { Navigation } from './Navigation';
 import { MobileNavigation } from './MobileNavigation';
+import { ProfileDropdown } from './ProfileDropdown';
 import { useCart } from '@/features/cart';
 import { useWishlist } from '@/features/wishlist';
-import { useAuth } from '@/features/authentication';
 import { useBusinessSettings } from '@/features/store-settings';
 
 export function Header() {
   const router = useRouter();
   const { itemCount: cartCount } = useCart();
   const { itemCount: wishlistCount } = useWishlist();
-  const { user } = useAuth();
   const { storeName, logoUrl } = useBusinessSettings();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -97,14 +96,7 @@ export function Header() {
             )}
           </button>
 
-          {/* Mobile Profile / Login Link */}
-          <Link
-            href={user ? '/account' : '/login'}
-            className="flex h-11 w-9 min-[375px]:w-10 sm:w-11 items-center justify-center text-[#141413] hover:text-[#9E8975] active:scale-95 transition"
-            aria-label={user ? 'Customer account' : 'Sign in'}
-          >
-            <User className="h-[21px] w-[21px] stroke-[1.6]" />
-          </Link>
+          <ProfileDropdown compact />
 
           {/* Mobile Wishlist Link (Standalone Page) */}
           <Link
@@ -211,14 +203,7 @@ export function Header() {
             )}
           </button>
 
-          {/* Desktop Account Profile / Login */}
-          <Link
-            href={user ? '/account' : '/login'}
-            className="flex h-10 w-10 items-center justify-center text-[#141413] hover:text-[#9E8975] transition"
-            aria-label={user ? 'Customer account' : 'Sign in'}
-          >
-            <User className="h-[18px] w-[18px] stroke-[1.4]" />
-          </Link>
+          <ProfileDropdown />
 
           {/* Desktop Wishlist Link (Standalone Page) */}
           <Link

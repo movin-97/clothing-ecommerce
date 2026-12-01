@@ -1,32 +1,39 @@
 'use client';
 
 import React, { useState, useEffect, useTransition } from 'react';
-import Image from 'next/image';
 import { SlidersHorizontal } from 'lucide-react';
 import { Breadcrumb } from '@/components/shared';
 import {
-  getNewArrivalsProducts,
+  getStorefrontProductPage,
   ProductGrid,
   ProductFilterSidebar,
   ProductFilterDrawer,
   ProductSortSelect,
   ProductGridSkeleton,
+  ProductPagination,
   type CatalogProduct,
   type ProductFilterState,
 } from '@/features/products';
 
 interface NewArrivalsClientViewProps {
   initialProducts: CatalogProduct[];
+  initialTotalCount: number;
+  initialPageCount: number;
 }
 
 export function NewArrivalsClientView({
   initialProducts,
+  initialTotalCount,
+  initialPageCount,
 }: NewArrivalsClientViewProps) {
   const [products, setProducts] = useState<CatalogProduct[]>(initialProducts);
   const [isLoading, setIsLoading] = useState(false);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
   const [, startTransition] = useTransition();
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(initialTotalCount);
+  const [pageCount, setPageCount] = useState(initialPageCount);
 
   const [filters, setFilters] = useState<ProductFilterState>({
     categories: [],
@@ -46,23 +53,28 @@ export function NewArrivalsClientView({
     startTransition(async () => {
       setIsLoading(true);
       try {
-        const result = await getNewArrivalsProducts(filters);
+        const result = await getStorefrontProductPage(filters, { page, newArrivals: true });
         setProducts(result.products);
+        setTotalCount(result.totalCount);
+        setPageCount(result.pageCount);
+        setPage(result.page);
       } catch {
         setProducts([]);
       } finally {
         setIsLoading(false);
       }
     });
-  }, [filters, hasInteracted]);
+  }, [filters, hasInteracted, page]);
 
   const handleFilterChange = (newFilters: Partial<ProductFilterState>) => {
     setHasInteracted(true);
+    setPage(1);
     setFilters((prev) => ({ ...prev, ...newFilters }));
   };
 
   const handleResetFilters = () => {
     setHasInteracted(true);
+    setPage(1);
     setFilters({
       categories: [],
       varieties: [],
@@ -129,7 +141,7 @@ export function NewArrivalsClientView({
             </button>
 
             <span className="text-xs font-light text-[#706E6B] shrink-0 text-right sm:text-left">
-              <strong className="font-medium text-[#141413]">{products.length}</strong> {products.length === 1 ? 'New Release' : 'New Releases'}
+              <strong className="font-medium text-[#141413]">{totalCount}</strong> {totalCount === 1 ? 'New Release' : 'New Releases'}
             </span>
           </div>
 
@@ -169,6 +181,7 @@ export function NewArrivalsClientView({
                 onOpenMobileFilters={() => setIsFilterDrawerOpen(true)}
               />
             )}
+            {!isLoading && <ProductPagination page={page} pageCount={pageCount} totalCount={totalCount} onPageChange={(nextPage) => { setHasInteracted(true); setPage(nextPage); }} />}
           </main>
         </div>
       </div>

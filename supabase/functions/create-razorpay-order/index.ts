@@ -4,6 +4,16 @@
 // ==============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { checkoutValidationError } from '../_shared/payment-validation.ts';
+import { createCheckoutConflictResponse } from '../_shared/checkout-conflict.ts';
+import { calculatePayablePaise, paiseToRupees, rupeesToPaise } from '../_shared/checkout-money.ts';
+import { allocateCouponDiscountPaise, calculateInclusiveTaxPaise } from '../_shared/coupon-allocation.ts';
+import { hasInsufficientStock, validateCheckoutRequest } from '../_shared/checkout-request-validation.ts';
+import {
+  obtainPersistedPaymentOrder,
+  type CheckoutOrderClaim,
+  type GatewayOrderRecord,
+} from '../_shared/payment-order-coordinator.ts';
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,6 +37,20 @@ interface OrderItemSnapshot {
   taxableAmount: number; // base_price * quantity
   gstAmount: number; // Math.round(taxableAmount * gstRate)
   lineTotal: number; // taxableAmount + gstAmount
+  grossLineTotalPaise: number;
+  couponDiscountPaise: number;
+  couponDiscountByUnitPaise: number[];
+  discountedLineTotalPaise: number;
+  couponSnapshot: {
+    code: string;
+    type: 'PERCENTAGE' | 'FIXED_AMOUNT';
+    value: number;
+    eligibleSubtotalPaise: number;
+    originalMerchandiseSubtotalPaise: number;
+    appliedDiscountPaise: number;
+    eligibleProductIds: string[];
+    eligibleCategorySlugs: string[];
+  } | null;
 }
 
 interface AddressSnapshot {
@@ -77,7 +101,8 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-    const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID') ?? '';
+    const razorpayKeyId =
+      Deno.env.get('RAZORPAY_KEY_ID') || Deno.env.get('NEXT_PUBLIC_RAZORPAY_KEY_ID') || '';
     const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET') ?? '';
 
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
@@ -85,10 +110,10 @@ Deno.serve(async (req) => {
     // 2. Auth Guard
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: 'You must be signed in to place an order.' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'You must be signed in to place an order.' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const token = authHeader.replace('Bearer ', '');
@@ -124,28 +149,21 @@ Deno.serve(async (req) => {
     }
 
     // 3. Parse & Validate Payload Structure
-    const payload = (await req.json()) as CreateOrderPayload;
-
-    if (!payload?.checkoutSessionId) {
-      return new Response(
-        JSON.stringify({ error: 'checkoutSessionId is required.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-    if (!payload?.deliveryAddress || typeof payload.deliveryAddress !== 'object') {
-      return new Response(
-        JSON.stringify({ error: 'deliveryAddress is required.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-    if (!Array.isArray(payload?.items) || payload.items.length === 0) {
-      return new Response(
-        JSON.stringify({ error: 'At least one item is required.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    let payload: CreateOrderPayload;
+    try {
+      payload = (await req.json()) as CreateOrderPayload;
+    } catch {
+      return checkoutValidationError(
+        'INVALID_JSON',
+        'Checkout request could not be read. Please retry.'
       );
     }
 
-    // 4. Idempotency Check: return existing pending order for same checkout session
+    const requestIssue = validateCheckoutRequest(payload);
+    if (requestIssue) return checkoutValidationError(requestIssue.code, requestIssue.message);
+
+    // Legacy pending orders are never returned directly: they have no checkout-session
+    // claim and may not have a durable payment_attempts row. Reconcile them separately.
     const { data: existingOrders } = await supabaseAdmin
       .from('orders')
       .select('*')
@@ -155,16 +173,10 @@ Deno.serve(async (req) => {
       .limit(1);
 
     if (existingOrders && existingOrders.length > 0) {
-      const existing = existingOrders[0];
-      return new Response(
-        JSON.stringify({
-          razorpayOrderId: existing.razorpay_order_id,
-          razorpayKeyId,
-          amount: Math.round(Number(existing.estimated_total) * 100),
-          currency: 'INR',
-          orderId: existing.id,
-        }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      return createCheckoutConflictResponse(
+        'ORDER_RECONCILIATION_REQUIRED',
+        'A previous order is awaiting payment reconciliation.',
+        { verificationRequired: true }
       );
     }
 
@@ -173,16 +185,18 @@ Deno.serve(async (req) => {
     const productIds = Array.from(new Set(rawProductIds));
 
     if (productIds.length === 0) {
-      return new Response(
-        JSON.stringify({ error: 'Invalid product identifiers in order items.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      return checkoutValidationError(
+        'INVALID_PRODUCT_IDS',
+        'An item in your bag could not be verified. Refresh your bag and try again.'
       );
     }
 
     // Fetch products including category_slug, gst_rate, weight_grams for authoritative GST & shipping lookup
     const { data: dbProducts, error: dbProdError } = await supabaseAdmin
       .from('products')
-      .select('id, slug, sku, name, base_price, original_price, primary_image, sizes, colors, status, is_archived, category_slug, gst_rate, weight_grams')
+      .select(
+        'id, slug, sku, name, base_price, original_price, primary_image, sizes, colors, status, is_archived, category_slug, gst_rate, weight_grams'
+      )
       .in('id', productIds);
 
     if (dbProdError || !dbProducts) {
@@ -228,7 +242,9 @@ Deno.serve(async (req) => {
     if (inventoryRows) {
       for (const row of inventoryRows) {
         const avail = Math.max(0, Number(row.available_stock ?? 0));
-        const sz = String(row.size || '').trim().toUpperCase();
+        const sz = String(row.size || '')
+          .trim()
+          .toUpperCase();
         const sku = String(row.sku || '').trim();
         const pid = String(row.product_id || '');
         if (sku && sz) skuSizeStock.set(`${sku}_${sz}`, avail);
@@ -245,24 +261,24 @@ Deno.serve(async (req) => {
 
     for (const item of payload.items) {
       if (!item.productId || !item.selectedSize) {
-        return new Response(
-          JSON.stringify({ error: 'Each item must have a valid productId and selectedSize.' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        return checkoutValidationError(
+          'INVALID_ITEM_SELECTION',
+          'An item is missing its product or size selection. Update your bag and try again.'
         );
       }
 
       const dbProduct = productMap.get(item.productId);
       if (!dbProduct || dbProduct.is_archived || dbProduct.status !== 'PUBLISHED') {
-        return new Response(
-          JSON.stringify({ error: `Item "${item.name || item.productId}" is not available in the catalog.` }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        return checkoutValidationError(
+          'PRODUCT_UNAVAILABLE',
+          'An item in your bag is no longer available. Refresh your bag and try again.'
         );
       }
 
       if (typeof item.quantity !== 'number' || item.quantity < 1 || item.quantity > 5) {
-        return new Response(
-          JSON.stringify({ error: `Invalid quantity for "${dbProduct.name}". Must be between 1 and 5.` }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        return checkoutValidationError(
+          'INVALID_QUANTITY',
+          'An item quantity is invalid. Update your bag and try again.'
         );
       }
 
@@ -271,9 +287,9 @@ Deno.serve(async (req) => {
       if (Array.isArray(dbProduct.sizes) && dbProduct.sizes.length > 0) {
         const allowedSizes = dbProduct.sizes.map((s: string) => s.toUpperCase());
         if (!allowedSizes.includes(normalizedSize)) {
-          return new Response(
-            JSON.stringify({ error: `Size "${item.selectedSize}" is not available for ${dbProduct.name}.` }),
-            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          return checkoutValidationError(
+            'SIZE_UNAVAILABLE',
+            'A selected size is no longer available. Update your bag and try again.'
           );
         }
       }
@@ -284,12 +300,10 @@ Deno.serve(async (req) => {
       const recordedStock =
         (skuKey && skuSizeStock.has(skuKey) ? skuSizeStock.get(skuKey) : undefined) ??
         (prodSizeStock.has(prodKey) ? prodSizeStock.get(prodKey) : undefined);
-      if (recordedStock !== undefined && recordedStock < item.quantity) {
-        return new Response(
-          JSON.stringify({
-            error: `Insufficient stock for ${dbProduct.name} (Size: ${item.selectedSize}). Only ${recordedStock} available.`,
-          }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      if (hasInsufficientStock(recordedStock, item.quantity)) {
+        return checkoutValidationError(
+          'INSUFFICIENT_STOCK',
+          'An item no longer has enough stock. Update your bag and try again.'
         );
       }
 
@@ -304,23 +318,24 @@ Deno.serve(async (req) => {
       // Read product or category GST rate (fallback 0.12); base_price already includes GST
       const categorySlug = dbProduct.category_slug;
       const rawProdGst = dbProduct.gst_rate != null ? Number(dbProduct.gst_rate) : null;
-      const rawCatGst = categorySlug && categoryGstMap.has(categorySlug)
-        ? categoryGstMap.get(categorySlug)!
-        : null;
+      const rawCatGst =
+        categorySlug && categoryGstMap.has(categorySlug) ? categoryGstMap.get(categorySlug)! : null;
       const chosenRaw = rawProdGst ?? rawCatGst ?? 0.12;
       const categoryGstRate = chosenRaw > 1 ? chosenRaw / 100 : chosenRaw;
 
       if (isNaN(categoryGstRate) || categoryGstRate < 0) {
-        return new Response(
-          JSON.stringify({ error: `GST rate is missing or invalid for "${dbProduct.name}".` }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        return checkoutValidationError(
+          'INVALID_TAX_CONFIGURATION',
+          'We could not calculate tax for an item. Please contact support.'
         );
       }
 
       // GST-inclusive back-calculation: lineTotal equals base_price * quantity
-      const lineTotal = Math.round(authoritativePrice * item.quantity * 100) / 100;
-      const taxableAmount = Math.round((lineTotal / (1 + categoryGstRate)) * 100) / 100;
-      const gstAmount = Math.round((lineTotal - taxableAmount) * 100) / 100;
+      const lineTotalPaise = rupeesToPaise(dbProduct.base_price) * item.quantity;
+      const lineTotal = paiseToRupees(lineTotalPaise);
+      const includedTax = calculateInclusiveTaxPaise(lineTotalPaise, categoryGstRate);
+      const taxableAmount = paiseToRupees(includedTax.taxablePaise);
+      const gstAmount = paiseToRupees(includedTax.taxPaise);
       const weightGrams = Math.max(100, Number(dbProduct.weight_grams || 450));
       totalWeightGrams += weightGrams * item.quantity;
 
@@ -344,17 +359,28 @@ Deno.serve(async (req) => {
         taxableAmount,
         gstAmount,
         lineTotal,
+        grossLineTotalPaise: lineTotalPaise,
+        couponDiscountPaise: 0,
+        couponDiscountByUnitPaise: Array(item.quantity).fill(0),
+        discountedLineTotalPaise: lineTotalPaise,
+        couponSnapshot: null,
       });
     }
 
     // Order totals: merchandiseGrossTotal already includes GST
-    const merchandiseGrossTotal = orderItems.reduce((acc, i) => acc + i.lineTotal, 0);
-    const subtotal = Math.round(orderItems.reduce((acc, i) => acc + i.taxableAmount, 0) * 100) / 100;
-    const taxAmount = Math.round(orderItems.reduce((acc, i) => acc + i.gstAmount, 0) * 100) / 100;
-
+    const merchandiseGrossPaise = orderItems.reduce(
+      (acc, item) => acc + rupeesToPaise(item.lineTotal),
+      0
+    );
+    const merchandiseGrossTotal = paiseToRupees(merchandiseGrossPaise);
     // Validate coupon server-side if supplied
     let appliedCouponCode: string | null = null;
     let discountAmount = 0;
+    let couponType: 'PERCENTAGE' | 'FIXED_AMOUNT' | null = null;
+    let couponValue = 0;
+    let eligibleProductIds: string[] = [];
+    let eligibleCategorySlugs: string[] = [];
+    let eligibleSubtotalPaise = merchandiseGrossPaise;
     if (payload.couponCode && payload.couponCode.trim().length > 0) {
       const code = payload.couponCode.trim().toUpperCase();
       const couponItems = orderItems.map((it) => {
@@ -367,46 +393,170 @@ Deno.serve(async (req) => {
       });
       const { data: couponRes, error: couponErr } = await supabaseAdmin.rpc('validate_coupon', {
         p_code: code,
-        p_subtotal: merchandiseGrossTotal,
-        p_user_id: uid,
+        p_order_total: merchandiseGrossTotal,
+        p_customer_id: uid,
         p_items: couponItems,
       });
       if (couponErr || !couponRes?.valid) {
-        return new Response(
-          JSON.stringify({ error: couponRes?.error || couponErr?.message || 'Invalid coupon code.' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        const validationMessage = String(couponRes?.error || '');
+        const alreadyUsed = /already (?:redeemed|used)|per-customer usage limit/i.test(validationMessage);
+        return checkoutValidationError(
+          alreadyUsed ? 'COUPON_ALREADY_USED' : 'INVALID_COUPON',
+          alreadyUsed
+            ? 'You have already used this coupon.'
+            : validationMessage || 'This coupon is invalid or no longer available. Remove it or choose another coupon.'
         );
       }
       appliedCouponCode = String(couponRes.code || code);
-      discountAmount = Number(couponRes.discountAmount ?? couponRes.discount_amount ?? 0);
+      const couponId = String(couponRes.couponId || couponRes.coupon_id || '');
+      const rawCouponType = couponRes.discountType || couponRes.discount_type;
+      if (!couponId || (rawCouponType !== 'PERCENTAGE' && rawCouponType !== 'FIXED_AMOUNT')) {
+        console.error(JSON.stringify({ event: 'checkout.coupon_snapshot_unavailable' }));
+        return new Response(JSON.stringify({ error: 'Coupon pricing could not be confirmed. Please retry checkout.' }), {
+          status: 503,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      couponType = rawCouponType;
+      couponValue = Number(couponRes.discountValue ?? couponRes.discount_value ?? 0);
+      eligibleSubtotalPaise = rupeesToPaise(
+        Number(couponRes.eligibleSubtotal ?? couponRes.eligible_subtotal ?? merchandiseGrossTotal)
+      );
+      discountAmount = paiseToRupees(
+        rupeesToPaise(Number(couponRes.discountAmount ?? couponRes.discount_amount ?? 0))
+      );
+
+      const { data: coupon, error: couponSnapshotError } = await supabaseAdmin
+        .from('coupons')
+        .select('eligible_product_ids, eligible_category_slugs')
+        .eq('id', couponId)
+        .maybeSingle();
+      if (couponSnapshotError || !coupon) {
+        console.error(JSON.stringify({ event: 'checkout.coupon_snapshot_unavailable' }));
+        return new Response(JSON.stringify({ error: 'Coupon eligibility could not be confirmed. Please retry checkout.' }), {
+          status: 503,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      eligibleProductIds = Array.isArray(coupon.eligible_product_ids)
+        ? coupon.eligible_product_ids.map(String)
+        : [];
+      eligibleCategorySlugs = Array.isArray(coupon.eligible_category_slugs)
+        ? coupon.eligible_category_slugs.map(String)
+        : [];
     }
 
-    const postDiscountMerchandise = Math.max(0, Math.round((merchandiseGrossTotal - discountAmount) * 100) / 100);
+    const discountPaise = rupeesToPaise(discountAmount);
+    const couponAllocations = allocateCouponDiscountPaise(
+      discountPaise,
+      orderItems.map((item) => ({
+        productId: item.productId,
+        categorySlug: String(productMap.get(item.productId)?.category_slug || ''),
+        lineTotalPaise: item.grossLineTotalPaise,
+        quantity: item.quantity,
+      })),
+      eligibleProductIds,
+      eligibleCategorySlugs
+    );
+    const couponSnapshot = appliedCouponCode && couponType
+      ? {
+          code: appliedCouponCode,
+          type: couponType,
+          value: couponValue,
+          eligibleSubtotalPaise,
+          originalMerchandiseSubtotalPaise: merchandiseGrossPaise,
+          appliedDiscountPaise: discountPaise,
+          eligibleProductIds,
+          eligibleCategorySlugs,
+        }
+      : null;
+
+    orderItems.forEach((item, index) => {
+      const allocation = couponAllocations[index];
+      const lineDiscountPaise = allocation?.discountPaise ?? 0;
+      const discountedGrossPaise = item.grossLineTotalPaise - lineDiscountPaise;
+      const includedTax = calculateInclusiveTaxPaise(discountedGrossPaise, item.gstRate);
+      item.couponDiscountPaise = lineDiscountPaise;
+      item.couponDiscountByUnitPaise = allocation?.discountByUnitPaise ?? Array(item.quantity).fill(0);
+      item.discountedLineTotalPaise = discountedGrossPaise;
+      item.couponSnapshot = couponSnapshot;
+      item.taxableAmount = paiseToRupees(includedTax.taxablePaise);
+      item.gstAmount = paiseToRupees(includedTax.taxPaise);
+    });
+
+    const discountedSubtotalPaise = orderItems.reduce(
+      (sum, item) => sum + item.discountedLineTotalPaise,
+      0
+    );
+    const subtotal = paiseToRupees(
+      orderItems.reduce((sum, item) => sum + rupeesToPaise(item.taxableAmount), 0)
+    );
+    const taxAmount = paiseToRupees(
+      orderItems.reduce((sum, item) => sum + rupeesToPaise(item.gstAmount), 0)
+    );
+
+    const postDiscountMerchandisePaise = Math.max(
+      0,
+      merchandiseGrossPaise - rupeesToPaise(discountAmount)
+    );
+    const postDiscountMerchandise = paiseToRupees(postDiscountMerchandisePaise);
 
     // State-wise shipping calculation (Free at >= Rs 1,500 post-discount)
     const rawAddrObj = payload.deliveryAddress as unknown as Record<string, unknown>;
-    const deliveryPincode = String(rawAddrObj.pincode || rawAddrObj.postalCode || rawAddrObj.postal_code || '').trim();
+    const deliveryPincode = String(
+      rawAddrObj.pincode || rawAddrObj.postalCode || rawAddrObj.postal_code || ''
+    ).trim();
     const deliveryState = String(rawAddrObj.state || '').trim();
 
-    let shippingFee = postDiscountMerchandise >= 1500 ? 0 : 99;
-    const { data: quoteData } = await supabaseAdmin.rpc('calculate_shipping_quote', {
+    const { data: quoteData, error: quoteError } = await supabaseAdmin.rpc('calculate_shipping_quote', {
       p_pincode: deliveryPincode,
-      p_subtotal: postDiscountMerchandise,
+      p_merchandise_subtotal: postDiscountMerchandise,
       p_weight_grams: Math.max(100, totalWeightGrams),
     });
-    if (quoteData && typeof quoteData.shippingFee === 'number') {
-      shippingFee = Number(quoteData.shippingFee);
+    if (quoteError || !quoteData || typeof quoteData !== 'object') {
+      console.error(JSON.stringify({
+        event: 'checkout.shipping_quote_failed',
+        code: quoteError ? 'RPC_ERROR' : 'EMPTY_RESPONSE',
+      }));
+      return new Response(JSON.stringify({ error: 'Delivery pricing is temporarily unavailable. Please retry checkout.' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
-    const estimatedTotal = Math.round((postDiscountMerchandise + shippingFee) * 100) / 100;
-    const effectiveTaxRate = subtotal > 0 ? Number((taxAmount / subtotal).toFixed(4)) : 0.12;
-
-    const amountInPaise = Math.round(estimatedTotal * 100);
+    const shippingQuote = quoteData as {
+      valid?: boolean;
+      isServiceable?: boolean;
+      shippingFee?: number | string;
+      stateName?: string;
+    };
+    if (shippingQuote.valid !== true || shippingQuote.isServiceable !== true) {
+      return checkoutValidationError(
+        'DELIVERY_UNAVAILABLE',
+        'Delivery is unavailable for the selected address. Check the PIN code and try again.'
+      );
+    }
+    if (shippingQuote.shippingFee === undefined || shippingQuote.shippingFee === null) {
+      console.error(JSON.stringify({ event: 'checkout.shipping_quote_failed', code: 'MISSING_FEE' }));
+      return new Response(JSON.stringify({ error: 'Delivery pricing is temporarily unavailable. Please retry checkout.' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const shippingFeePaise = rupeesToPaise(shippingQuote.shippingFee);
+    const shippingFee = paiseToRupees(shippingFeePaise);
+    const amountInPaise = calculatePayablePaise(
+      discountedSubtotalPaise,
+      0,
+      shippingFeePaise
+    );
+    const estimatedTotal = paiseToRupees(amountInPaise);
+    const effectiveTaxRate = subtotal > 0 ? Number((taxAmount / subtotal).toFixed(4)) : 0;
 
     if (amountInPaise < 100) {
-      return new Response(
-        JSON.stringify({ error: 'Order amount must be at least ₹1.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      return checkoutValidationError(
+        'ORDER_AMOUNT_TOO_LOW',
+        'The order total is below the minimum payment amount.'
       );
     }
 
@@ -428,7 +578,11 @@ Deno.serve(async (req) => {
       name: String(rawAddr.name || rawAddr.recipient_name || 'Valued Client'),
       phone: String(rawAddr.phone || rawAddr.phoneNumber || rawAddr.phone_number || ''),
       addressLine1: String(rawAddr.addressLine1 || rawAddr.address_line1 || ''),
-      addressLine2: rawAddr.addressLine2 ? String(rawAddr.addressLine2) : (rawAddr.address_line2 ? String(rawAddr.address_line2) : ''),
+      addressLine2: rawAddr.addressLine2
+        ? String(rawAddr.addressLine2)
+        : rawAddr.address_line2
+          ? String(rawAddr.address_line2)
+          : '',
       landmark: rawAddr.landmark ? String(rawAddr.landmark) : '',
       city: String(rawAddr.city || ''),
       state: String(rawAddr.state || ''),
@@ -438,278 +592,263 @@ Deno.serve(async (req) => {
       addressType: String(rawAddr.addressType || rawAddr.address_type || 'HOME'),
     };
 
-    const { data: existingSession } = await supabaseAdmin
-      .from('checkout_sessions')
-      .select('*')
-      .eq('session_key', sessionKey)
-      .eq('customer_id', uid)
-      .maybeSingle();
+    const checkoutSnapshot = {
+      brand_id: 'elavin-fashion-hub',
+      items: orderItems,
+      delivery_address: normalizedDeliveryAddress,
+      subtotal,
+      coupon_code: appliedCouponCode,
+      discount_amount: discountAmount,
+      shipping_fee: shippingFee,
+      shipping_state: shippingQuote.stateName || deliveryState || null,
+      shipping_pincode: deliveryPincode || null,
+      tax_amount: taxAmount,
+      tax_rate: effectiveTaxRate,
+      estimated_total: estimatedTotal,
+      currency: 'INR',
+    };
+    const claimToken = crypto.randomUUID();
+    const { data: claimData, error: claimError } = await supabaseAdmin.rpc(
+      'claim_checkout_order_creation',
+      {
+        p_session_key: sessionKey,
+        p_customer_id: uid,
+        p_snapshot: checkoutSnapshot,
+        p_claim_token: claimToken,
+        p_lease_seconds: 120,
+      }
+    );
+    if (claimError || !claimData) {
+      console.error('[createRazorpayOrder] Checkout claim failed.');
+      return new Response(JSON.stringify({ error: 'Checkout is temporarily unavailable. Please retry.' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
-    // If session is already PAID / finalized, return immediately without creating another payment
-    if (existingSession && (existingSession.status === 'PAID' || existingSession.finalized_order_id)) {
+    const claim = claimData as CheckoutOrderClaim;
+    if (claim.state === 'VERIFY') {
+      return createCheckoutConflictResponse(
+        'PAYMENT_VERIFICATION_REQUIRED',
+        'A previous payment is already authorized or captured and needs verification.',
+        {
+          verificationRequired: true,
+          checkoutSessionId: claim.session_id,
+          razorpayOrderId: claim.razorpay_order_id,
+        }
+      );
+    }
+    if (claim.state === 'BUSY') {
+      return createCheckoutConflictResponse(
+        'CHECKOUT_BUSY',
+        'Another checkout request is being processed. Please wait and retry.'
+      );
+    }
+    if (claim.state === 'SESSION_CONFLICT') {
+      return createCheckoutConflictResponse(
+        'CHECKOUT_SESSION_CONFLICT',
+        'Checkout session is unavailable. Refresh checkout and try again.'
+      );
+    }
+    if (claim.state === 'CHECKOUT_CHANGED') {
+      return createCheckoutConflictResponse(
+        'CHECKOUT_CHANGED',
+        'Your checkout changed. Refresh checkout to start a new payment attempt.',
+        { conflictFields: claim.conflict_fields }
+      );
+    }
+    if (claim.state === 'PAID') {
       return new Response(
         JSON.stringify({
           alreadyPaid: true,
-          orderId: existingSession.finalized_order_id,
-          checkoutSessionId: existingSession.id,
-          sessionKey: existingSession.session_key,
-          razorpayOrderId: existingSession.current_razorpay_order_id || '',
+          orderId: claim.order_id,
+          checkoutSessionId: claim.session_id,
+          sessionKey,
+          razorpayOrderId: claim.razorpay_order_id || '',
           razorpayKeyId,
-          amount: Math.round(Number(existingSession.estimated_total) * 100),
+          amount: amountInPaise,
           currency: 'INR',
         }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // If an active session already has a Razorpay order, reconcile its gateway state before deciding to reuse or rotate
-    let reusableRzpOrderId: string | null = null;
-    if (existingSession?.current_razorpay_order_id) {
-      const prevRzpOrderId = String(existingSession.current_razorpay_order_id);
-      const prevExpectedPaise = Math.round(Number(existingSession.estimated_total) * 100);
-      try {
-        const payListRes = await fetch(
-          `https://api.razorpay.com/v1/orders/${prevRzpOrderId}/payments`,
+    const sessionId = claim.session_id;
+    const releaseOrderClaim = async (): Promise<void> => {
+      const { error } = await supabaseAdmin.rpc('release_checkout_order_creation_claim', {
+        p_session_id: sessionId,
+        p_claim_token: claim.claim_token,
+      });
+      if (error) console.error('[createRazorpayOrder] Checkout claim release failed.');
+    };
+
+    if (appliedCouponCode) {
+      const { data: reservation, error: reservationError } = await supabaseAdmin.rpc(
+        'reserve_coupon_usage',
+        {
+          p_code: appliedCouponCode,
+          p_customer_id: uid,
+          p_checkout_session_id: sessionId,
+        }
+      );
+      if (reservationError || !reservation) {
+        await releaseOrderClaim();
+        console.error(JSON.stringify({ event: 'checkout.coupon_reservation_failed' }));
+        return new Response(JSON.stringify({ error: 'Coupon usage could not be reserved. Please retry checkout.' }), {
+          status: 503,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      const reservationState = String(reservation.state || '');
+      if (!['RESERVED', 'REDEEMED'].includes(reservationState)) {
+        await releaseOrderClaim();
+        const alreadyUsed = reservationState === 'ALREADY_USED';
+        const conflict = reservationState === 'RESERVED_ELSEWHERE';
+        const errorCode = alreadyUsed
+          ? 'COUPON_ALREADY_USED'
+          : conflict
+            ? 'COUPON_RESERVED_IN_ANOTHER_CHECKOUT'
+            : 'COUPON_NO_LONGER_AVAILABLE';
+        const message = alreadyUsed
+          ? 'You have already used this coupon.'
+          : String(reservation.message || 'This coupon is no longer available.');
+        return checkoutValidationError(errorCode, message, conflict ? 409 : 400);
+      }
+    }
+
+    const orderDependencies = {
+      findByReceipt: async (receipt: string): Promise<GatewayOrderRecord | null> => {
+        const response = await fetch(
+          `https://api.razorpay.com/v1/orders?receipt=${encodeURIComponent(receipt)}&count=1`,
           { headers: { Authorization: `Basic ${basicAuth}` } }
         );
-        if (payListRes.ok) {
-          const payList = (await payListRes.json()) as {
-            items?: Array<{ id: string; status: string; captured?: boolean; amount: number; currency: string; method?: string }>;
-          };
-          const payments = Array.isArray(payList?.items) ? payList.items : [];
-          const captured = payments.find((p) => p.status === 'captured' || p.captured === true);
-          if (captured) {
-            if (captured.amount !== prevExpectedPaise || String(captured.currency).toUpperCase() !== 'INR') {
-              await supabaseAdmin
-                .from('checkout_sessions')
-                .update({
-                  status: 'PAYMENT_VERIFICATION_REQUIRED',
-                  discrepancy_notes: `Captured amount mismatch on ${prevRzpOrderId}: expected ${prevExpectedPaise} paise, got ${captured.amount} ${captured.currency}`,
-                  updated_at: new Date().toISOString(),
-                })
-                .eq('id', existingSession.id);
-              return new Response(
-                JSON.stringify({
-                  error: 'Payment amount discrepancy detected. Our team is reconciling your transaction.',
-                  verificationRequired: true,
-                  checkoutSessionId: existingSession.id,
-                }),
-                { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-              );
-            }
-
-            // Reconcile and finalize the already-captured payment!
-            await supabaseAdmin
-              .from('payment_attempts')
-              .update({
-                status: 'CAPTURED',
-                razorpay_payment_id: captured.id,
-                payment_method: captured.method || null,
-                raw_gateway_status: captured.status,
-                updated_at: new Date().toISOString(),
-              })
-              .eq('razorpay_order_id', prevRzpOrderId);
-
-            const { data: finRes, error: finErr } = await supabaseAdmin.rpc('finalize_checkout_order', {
-              p_checkout_session_id: existingSession.id,
-              p_razorpay_order_id: prevRzpOrderId,
-              p_razorpay_payment_id: captured.id,
-              p_razorpay_signature: null,
-              p_payment_method: captured.method || 'RAZORPAY',
-            });
-            if (finErr) throw finErr;
-            const finalizedOrderId = (finRes as { order_id?: string })?.order_id;
-            return new Response(
-              JSON.stringify({
-                alreadyPaid: true,
-                reconciled: true,
-                orderId: finalizedOrderId,
-                checkoutSessionId: existingSession.id,
-                sessionKey: existingSession.session_key,
-                razorpayOrderId: prevRzpOrderId,
-                razorpayKeyId,
-                amount: prevExpectedPaise,
-                currency: 'INR',
-              }),
-              { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
-          }
-
-          const authorized = payments.find((p) => p.status === 'authorized');
-          if (authorized) {
-            await supabaseAdmin
-              .from('checkout_sessions')
-              .update({
-                status: 'PAYMENT_VERIFICATION_REQUIRED',
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', existingSession.id);
-            return new Response(
-              JSON.stringify({
-                verificationRequired: true,
-                error: 'A previous payment authorization is still awaiting confirmation. Please wait while we verify it.',
-                checkoutSessionId: existingSession.id,
-                razorpayOrderId: prevRzpOrderId,
-              }),
-              { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
-          }
-
-          // Check if the Razorpay order itself has status !== 'paid' and zero failed payments and exact same amount
-          const ordRes = await fetch(`https://api.razorpay.com/v1/orders/${prevRzpOrderId}`, {
-            headers: { Authorization: `Basic ${basicAuth}` },
-          });
-          if (ordRes.ok) {
-            const ordJson = (await ordRes.json()) as { status?: string; amount?: number };
-            if (ordJson.status === 'paid') {
-              await supabaseAdmin
-                .from('checkout_sessions')
-                .update({
-                  status: 'PAYMENT_VERIFICATION_REQUIRED',
-                  discrepancy_notes: `Gateway order ${prevRzpOrderId} reports status=paid; blocking new gateway order creation pending reconciliation.`,
-                  updated_at: new Date().toISOString(),
-                })
-                .eq('id', existingSession.id);
-              return new Response(
-                JSON.stringify({
-                  verificationRequired: true,
-                  error: 'Your previous payment order is already marked paid on Razorpay. Reconciling your order now.',
-                  checkoutSessionId: existingSession.id,
-                  razorpayOrderId: prevRzpOrderId,
-                }),
-                { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-              );
-            }
-            const hasFailed = payments.some((p) => p.status === 'failed');
-            if ((ordJson.status === 'created' || ordJson.status === 'attempted') && !hasFailed && ordJson.amount === amountInPaise) {
-              reusableRzpOrderId = prevRzpOrderId;
-            }
-          }
-        }
-      } catch (recErr) {
-        console.warn('[createRazorpayOrder] Gateway pre-check warning:', recErr);
-      }
-    }
-
-    // Create or update checkout_sessions row
-    let sessionId: string;
-    if (existingSession) {
-      const { error: updErr } = await supabaseAdmin
-        .from('checkout_sessions')
-        .update({
-          items: orderItems,
-          delivery_address: normalizedDeliveryAddress,
-          subtotal,
-          coupon_code: appliedCouponCode,
-          discount_amount: discountAmount,
-          shipping_fee: shippingFee,
-          shipping_state: (quoteData?.stateName as string | undefined) || deliveryState || null,
-          shipping_pincode: deliveryPincode || null,
-          tax_amount: taxAmount,
-          tax_rate: effectiveTaxRate,
-          estimated_total: estimatedTotal,
-          status: 'PAYMENT_PROCESSING',
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', existingSession.id);
-      if (updErr) throw updErr;
-      sessionId = existingSession.id;
-    } else {
-      sessionId = crypto.randomUUID();
-      const { error: insErr } = await supabaseAdmin.from('checkout_sessions').insert({
-        id: sessionId,
-        session_key: sessionKey,
-        customer_id: uid,
-        brand_id: 'elavin-fashion-hub',
-        items: orderItems,
-        delivery_address: normalizedDeliveryAddress,
-        subtotal,
-        coupon_code: appliedCouponCode,
-        discount_amount: discountAmount,
-        shipping_fee: shippingFee,
-        shipping_state: (quoteData?.stateName as string | undefined) || deliveryState || null,
-        shipping_pincode: deliveryPincode || null,
-        tax_amount: taxAmount,
-        tax_rate: effectiveTaxRate,
-        estimated_total: estimatedTotal,
-        currency: 'INR',
-        status: 'PAYMENT_PROCESSING',
-      });
-      if (insErr) {
-        console.error('[createRazorpayOrder] checkout_sessions insert error:', insErr);
-        return new Response(
-          JSON.stringify({ error: 'Failed to initialize checkout session.' }),
-          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-    }
-
-    // Create fresh Razorpay Order when no valid unpaid gateway order can be reused
-    let rzpOrderId = reusableRzpOrderId;
-    if (!rzpOrderId) {
-      const rzpResponse = await fetch('https://api.razorpay.com/v1/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Basic ${basicAuth}`,
-        },
-        body: JSON.stringify({
-          amount: amountInPaise,
-          currency: 'INR',
-          receipt: sessionId.slice(0, 40),
-          payment_capture: 1,
-          notes: {
-            checkout_session_id: sessionId,
-            session_key: sessionKey,
-            customer_id: uid,
-            brand: 'elavin-fashion-hub',
-            coupon_code: appliedCouponCode || '',
+        if (!response.ok) throw new Error('Razorpay order lookup failed.');
+        const body = (await response.json()) as { items?: GatewayOrderRecord[] };
+        return (body.items || []).find((item) => item.receipt === receipt) || null;
+      },
+      createOrder: async (input: {
+        receipt: string;
+        amount: number;
+        currency: string;
+      }): Promise<GatewayOrderRecord> => {
+        const response = await fetch('https://api.razorpay.com/v1/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Basic ${basicAuth}`,
           },
-        }),
-      });
+          body: JSON.stringify({
+            amount: input.amount,
+            currency: input.currency,
+            receipt: input.receipt,
+            payment_capture: 1,
+            notes: {
+              checkout_session_id: sessionId,
+              session_key: sessionKey,
+              customer_id: uid,
+              brand: 'elavin-fashion-hub',
+              coupon_code: appliedCouponCode || '',
+            },
+          }),
+        });
+        if (!response.ok) throw new Error('Razorpay order creation failed.');
+        return (await response.json()) as GatewayOrderRecord;
+      },
+      persistAttempt: async (input: {
+        sessionId: string;
+        claimToken: string;
+        attemptNumber: number;
+        orderId: string;
+        amount: number;
+        currency: string;
+      }): Promise<boolean> => {
+        const { data, error } = await supabaseAdmin.rpc('persist_checkout_payment_attempt', {
+          p_session_id: input.sessionId,
+          p_claim_token: input.claimToken,
+          p_attempt_number: input.attemptNumber,
+          p_razorpay_order_id: input.orderId,
+          p_amount: input.amount,
+          p_currency: input.currency,
+        });
+        if (error) {
+          console.error('[createRazorpayOrder] Payment attempt persistence failed.');
+          return false;
+        }
+        return data?.state === 'PERSISTED';
+      },
+    };
 
-      if (!rzpResponse.ok) {
-        const errText = await rzpResponse.text();
-        console.error('[createRazorpayOrder] Razorpay API error:', errText);
+    let reusableOrder: GatewayOrderRecord | undefined;
+    if (claim.mode === 'REUSE' && claim.current_razorpay_order_id) {
+      try {
+        const [orderResponse, paymentsResponse] = await Promise.all([
+          fetch(`https://api.razorpay.com/v1/orders/${claim.current_razorpay_order_id}`, {
+            headers: { Authorization: `Basic ${basicAuth}` },
+          }),
+          fetch(`https://api.razorpay.com/v1/orders/${claim.current_razorpay_order_id}/payments`, {
+            headers: { Authorization: `Basic ${basicAuth}` },
+          }),
+        ]);
+        if (!orderResponse.ok || !paymentsResponse.ok) throw new Error('Gateway reconciliation unavailable.');
+        const gatewayOrder = (await orderResponse.json()) as GatewayOrderRecord & { status?: string };
+        const paymentList = (await paymentsResponse.json()) as {
+          items?: Array<{ status?: string; captured?: boolean }>;
+        };
+        const hasCapturedOrAuthorizedPayment = (paymentList.items || []).some(
+          (payment) => payment.status === 'captured' || payment.captured === true || payment.status === 'authorized'
+        );
+        if (hasCapturedOrAuthorizedPayment || gatewayOrder.status === 'paid') {
+          await releaseOrderClaim();
+          return createCheckoutConflictResponse(
+            'GATEWAY_PAYMENT_REQUIRES_VERIFICATION',
+            'A previous payment is awaiting verification. Please use Verify Payment or contact support.',
+            {
+              verificationRequired: true,
+              checkoutSessionId: sessionId,
+              razorpayOrderId: claim.current_razorpay_order_id,
+            }
+          );
+        }
+        reusableOrder = gatewayOrder;
+      } catch {
+        await releaseOrderClaim();
         return new Response(
-          JSON.stringify({ error: 'Failed to initialize payment gateway order.' }),
-          { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          JSON.stringify({ error: 'Unable to verify the existing payment order. Please retry shortly.' }),
+          { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-
-      const rzpOrder = (await rzpResponse.json()) as { id: string };
-      rzpOrderId = rzpOrder.id;
     }
 
-    // Record Payment Attempt linked to this Checkout Session
-    const { data: lastAttempt } = await supabaseAdmin
-      .from('payment_attempts')
-      .select('attempt_number')
-      .eq('checkout_session_id', sessionId)
-      .order('attempt_number', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    let orderResult;
+    try {
+      orderResult = await obtainPersistedPaymentOrder(claim, orderDependencies, reusableOrder);
+    } catch {
+      // Keep the claim until lease expiry. A retry uses the same Razorpay receipt,
+      // recovers an order created before a network/persistence failure, and never
+      // returns an order that lacks a durable payment_attempts row.
+      return new Response(
+        JSON.stringify({ error: 'Payment setup could not be saved. Please retry checkout shortly.' }),
+        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
-    const nextAttemptNumber = Number(lastAttempt?.attempt_number || 0) + 1;
-
-    await supabaseAdmin.from('payment_attempts').insert({
-      checkout_session_id: sessionId,
-      customer_id: uid,
-      attempt_number: nextAttemptNumber,
-      razorpay_order_id: rzpOrderId,
-      amount: estimatedTotal,
-      currency: 'INR',
-      status: 'CREATED',
-    });
-
-    await supabaseAdmin
-      .from('checkout_sessions')
-      .update({
-        current_razorpay_order_id: rzpOrderId,
-        status: 'PAYMENT_PROCESSING',
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', sessionId);
+    if (orderResult.state !== 'READY') {
+      await releaseOrderClaim();
+      return createCheckoutConflictResponse(
+        'CHECKOUT_STATE_CHANGED',
+        'Checkout state changed. Please retry.'
+      );
+    }
+    const rzpOrderId = orderResult.order.id;
+    if (orderResult.order.amount !== amountInPaise) {
+      console.error(JSON.stringify({ event: 'checkout.gateway_amount_mismatch', code: 'ORDER_AMOUNT' }));
+      return new Response(JSON.stringify({ error: 'Payment amount could not be confirmed. Please retry checkout.' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const nextAttemptNumber = orderResult.attemptNumber;
 
     return new Response(
       JSON.stringify({
@@ -717,7 +856,16 @@ Deno.serve(async (req) => {
         sessionKey,
         razorpayOrderId: rzpOrderId,
         razorpayKeyId,
-        amount: amountInPaise,
+        amount: orderResult.order.amount,
+        priceBreakdown: {
+          subtotal: merchandiseGrossTotal,
+          discountAmount,
+          subtotalAfterDiscount: postDiscountMerchandise,
+          shippingFee,
+          taxAmount,
+          taxRate: effectiveTaxRate,
+          estimatedTotal,
+        },
         currency: 'INR',
         attemptNumber: nextAttemptNumber,
       }),
@@ -726,9 +874,9 @@ Deno.serve(async (req) => {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Internal server error';
     console.error('[createRazorpayOrder] Unexpected error:', err);
-    return new Response(
-      JSON.stringify({ error: message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return new Response(JSON.stringify({ error: message }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
   }
 });

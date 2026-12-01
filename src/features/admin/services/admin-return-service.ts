@@ -511,6 +511,43 @@ export async function updateAdminReturnStatus(
     throw new Error(`Return request not found: ${reqErr?.message || requestId}`);
   }
 
+  if (payload.status === 'COMPLETED' && req.request_type === 'RETURN') {
+    const rawItems = Array.isArray(req.items)
+      ? (req.items as Array<Record<string, unknown>>)
+      : [];
+    const acceptedItems = payload.acceptedItems || rawItems.map((item) => ({
+      sku: String(item.sku || ''),
+      size: String(item.selectedSize || item.size || 'M'),
+      quantity: Number(item.quantity || 1),
+    }));
+    const { data, error } = await supabase.rpc('complete_return_with_restock_safe', {
+      p_request_id: requestId,
+      p_accepted_items: acceptedItems,
+      p_damaged_items: payload.damagedItems || [],
+      p_admin_notes: payload.adminNotes ?? null,
+      p_restock: payload.restockInventory !== false,
+    });
+    if (error || !data?.success) {
+      throw new Error(error?.message || 'Return completion requires reconciled refund and inventory updates.');
+    }
+    await writeAuditLog(
+      supabase,
+      'RETURN_STATUS_UPDATE',
+      'order_requests',
+      requestId,
+      {
+        orderId: req.order_id,
+        requestType: req.request_type,
+        previousStatus: req.status,
+        newStatus: payload.status,
+        refundAmount: req.refund_amount,
+        notes: payload.adminNotes,
+        staffEmail,
+      }
+    );
+    return { success: true, requestId };
+  }
+
   const nowIso = new Date().toISOString();
   const updateFields: Record<string, unknown> = {
     status: payload.status,

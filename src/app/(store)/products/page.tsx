@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getCatalogProducts } from '@/features/products';
+import { getStorefrontProductPage } from '@/features/products';
 import { AllProductsClientView } from './AllProductsClientView';
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AllProductsPage() {
-  const result = await getCatalogProducts({}, 40);
+  const result = await getStorefrontProductPage({}, { page: 1 });
 
-  return <AllProductsClientView initialProducts={result.products} />;
+  return <AllProductsClientView initialProducts={result.products} initialTotalCount={result.totalCount} initialPageCount={result.pageCount} />;
 }

@@ -18,6 +18,7 @@ import type {
   CatalogQueryResult,
   ProductDetailsSpec,
 } from '../types';
+import { getPageWindow, STOREFRONT_PAGE_SIZE } from '../utils/pagination';
 
 const STORAGE_BASE =
   'https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/catalog';
@@ -618,6 +619,74 @@ export async function getCatalogProducts(
     totalCount: filtered.length,
     hasMore: filtered.length > pageLimit,
     source: 'fallback',
+  };
+}
+
+export interface StorefrontProductPageOptions {
+  page: number;
+  pageSize?: number;
+  collectionSlug?: string;
+  newArrivals?: boolean;
+}
+
+/** Loads a server-filtered, server-sorted storefront page using the catalog RPC. */
+export async function getStorefrontProductPage(
+  filters: Partial<ProductFilterState>,
+  options: StorefrontProductPageOptions
+): Promise<CatalogQueryResult & { page: number; pageCount: number }> {
+  const pageSize = Math.min(Math.max(options.pageSize ?? STOREFRONT_PAGE_SIZE, 1), STOREFRONT_PAGE_SIZE);
+  const requestedPage = Math.max(1, Math.floor(options.page || 1));
+  const supabase = getSupabaseBrowserClient();
+
+  if (supabase) {
+    try {
+      const { data, error } = await withTimeout(supabase.rpc('get_storefront_product_page', {
+        p_filters: filters,
+        p_page: requestedPage,
+        p_page_size: pageSize,
+        p_collection_slug: options.collectionSlug ?? null,
+        p_new_arrivals: options.newArrivals ?? false,
+      }));
+      if (!error && Array.isArray(data) && data.length > 0) {
+        const row = data[0] as { products?: unknown; total_count?: unknown };
+        const totalCount = Math.max(0, Number(row.total_count) || 0);
+        const { page, pageCount } = getPageWindow(requestedPage, totalCount, pageSize);
+        const rawProducts = Array.isArray(row.products) ? row.products : [];
+        // If a caller requested an out-of-range page, rerun at the last valid page.
+        if (page !== requestedPage && pageCount > 0) {
+          return getStorefrontProductPage(filters, { ...options, page, pageSize });
+        }
+        return {
+          products: rawProducts.map((product) => mapDbRowToCatalogProduct(product as Record<string, unknown>)),
+          totalCount,
+          hasMore: page < pageCount,
+          source: 'database',
+          page,
+          pageCount,
+        };
+      }
+    } catch {
+      // Use the local fallback catalog when the database/RPC is unavailable.
+    }
+  }
+
+  const matching = filterAndSortProducts(FALLBACK_PRODUCTS, filters).filter((product) => {
+    const slug = options.collectionSlug?.toLowerCase().trim();
+    const inCollection = !slug || product.collectionIds.some((value) => value.toLowerCase() === slug)
+      || (product.tags || []).includes(slug) || product.categoryId.toLowerCase() === slug;
+    const isNew = !options.newArrivals || product.isNew || (product.tags || []).includes('new-arrivals')
+      || product.collectionIds.includes('new-arrivals');
+    return inCollection && isNew;
+  });
+  const totalCount = matching.length;
+  const { page, pageCount, offset } = getPageWindow(requestedPage, totalCount, pageSize);
+  return {
+    products: matching.slice(offset, offset + pageSize),
+    totalCount,
+    hasMore: page < pageCount,
+    source: 'fallback',
+    page,
+    pageCount,
   };
 }
 

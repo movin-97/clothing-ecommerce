@@ -49,7 +49,7 @@ export interface AdminNavGroup {
   items: AdminNavItem[];
 }
 
-export const ADMIN_NAVIGATION: AdminNavGroup[] = [
+const ADMIN_NAVIGATION_GROUPS: AdminNavGroup[] = [
   {
     id: 'overview',
     title: 'Overview',
@@ -85,7 +85,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
   },
   {
     id: 'procurement',
-    title: 'Vendors & Purchasing',
+    title: 'Vendor Purchasing',
     icon: Truck,
     permission: 'PROCUREMENT_VIEW',
     items: [
@@ -100,7 +100,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
   },
   {
     id: 'sales',
-    title: 'Sales & Orders',
+    title: 'Sales and Orders',
     icon: ShoppingCart,
     permission: 'ORDER_VIEW',
     items: [
@@ -109,7 +109,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
   },
   {
     id: 'customers',
-    title: 'Customers',
+    title: 'Customer',
     icon: Users,
     permission: 'CUSTOMER_VIEW',
     items: [
@@ -118,7 +118,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
   },
   {
     id: 'finance',
-    title: 'Finance & Payments',
+    title: 'Finance',
     icon: CreditCard,
     permission: 'PAYMENT_VIEW',
     items: [
@@ -127,7 +127,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
   },
   {
     id: 'marketing',
-    title: 'Marketing & Promos',
+    title: 'Marketing and Promotions',
     icon: Sparkles,
     permission: 'MARKETING_MANAGE',
     items: [
@@ -140,7 +140,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
   },
   {
     id: 'reports',
-    title: 'Reports & Analytics',
+    title: 'Reports and Analysis',
     icon: BarChart3,
     permission: 'REPORT_VIEW',
     items: [
@@ -156,7 +156,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
   },
   {
     id: 'administration',
-    title: 'Settings & Administration',
+    title: 'Settings and Administrator',
     icon: Settings,
     permission: 'STORE_SETTINGS_VIEW',
     items: [
@@ -169,3 +169,22 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
     ],
   },
 ];
+
+const ADMIN_NAVIGATION_ORDER = [
+  'overview',
+  'sales',
+  'marketing',
+  'customers',
+  'inventory',
+  'catalog',
+  'finance',
+  'reports',
+  'procurement',
+  'administration',
+] as const;
+
+export const ADMIN_NAVIGATION: AdminNavGroup[] = ADMIN_NAVIGATION_ORDER.map((id) => {
+  const group = ADMIN_NAVIGATION_GROUPS.find((candidate) => candidate.id === id);
+  if (!group) throw new Error(`Admin navigation group '${id}' is not configured.`);
+  return group;
+});

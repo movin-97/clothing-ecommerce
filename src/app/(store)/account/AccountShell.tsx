@@ -23,7 +23,6 @@ const navigationLinks = [
   { label: 'Overview', href: '/account', icon: LayoutDashboard },
   { label: 'Orders & Dispatches', href: '/account/orders', icon: Package },
   { label: 'My Profile', href: '/account/profile', icon: UserIcon },
-  { label: 'Saved Wishlist', href: '/wishlist', icon: Heart },
   { label: 'Address Book', href: '/account/addresses', icon: MapPin },
   { label: 'Security & Password', href: '/account/change-password', icon: KeyRound },
   { label: 'Account Settings', href: '/account/settings', icon: Settings },

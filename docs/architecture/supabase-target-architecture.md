@@ -1,4 +1,5 @@
 # Supabase Target Architecture Specification
+
 ## ATELIER Women — Enterprise Own-Brand Luxury E-Commerce Platform
 
 > **Document Version**: 1.0.0  
@@ -36,7 +37,7 @@ graph TD
     SupaBrowser --> RLS
     RLS --> PG
     SupaBrowser --> Storage
-    
+
     UI --> EdgeFns
     EdgeFns --> RazorpayAPI
     EdgeFns --> PG
@@ -48,11 +49,13 @@ graph TD
 ## 2. Core Architectural Pillars
 
 ### 2.1 Single Application Model
+
 - The application remains a single Next.js project containing both the Storefront and the Admin portal.
 - Single root `package.json`, single deployment pipeline.
 - No microservices, standalone Express servers, NestJS, GraphQL, or external APIs.
 
 ### 2.2 Unified Supabase Platform
+
 - **Authentication**: Managed via Supabase Auth (`auth.users`), using `@supabase/ssr` cookies for robust Next.js Server Components (RSC) and Client Component hydration without auth flicker.
 - **Relational Database**: Supabase PostgreSQL replacing document-based Firestore. Strict foreign keys, check constraints, default timestamps, UUID primary keys, and indexes.
 - **Row Level Security**: Default-deny security model enabled on every table (`ALTER TABLE ... ENABLE ROW LEVEL SECURITY;`). Zero client-side privilege escalation.
@@ -60,6 +63,7 @@ graph TD
 - **Trusted Operations**: Supabase Edge Functions (`supabase/functions/`) written in TypeScript for Deno runtime, replacing Firebase Cloud Functions for Razorpay order generation, HMAC verification, and webhook processing.
 
 ### 2.3 Strict Security & Privilege Boundary
+
 - **Zero Client-Side Payments**: The browser NEVER communicates directly with Razorpay with payment secrets.
 - **Anonymous/Public Key**: `NEXT_PUBLIC_SUPABASE_ANON_KEY` is safe for browser bundles; all access is bound by PostgreSQL RLS.
 - **Service Role Key**: `SUPABASE_SERVICE_ROLE_KEY` is strictly guarded on the server/Edge Functions; NEVER exposed to client JavaScript.
@@ -70,22 +74,25 @@ graph TD
 ## 3. Data Flow & Lifecycles
 
 ### 3.1 Customer Authentication
+
 1. Customer registers or logs in via `supabase.auth.signUp()` / `signInWithPassword()`.
 2. Supabase sets HttpOnly auth cookies via `@supabase/ssr`.
 3. A PostgreSQL trigger (`on_auth_user_created`) automatically provisions a corresponding record in `public.profiles`.
 4. RLS policies allow the customer to select and update only their own profile (`auth.uid() = id`).
 
 ### 3.2 Shopping Cart & Wishlist Synchronization
+
 1. Unauthenticated guests store cart and wishlist items in browser `localStorage` (`atelier_cart_v1`, `atelier_wishlist_v1`).
 2. Upon authentication, guest items are deterministically merged into the user's remote tables (`public.cart_items`, `public.wishlist_items`).
 3. RLS ensures that each user can only read and mutate rows where `cart_id` or `wishlist_id` belongs to their authenticated `auth.uid()`.
 
 ### 3.3 Checkout & Payment Pipeline
+
 1. Customer clicks "Place Order & Pay" on `/checkout`.
-2. Frontend invokes Supabase Edge Function `create-razorpay-order` with `{ checkoutSessionId, deliveryAddress, items }`.
-3. Edge Function authenticates user via Supabase Auth token, queries database for authoritative product prices, calculates GST (5% ≤ ₹1,000; 12% > ₹1,000), and calls Razorpay API `orders.create()`.
-4. Edge Function inserts record into `public.orders` with `payment_status = 'PENDING'`.
-5. Browser opens Razorpay Checkout modal with the returned `razorpay_order_id`.
-6. Upon payment authorization, client invokes Edge Function `verify-razorpay-payment`.
-7. Edge Function verifies HMAC-SHA256 signature (`crypto.subtle`), updates `public.orders` to `payment_status = 'PAID'`, `order_status = 'CONFIRMED'`.
-8. Razorpay asynchronous webhooks hit Edge Function `razorpay-webhook`, which records events in `public.payment_events` for idempotency and guarantees state reconciliation even if the user closes their browser.
+2. `CheckoutClientView` calls `createRazorpayOrder` in `src/features/checkout/services/checkout-service.ts`, which invokes `create-razorpay-order` with a stable checkout session key, address, coupon, and item selections.
+3. The Edge Function authenticates the customer, reads authoritative products/categories/inventory, validates selections, calculates GST and shipping, creates or updates `public.checkout_sessions`, calls the Razorpay Orders REST API, and writes `public.payment_attempts`. It does not create a sales order at this stage.
+4. The browser opens Razorpay Checkout using the returned gateway order ID and amount.
+5. The success callback invokes `verify-razorpay-payment`. The function verifies the callback HMAC and fetches the payment from Razorpay. It only proceeds after capture, amount, currency, and order ID are confirmed.
+6. The verification function marks the attempt `CAPTURED` and calls `public.finalize_checkout_order`. The RPC requires a matching captured attempt and creates the paid `public.orders` record while marking the checkout session `PAID`.
+7. Modal dismissal and payment failure invoke `verify-razorpay-payment` in reconciliation mode. The function checks Razorpay before recording a failed or cancelled attempt.
+8. Razorpay webhooks invoke `razorpay-webhook`, which verifies the raw-body signature, uses `public.payment_events` for deduplication, and can finalize a captured payment if the browser callback did not complete.

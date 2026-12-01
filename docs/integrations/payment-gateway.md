@@ -1,227 +1,43 @@
-# Razorpay Payment Gateway Integration Specification
+# Razorpay Payment Gateway Integration
 
-> **Payment Gateway**: Razorpay (India Node.js SDK `^2.9.5`)  
-> **API Standard**: Razorpay Orders API v1, Payments API, and Refunds API  
-> **Currency**: Indian Rupee (`INR`) — all gateway amounts denominated in Paise (1 INR = 100 Paise)  
-> **Compliance & Isolation**: Zero credit card / UPI credentials stored on our servers; fully offloaded to PCI-DSS Level 1 compliant gateway.
+This document describes the current Supabase Edge Function implementation in this repository. Historical Firebase, Cloud Functions, Node SDK adapter, and Next.js Server Action descriptions are not the active payment architecture.
 
----
+## Active customer checkout
 
-## 1. Razorpay Gateway Adapter Contract (`IPaymentGatewayAdapter`)
+1. `src/app/(store)/checkout/CheckoutClientView.tsx` calls `createRazorpayOrder` when the customer chooses **Place Order & Pay**.
+2. `src/features/checkout/services/checkout-service.ts` invokes `create-razorpay-order` through the Supabase browser client.
+3. `supabase/functions/create-razorpay-order/index.ts` authenticates the customer, validates catalog and inventory data, computes the authoritative amount, creates or reuses a `checkout_sessions` row, calls the Razorpay Orders REST API, and records a `payment_attempts` row.
+4. The browser initializes Razorpay Checkout with the returned gateway order ID, amount, currency, and public key ID.
+5. The success handler invokes `verify-razorpay-payment`. That function validates the HMAC signature, verifies the payment and amount with Razorpay, and only finalizes a captured payment.
+6. `finalize_checkout_order` in `supabase/migrations/20261128000007_harden_finalize_checkout_order.sql` requires a matching captured payment attempt and finalizes the order/session idempotently.
+7. `razorpay-webhook` verifies the raw body signature and uses `payment_events` to deduplicate events. Capture webhooks provide an asynchronous reconciliation path if the browser flow does not complete.
 
-To isolate external payment vendor dependencies behind Clean Architecture interfaces, all payment operations adhere to `IPaymentGatewayAdapter`:
+Dismissed or failed Checkout attempts are sent to `verify-razorpay-payment` in reconciliation mode. Razorpay is queried before an attempt is recorded as cancelled or failed.
 
-```typescript
-// packages/types/src/integrations/payment.ts
+## Additional payment operations
 
-export interface CreateGatewayOrderInput {
-  amountInPaise: number;
-  currency: 'INR';
-  receipt: string; // Internal Order ID
-  notes: {
-    brandId: string;
-    customerId?: string;
-    orderId: string;
-  };
-}
+- `process-razorpay-refund` is invoked by admin finance services to create or retry authorized refunds. It records `refund_transactions` and updates order/request records. Refund webhooks are handled by `razorpay-webhook`.
+- `sync-razorpay-payment` is invoked by admin finance services for legacy order reconciliation. It remains separate from checkout-session verification because it accepts a legacy `orderId` and updates the corresponding `orders` row.
 
-export interface GatewayOrderResult {
-  gatewayOrderId: string; // razorpay_order_id
-  amount: number;
-  currency: string;
-  receipt: string;
-  status: 'created' | 'attempted' | 'paid';
-}
+## Database records and idempotency
 
-export interface VerifyPaymentInput {
-  gatewayOrderId: string;
-  gatewayPaymentId: string;
-  signature: string;
-}
+- `checkout_sessions` stores the customer checkout snapshot, current Razorpay order, and finalization status.
+- `payment_attempts` stores each gateway attempt and its Razorpay order/payment IDs.
+- `orders` is created by `finalize_checkout_order` after capture is confirmed in the current checkout-session flow. Legacy reconciliation paths can update pre-existing orders directly.
+- `payment_events` is the webhook event ledger.
+- `refund_transactions` stores refund attempts and results.
 
-export interface ProcessGatewayRefundInput {
-  gatewayPaymentId: string;
-  amountInPaise: number;
-  notes: {
-    orderId: string;
-    returnId?: string;
-    reason: string;
-  };
-}
+The finalization RPC is idempotent for an already-finalized checkout session and checks that the captured attempt matches the session, order, payment, amount, and currency. Webhook events are recorded before event processing so duplicate deliveries can be suppressed; if order finalization fails, the webhook releases the event ledger row and returns a retryable server error.
 
-export interface GatewayRefundResult {
-  gatewayRefundId: string; // razorpay_refund_id
-  gatewayPaymentId: string;
-  amount: number;
-  currency: string;
-  status: 'processed' | 'pending' | 'failed';
-  arn?: string | null; // Bank Acquirer Reference Number
-}
+## Function environment
 
-export interface IPaymentGatewayAdapter {
-  createOrder(input: CreateGatewayOrderInput): Promise<GatewayOrderResult>;
-  verifyPaymentSignature(input: VerifyPaymentInput): boolean;
-  verifyWebhookSignature(rawBody: string, signature: string): boolean;
-  processRefund(input: ProcessGatewayRefundInput): Promise<GatewayRefundResult>;
-}
-```
+Edge Functions use `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` for trusted database access. Razorpay API calls use `RAZORPAY_KEY_ID` (with `NEXT_PUBLIC_RAZORPAY_KEY_ID` as a compatible key-ID fallback) and `RAZORPAY_KEY_SECRET`. The webhook additionally requires `RAZORPAY_WEBHOOK_SECRET` for raw-body HMAC verification. Key ID is an identifier; key and webhook secrets must remain server-side. No secret values belong in this document or browser code.
 
----
+The browser Supabase client uses `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The browser Razorpay Checkout key ID is public and may use `NEXT_PUBLIC_RAZORPAY_KEY_ID`.
 
-## 2. Production Razorpay Adapter Implementation
+## Operational boundaries
 
-```typescript
-// functions/src/integrations/razorpay/RazorpayAdapter.ts
-import Razorpay from 'razorpay';
-import crypto from 'node:crypto';
-import type {
-  IPaymentGatewayAdapter,
-  CreateGatewayOrderInput,
-  GatewayOrderResult,
-  VerifyPaymentInput,
-  ProcessGatewayRefundInput,
-  GatewayRefundResult,
-} from '@fashion-platform/types';
-
-export class RazorpayAdapter implements IPaymentGatewayAdapter {
-  private client: Razorpay;
-  private keySecret: string;
-  private webhookSecret: string;
-
-  constructor(keyId: string, keySecret: string, webhookSecret: string) {
-    this.client = new Razorpay({
-      key_id: keyId,
-      key_secret: keySecret,
-    });
-    this.keySecret = keySecret;
-    this.webhookSecret = webhookSecret;
-  }
-
-  async createOrder(input: CreateGatewayOrderInput): Promise<GatewayOrderResult> {
-    const order = await this.client.orders.create({
-      amount: input.amountInPaise,
-      currency: input.currency,
-      receipt: input.receipt,
-      notes: input.notes,
-    });
-
-    return {
-      gatewayOrderId: order.id,
-      amount: order.amount as number,
-      currency: order.currency,
-      receipt: order.receipt as string,
-      status: order.status as 'created' | 'attempted' | 'paid',
-    };
-  }
-
-  verifyPaymentSignature(input: VerifyPaymentInput): boolean {
-    const payload = `${input.gatewayOrderId}|${input.gatewayPaymentId}`;
-    const expected = crypto
-      .createHmac('sha256', this.keySecret)
-      .update(payload)
-      .digest('hex');
-
-    return crypto.timingSafeEqual(
-      Buffer.from(input.signature, 'utf-8'),
-      Buffer.from(expected, 'utf-8')
-    );
-  }
-
-  verifyWebhookSignature(rawBody: string, signature: string): boolean {
-    const expected = crypto
-      .createHmac('sha256', this.webhookSecret)
-      .update(rawBody)
-      .digest('hex');
-
-    return crypto.timingSafeEqual(
-      Buffer.from(signature, 'utf-8'),
-      Buffer.from(expected, 'utf-8')
-    );
-  }
-
-  async processRefund(input: ProcessGatewayRefundInput): Promise<GatewayRefundResult> {
-    const refund = await this.client.payments.refund(input.gatewayPaymentId, {
-      amount: input.amountInPaise,
-      notes: input.notes,
-    });
-
-    return {
-      gatewayRefundId: refund.id,
-      gatewayPaymentId: input.gatewayPaymentId,
-      amount: (refund.amount as number) / 100,
-      currency: refund.currency,
-      status: refund.status as 'processed' | 'pending' | 'failed',
-      arn: (refund as any).acquirer_data?.arn ?? null,
-    };
-  }
-}
-```
-
----
-
-## 3. Mock Adapter for Offline Development & Automated CI
-
-To enable unit testing and offline development without requiring live credentials:
-
-```typescript
-// functions/src/integrations/razorpay/MockRazorpayAdapter.ts
-import type {
-  IPaymentGatewayAdapter,
-  CreateGatewayOrderInput,
-  GatewayOrderResult,
-  VerifyPaymentInput,
-  ProcessGatewayRefundInput,
-  GatewayRefundResult,
-} from '@fashion-platform/types';
-
-export class MockRazorpayAdapter implements IPaymentGatewayAdapter {
-  async createOrder(input: CreateGatewayOrderInput): Promise<GatewayOrderResult> {
-    return {
-      gatewayOrderId: `order_mock_${Date.now()}`,
-      amount: input.amountInPaise,
-      currency: input.currency,
-      receipt: input.receipt,
-      status: 'created',
-    };
-  }
-
-  verifyPaymentSignature(input: VerifyPaymentInput): boolean {
-    return input.signature.startsWith('sig_valid_');
-  }
-
-  verifyWebhookSignature(rawBody: string, signature: string): boolean {
-    return signature.startsWith('wh_valid_');
-  }
-
-  async processRefund(input: ProcessGatewayRefundInput): Promise<GatewayRefundResult> {
-    return {
-      gatewayRefundId: `rfnd_mock_${Date.now()}`,
-      gatewayPaymentId: input.gatewayPaymentId,
-      amount: input.amountInPaise / 100,
-      currency: 'INR',
-      status: 'processed',
-      arn: `ARN_MOCK_${Math.floor(Math.random() * 1000000000)}`,
-    };
-  }
-}
-```
-
----
-
-## 4. Webhook Event Catalog & Handling Rules
-
-The webhook endpoint (`/api/webhooks/razorpay`) processes the following events:
-
-| Event Name | Trigger Condition | System Action |
-| :--- | :--- | :--- |
-| `payment.captured` | Payment successfully captured by bank / UPI | Verifies signature -> checks idempotency -> transitions Order to `CONFIRMED` -> commits inventory stock |
-| `payment.failed` | Card declined / insufficient funds / bank error | Logs failure reason to `payments` -> leaves Order as `PENDING_PAYMENT` to allow customer retry |
-| `refund.processed` | Bank successfully credited refund | Updates `refunds` collection status to `PROCESSED` -> captures Bank ARN for customer dispute reference |
-
----
-
-## 5. Security Invariants & PCI-DSS Boundaries
-
-1. **Zero Raw Card Data**: The platform never touches, stores, or transmits credit/debit card numbers (PAN), CVVs, or cardholder PINs.
-2. **Client-Side Razorpay Standard Checkout**: All sensitive card entries are handled via Razorpay's hosted checkout iframe or native UPI deep link apps.
-3. **Secret Isolation**: `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` are never exposed to browser bundles or client code; they are loaded dynamically into Cloud Functions v2 via Google Cloud Secret Manager.
+- Razorpay is the sole payment gateway.
+- Do not create payments or set paid status in the browser.
+- Do not deploy functions, change production secrets, or mutate production data as part of local code review.
+- The repository records local function source. Deployment presence and deployed secret configuration must be checked against the intended Supabase project separately.

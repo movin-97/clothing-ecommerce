@@ -2,9 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
   getCategoryBySlug,
-  getProductsByCategorySlug,
+  getStorefrontProductPage,
   getVarietiesByCategorySlug,
-  filterAndSortProducts,
   type ProductCategorySlug,
 } from '@/features/products';
 import { CategoryClientView } from './CategoryClientView';
@@ -54,13 +53,9 @@ export default async function CategoryPage({
 
   const initialVariety = resolvedSearchParams.variety?.trim() || '';
   const [result, varieties] = await Promise.all([
-    getProductsByCategorySlug(slug as ProductCategorySlug),
+    getStorefrontProductPage({ categories: [slug as ProductCategorySlug], ...(initialVariety ? { varieties: [initialVariety] } : {}) }, { page: 1 }),
     getVarietiesByCategorySlug(slug),
   ]);
-
-  const initialFiltered = initialVariety
-    ? filterAndSortProducts(result.products, { varieties: [initialVariety] })
-    : result.products;
 
   return (
     <CategoryClientView
@@ -68,7 +63,9 @@ export default async function CategoryPage({
       category={category}
       varieties={varieties}
       allCategoryProducts={result.products}
-      initialProducts={initialFiltered}
+      initialProducts={result.products}
+      initialTotalCount={result.totalCount}
+      initialPageCount={result.pageCount}
       initialVariety={initialVariety}
     />
   );

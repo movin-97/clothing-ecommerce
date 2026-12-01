@@ -49,6 +49,7 @@ import {
   type CustomerOrderRequest,
   type CustomerNotification,
   type CustomerRefundTransaction,
+  getReturnExchangeEligibility,
 } from '@/features/orders';
 import { Button, Spinner, Breadcrumb, toast } from '@/components/shared';
 
@@ -94,20 +95,34 @@ export default function OrderDetailsPage() {
   const [isDownloadingInvoice, setIsDownloadingInvoice] = useState<boolean>(false);
   const [issuedInvoice, setIssuedInvoice] = useState<InvoiceRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isEligibleForReturnOrExchange, setIsEligibleForReturnOrExchange] = useState<boolean>(false);
+  const [eligibilityClock, setEligibilityClock] = useState(0);
 
   // Modals state
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isExchangeModalOpen, setIsExchangeModalOpen] = useState(false);
   const [isDefectReturnModalOpen, setIsDefectReturnModalOpen] = useState(false);
   const [defectReturnInitialItem, setDefectReturnInitialItem] = useState<OrderItemDetail | null>(null);
+  const isOrderLockedAfterReturn = order?.orderStatus === 'RETURNED' && orderRequests.some((request) => {
+    if (request.requestType !== 'RETURN' || request.status !== 'COMPLETED') return false;
+    if (request.refundAmount <= 0) return true;
+    const settledForRequest = refundTransactions
+      .filter((refund) => refund.orderRequestId === request.id && refund.status === 'SUCCESSFUL')
+      .reduce((sum, refund) => sum + refund.amount, 0);
+    return settledForRequest >= request.refundAmount;
+  });
 
-  const checkReturnEligibility = (orderData: CustomerOrder) => {
-    if (orderData.orderStatus !== 'DELIVERED') return false;
-    if (!orderData.deliveredAt) return true;
-    const diff = Date.now() - new Date(orderData.deliveredAt).getTime();
-    return diff <= 7 * 24 * 60 * 60 * 1000;
-  };
+  const returnEligibility = order && eligibilityClock > 0
+    ? getReturnExchangeEligibility(order.orderStatus, order.deliveredAt, eligibilityClock)
+    : { eligible: false, expired: false, deadline: null };
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setEligibilityClock(Date.now()), 0);
+    const interval = window.setInterval(() => setEligibilityClock(Date.now()), 30_000);
+    return () => {
+      window.clearTimeout(timeout);
+      window.clearInterval(interval);
+    };
+  }, []);
 
   const syncData = useCallback(async () => {
     if (!orderId || !user) return;
@@ -127,7 +142,6 @@ export default function OrderDetailsPage() {
         setOrderRequests(requestsData);
         setNotifications(notifData);
         setRefundTransactions(refundsData);
-        setIsEligibleForReturnOrExchange(checkReturnEligibility(orderData));
       }
     } catch {
       // Non-fatal on background sync
@@ -154,7 +168,6 @@ export default function OrderDetailsPage() {
         setStatusHistory(historyData);
         setOrderRequests(requestsData);
         setNotifications(notifData);
-        setIsEligibleForReturnOrExchange(checkReturnEligibility(orderData));
 
         if (syncResult.paymentStatus === 'PAID') {
           toast.success('Payment Captured', {
@@ -213,7 +226,6 @@ export default function OrderDetailsPage() {
             setNotifications(notifData);
             setIssuedInvoice(invoiceData);
             setRefundTransactions(refundsData);
-            setIsEligibleForReturnOrExchange(checkReturnEligibility(orderData));
           }
         }
       } catch (err) {
@@ -333,7 +345,7 @@ export default function OrderDetailsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto w-full sm:w-auto">
+        <div id="return-exchange" className="flex flex-wrap items-center gap-2 self-start sm:self-auto w-full sm:w-auto">
           {issuedInvoice && (
             <Button
               type="button"
@@ -400,7 +412,7 @@ export default function OrderDetailsPage() {
           ) : null}
 
           {/* Action: Size Exchange & Defect Return (Delivered Orders) */}
-          {isEligibleForReturnOrExchange && (
+          {returnEligibility.eligible && !isOrderLockedAfterReturn && (
             <>
               <Button
                 variant="outline"
@@ -424,10 +436,19 @@ export default function OrderDetailsPage() {
               </Button>
             </>
           )}
+          {returnEligibility.expired && !isOrderLockedAfterReturn && (
+            <span role="status" className="w-full text-xs text-[#706E6B] sm:w-auto">Return and Exchange period has expired.</span>
+          )}
         </div>
       </div>
 
       {/* Customer Order Tabs */}
+      {isOrderLockedAfterReturn && (
+        <div className="border border-[#E8E5DF] bg-[#F9F8F6] px-4 py-3 text-xs text-[#4A4946]" role="status">
+          This order is read-only because a return and its refund have been completed. You can still view the order, payment, and return history.
+        </div>
+      )}
+
       <div
         role="tablist"
         aria-label="Order views"
@@ -717,11 +738,13 @@ export default function OrderDetailsPage() {
 
               <div className="space-y-2 text-xs pt-1">
                 <div className="flex justify-between">
-                  <span className="text-[#706E6B]">Taxable Value (Excl. GST)</span>
-                  <span className="font-sans font-medium tabular-nums text-[#141413]">{formatINR(order.subtotal)}</span>
+                  <span className="text-[#706E6B]">Original Product Subtotal (Incl. GST)</span>
+                  <span className="font-sans font-medium tabular-nums text-[#141413]">
+                    {formatINR(order.items.reduce((sum, item) => sum + item.lineTotal, 0))}
+                  </span>
                 </div>
                 <div className="flex justify-between text-[#9E8975]">
-                  <span>Included GST ({Math.round(order.taxRate * 100)}%)</span>
+                  <span>Included GST (informational; not added again)</span>
                   <span className="font-sans tabular-nums">{formatINR(order.taxAmount)}</span>
                 </div>
                 {order.discountAmount && order.discountAmount > 0 ? (
@@ -985,7 +1008,7 @@ export default function OrderDetailsPage() {
                         </p>
                       )}
                       <p className="text-[11px] font-mono text-[#706E6B]">
-                        Amount will be credited to customer's bank account within 5-7 working days after the refund has processed
+                        Amount will be credited to customer&apos;s bank account within 5-7 working days after the refund has processed
                       </p>
                       {rf.failureReason && (
                         <p className="text-[11px] text-[#DC2626] mt-0.5">{rf.failureReason}</p>

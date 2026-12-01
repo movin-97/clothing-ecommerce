@@ -255,7 +255,7 @@ export default function AdminPaymentsPage() {
     {
       header: 'Payment Status',
       accessorKey: 'paymentStatus',
-      cell: (row) => <StatusBadge status={row.paymentStatus} size="sm" />,
+      cell: (row) => <StatusBadge status={row.settlementStatus} type="payment" size="sm" />,
     },
     {
       header: 'Gross Volume',
@@ -291,9 +291,19 @@ export default function AdminPaymentsPage() {
             <>
               <StatusBadge status={row.refundStatus} size="sm" />
               <div className="text-[10px] text-[#706E6B]">
-                {row.refundAmount > 0 ? formatINR(row.refundAmount) : '—'}
+                Refunded: {row.refundAmount > 0 ? formatINR(row.refundAmount) : '—'}
                 {row.razorpayRefundId ? ` · ${row.razorpayRefundId}` : ''}
               </div>
+              {row.processingRefundAmount > 0 && (
+                <div className="text-[10px] text-amber-700">
+                  Processing: {formatINR(row.processingRefundAmount)}
+                </div>
+              )}
+              {row.paymentStatus === 'PAID' && row.refundAmount > 0 && row.remainingCapturedAmount > 0 && (
+                <div className="text-[10px] text-[#706E6B]">
+                  Remaining captured: {formatINR(row.remainingCapturedAmount)}
+                </div>
+              )}
               {row.refundError && row.refundStatus === 'FAILED' && (
                 <div className="text-[10px] text-[#B91C1C] max-w-[180px] truncate" title={row.refundError}>
                   {row.refundError}
@@ -490,7 +500,10 @@ export default function AdminPaymentsPage() {
                 className="text-xs border border-[#E8E5DF] bg-white px-3 py-2 text-[#141413] focus:border-[#141413] focus:outline-none"
               >
                 <option value="ALL">All Payment States</option>
-                <option value="PAID">Paid &amp; Captured</option>
+                <option value="PAID_CAPTURED">Paid / Captured</option>
+                <option value="REFUNDED">Refunded</option>
+                <option value="PARTIALLY_REFUNDED">Partially Refunded</option>
+                <option value="REFUND_PROCESSING">Refund Processing</option>
                 <option value="PENDING">Pending Auth / Capture</option>
                 <option value="FAILED">Failed Payments</option>
                 <option value="CANCELLED">Cancelled Sessions</option>

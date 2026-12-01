@@ -4,6 +4,7 @@
 // ==============================================================================
 
 export * from './types';
+export * from './utils/pagination';
 export * from './constants/approved-catalog';
 export * from './services/product-service';
 export * from './services/review-service';
@@ -19,6 +20,7 @@ export { ProductDetailsAccordion } from './components/ProductDetailsAccordion';
 export { SizeGuideModal } from './components/SizeGuideModal';
 export { RelatedProducts } from './components/RelatedProducts';
 export { ProductReviewsSection } from './components/ProductReviewsSection';
+export { ProductPagination } from './components/ProductPagination';
 export {
   ProductCardSkeleton,
   ProductGridSkeleton,

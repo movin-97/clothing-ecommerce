@@ -1,9 +1,10 @@
-// ==============================================================================
-// ELAVIN FASHION HUB — Supabase Edge Function: process-razorpay-refund
+﻿// ==============================================================================
+// ELAVIN FASHION HUB â€” Supabase Edge Function: process-razorpay-refund
 // Secure Server-side Razorpay Gateway Refund & Retry Processing
 // ==============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { paiseToRupees, rupeesToPaise } from '../_shared/checkout-money.ts';
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,7 +28,7 @@ Deno.serve(async (req: Request) => {
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || '';
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
     const razorpayKeyId =
-      Deno.env.get('NEXT_PUBLIC_RAZORPAY_KEY_ID') || Deno.env.get('RAZORPAY_KEY_ID') || '';
+      Deno.env.get('RAZORPAY_KEY_ID') || Deno.env.get('NEXT_PUBLIC_RAZORPAY_KEY_ID') || '';
     const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET') || '';
 
     if (!supabaseUrl || !serviceRoleKey) {
@@ -71,7 +72,10 @@ Deno.serve(async (req: Request) => {
       callerRole.permissions.includes('PAYMENT_REFUND_EXECUTE');
 
     if (!isSuperOrAdmin && !hasRefundPerm) {
-      return jsonResponse({ error: 'Forbidden: caller lacks PAYMENT_REFUND_EXECUTE permission' }, 403);
+      return jsonResponse(
+        { error: 'Forbidden: caller lacks PAYMENT_REFUND_EXECUTE permission' },
+        403
+      );
     }
 
     // 3. Parse & validate payload
@@ -155,7 +159,7 @@ Deno.serve(async (req: Request) => {
     if (effectiveRequestId) {
       const { data: reqRow, error: reqErr } = await supabaseAdmin
         .from('order_requests')
-        .select('id, order_id, request_type, status, video_verification_status')
+        .select('id, order_id, request_type, status, video_verification_status, refund_amount')
         .eq('id', effectiveRequestId)
         .eq('order_id', orderId)
         .single();
@@ -164,11 +168,16 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ error: 'Associated order request not found for this order.' }, 404);
       }
       if (reqRow.request_type === 'EXCHANGE') {
-        return jsonResponse({ error: 'Size exchange requests cannot trigger monetary refunds.' }, 400);
+        return jsonResponse(
+          { error: 'Size exchange requests cannot trigger monetary refunds.' },
+          400
+        );
       }
       if (!['APPROVED', 'REFUND_FAILED'].includes(String(reqRow.status))) {
         return jsonResponse(
-          { error: `Request must be APPROVED before refunding (current status: ${reqRow.status}).` },
+          {
+            error: `Request must be APPROVED before refunding (current status: ${reqRow.status}).`,
+          },
           400
         );
       }
@@ -178,37 +187,47 @@ Deno.serve(async (req: Request) => {
           400
         );
       }
+      if (
+        reqRow.request_type === 'RETURN' &&
+        body.amount !== undefined &&
+        rupeesToPaise(body.amount) !== rupeesToPaise(Number(reqRow.refund_amount || 0))
+      ) {
+        return jsonResponse(
+          { error: 'Refund amount must match the coupon-adjusted amount persisted for the returned item.' },
+          400
+        );
+      }
     }
 
-    // 7. Compute remaining refundable balance from refund_transactions
-    const { data: existingRefunds } = await supabaseAdmin
+    // 7. Compute remaining refundable balance with integer paise.
+    const { data: existingRefunds, error: refundListError } = await supabaseAdmin
       .from('refund_transactions')
       .select('id, amount, status, idempotency_key, razorpay_refund_id')
       .eq('order_id', orderId);
-
-    const capturedAmount = Number(order.estimated_total || 0);
-    const alreadyCommitted = (existingRefunds || [])
-      .filter((r) => r.status === 'PROCESSING' || r.status === 'SUCCESSFUL')
-      .reduce((sum, r) => sum + Number(r.amount || 0), 0);
-    const remainingBalance = Math.max(0, Number((capturedAmount - alreadyCommitted).toFixed(2)));
-
-    const refundAmount = body.amount
-      ? Number(body.amount)
-      : priorRefund
-        ? Number(priorRefund.amount)
-        : remainingBalance;
-
-    if (!Number.isFinite(refundAmount) || refundAmount <= 0) {
-      return jsonResponse({ error: 'Refund amount must be greater than zero.' }, 400);
+    if (refundListError) {
+      return jsonResponse({ error: 'Unable to reconcile the existing refund ledger. Please retry.' }, 503);
     }
 
-    if (refundAmount > remainingBalance) {
-      return jsonResponse(
-        {
-          error: `Refund amount ₹${refundAmount} exceeds remaining refundable balance of ₹${remainingBalance}.`,
-        },
-        400
-      );
+    const capturedAmountPaise = rupeesToPaise(Number(order.estimated_total || 0));
+    const alreadyCommittedPaise = (existingRefunds || [])
+      .filter((r) => r.status === 'PROCESSING' || r.status === 'SUCCESSFUL')
+      .reduce((sum, r) => sum + rupeesToPaise(Number(r.amount || 0)), 0);
+    const remainingBalancePaise = Math.max(0, capturedAmountPaise - alreadyCommittedPaise);
+    let refundAmountPaise: number;
+    try {
+      refundAmountPaise = body.amount !== undefined
+        ? rupeesToPaise(body.amount)
+        : priorRefund
+          ? rupeesToPaise(Number(priorRefund.amount))
+          : remainingBalancePaise;
+    } catch {
+      return jsonResponse({ error: 'Refund amount must use a valid INR amount with at most two decimal places.' }, 400);
+    }
+    const refundAmount = paiseToRupees(refundAmountPaise);
+    const remainingBalance = paiseToRupees(remainingBalancePaise);
+
+    if (!Number.isSafeInteger(refundAmountPaise) || refundAmountPaise <= 0) {
+      return jsonResponse({ error: 'Refund amount must be greater than zero.' }, 400);
     }
 
     // 8. Idempotency check
@@ -218,7 +237,7 @@ Deno.serve(async (req: Request) => {
         ? `retry-${retryOfRefundId}`
         : effectiveRequestId
           ? `req-${effectiveRequestId}`
-          : `order-${orderId}-${Math.round(refundAmount * 100)}-${alreadyCommitted}`);
+          : `order-${orderId}-${refundAmountPaise}-${alreadyCommittedPaise}`);
 
     const duplicateAttempt = (existingRefunds || []).find(
       (r) =>
@@ -226,17 +245,23 @@ Deno.serve(async (req: Request) => {
         (r.status === 'PROCESSING' || r.status === 'SUCCESSFUL')
     );
 
-    if (duplicateAttempt) {
+    if (duplicateAttempt?.status === 'SUCCESSFUL') {
       return jsonResponse({
         success: true,
         deduplicated: true,
-        refundStatus: duplicateAttempt.status === 'SUCCESSFUL' ? 'COMPLETED' : 'PROCESSING',
+        refundStatus: 'COMPLETED',
         refundId: duplicateAttempt.razorpay_refund_id || duplicateAttempt.id,
         refundTransactionId: duplicateAttempt.id,
         orderId,
         refundAmount: Number(duplicateAttempt.amount),
         message: 'Existing refund attempt already recorded for this idempotency key.',
       });
+    }
+    if (duplicateAttempt && rupeesToPaise(Number(duplicateAttempt.amount)) !== refundAmountPaise) {
+      return jsonResponse({ error: 'The refund idempotency key is already associated with a different amount.' }, 409);
+    }
+    if (!duplicateAttempt && refundAmountPaise > remainingBalancePaise) {
+      return jsonResponse({ error: 'Refund amount exceeds the remaining captured payment balance.' }, 400);
     }
 
     const nowIso = new Date().toISOString();
@@ -301,30 +326,45 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // 9. Insert PROCESSING transaction BEFORE gateway call (prevents concurrent double-refunds)
-    const { data: txRow, error: txInsertErr } = await supabaseAdmin
-      .from('refund_transactions')
-      .insert({
-        order_id: orderId,
-        order_request_id: effectiveRequestId,
-        parent_refund_id: retryOfRefundId,
-        idempotency_key: idempotencyKey,
-        razorpay_payment_id: paymentId,
-        amount: refundAmount,
-        currency: 'INR',
-        status: 'PROCESSING',
-        notes: notes || 'Admin dashboard authorized refund',
-        initiated_by: user.id,
-        initiated_at: nowIso,
-      })
-      .select('id')
-      .single();
+    // Reserve against the order while holding its database row lock. This
+    // serializes distinct refund idempotency keys and prevents over-refunding.
+    const { data: reservation, error: reservationError } = await supabaseAdmin.rpc(
+      'reserve_razorpay_refund',
+      {
+        p_order_id: orderId,
+        p_order_request_id: effectiveRequestId,
+        p_parent_refund_id: retryOfRefundId,
+        p_idempotency_key: idempotencyKey,
+        p_razorpay_payment_id: paymentId,
+        p_amount_paise: refundAmountPaise,
+        p_initiated_by: user.id,
+        p_notes: notes || 'Admin dashboard authorized refund',
+      }
+    );
 
-    if (txInsertErr || !txRow) {
+    if (reservationError || !reservation || !['CREATED', 'EXISTING'].includes(reservation.state)) {
+      console.error('[processRazorpayRefund] Refund reservation failed.');
       return jsonResponse(
-        { error: 'Concurrent or duplicate refund attempt detected. Please refresh and verify status.' },
-        409
+        {
+          error:
+            'Refund could not be reserved safely. Refresh the refund ledger and retry if no active refund exists.',
+        },
+        reservationError ? 503 : 409
       );
+    }
+    const txRowId = String(reservation.refund_transaction_id || '');
+    if (!txRowId) return jsonResponse({ error: 'Refund reservation returned no ledger record.' }, 503);
+    if (reservation.state === 'EXISTING' && reservation.status === 'SUCCESSFUL') {
+      return jsonResponse({
+        success: true,
+        deduplicated: true,
+        refundStatus: 'COMPLETED',
+        refundId: reservation.razorpay_refund_id || txRowId,
+        refundTransactionId: txRowId,
+        orderId,
+        refundAmount,
+        message: 'Existing successful refund already recorded for this idempotency key.',
+      });
     }
 
     // 10. Call Razorpay Refunds API
@@ -342,11 +382,11 @@ Deno.serve(async (req: Request) => {
           'X-Razorpay-Idempotency': idempotencyKey,
         },
         body: JSON.stringify({
-          amount: Math.round(refundAmount * 100),
+          amount: refundAmountPaise,
           notes: {
             orderId,
             requestId: effectiveRequestId || '',
-            refundTransactionId: txRow.id,
+            refundTransactionId: txRowId,
             orderNumber: order.order_number || order.id,
             initiatedBy: user.email || user.id,
             notes: notes || 'Admin dashboard authorized refund',
@@ -374,7 +414,7 @@ Deno.serve(async (req: Request) => {
           gateway_response: rzpData,
           updated_at: nowIso,
         })
-        .eq('id', txRow.id);
+        .eq('id', txRowId);
 
       await supabaseAdmin
         .from('orders')
@@ -406,7 +446,7 @@ Deno.serve(async (req: Request) => {
           entity_type: 'orders',
           entity_id: orderId,
           metadata: {
-            refundTransactionId: txRow.id,
+            refundTransactionId: txRowId,
             parentRefundId: retryOfRefundId,
             requestId: effectiveRequestId,
             refundAmount,
@@ -420,7 +460,7 @@ Deno.serve(async (req: Request) => {
         {
           success: false,
           refundStatus: 'FAILED',
-          refundTransactionId: txRow.id,
+          refundTransactionId: txRowId,
           error: `Gateway error: ${msg}`,
         },
         502
@@ -454,7 +494,7 @@ Deno.serve(async (req: Request) => {
           )
         : Number(order.refund_amount || 0);
 
-    await supabaseAdmin
+    const { error: refundTransactionUpdateError } = await supabaseAdmin
       .from('refund_transactions')
       .update({
         razorpay_refund_id: razorpayRefundId,
@@ -464,9 +504,13 @@ Deno.serve(async (req: Request) => {
         failure_reason: txStatus === 'FAILED' ? 'Gateway reported refund failed' : null,
         updated_at: nowIso,
       })
-      .eq('id', txRow.id);
+      .eq('id', txRowId);
+    if (refundTransactionUpdateError) {
+      console.error('[processRazorpayRefund] Gateway response could not be persisted to the refund ledger.');
+      return jsonResponse({ error: 'Refund was submitted and is being reconciled. Retry with the same idempotency key.' }, 503);
+    }
 
-    await supabaseAdmin
+    const { error: orderRefundUpdateError } = await supabaseAdmin
       .from('orders')
       .update({
         refund_status: orderRefundStatus,
@@ -477,9 +521,12 @@ Deno.serve(async (req: Request) => {
         updated_at: nowIso,
       })
       .eq('id', orderId);
+    if (orderRefundUpdateError) {
+      return jsonResponse({ error: 'Refund was submitted; order reconciliation will be retried.' }, 503);
+    }
 
     if (effectiveRequestId) {
-      await supabaseAdmin
+      const { error: requestRefundUpdateError } = await supabaseAdmin
         .from('order_requests')
         .update({
           status: requestRefundStatus,
@@ -493,12 +540,14 @@ Deno.serve(async (req: Request) => {
           razorpay_refund_id: razorpayRefundId,
           refund_initiated_at: nowIso,
           refund_completed_at: txStatus === 'SUCCESSFUL' ? nowIso : null,
-          refund_error:
-            txStatus === 'FAILED' ? `Razorpay refund ${razorpayRefundId} failed` : null,
+          refund_error: txStatus === 'FAILED' ? `Razorpay refund ${razorpayRefundId} failed` : null,
           admin_notes: notes || `Refund ${razorpayRefundId} (${requestRefundStatus})`,
           updated_at: nowIso,
         })
         .eq('id', effectiveRequestId);
+      if (requestRefundUpdateError) {
+        return jsonResponse({ error: 'Refund was submitted; return request reconciliation will be retried.' }, 503);
+      }
     }
 
     await supabaseAdmin.from('order_status_history').insert([
@@ -511,7 +560,7 @@ Deno.serve(async (req: Request) => {
             : retryOfRefundId
               ? 'Refund Retry Initiated'
               : 'Refund Initiated',
-        description: `Refund of ₹${refundAmount.toLocaleString('en-IN')} (${razorpayRefundId}) status: ${orderRefundStatus}.`,
+        description: `Refund of â‚¹${refundAmount.toLocaleString('en-IN')} (${razorpayRefundId}) status: ${orderRefundStatus}.`,
         created_by: user.id,
       },
     ]);
@@ -522,7 +571,7 @@ Deno.serve(async (req: Request) => {
           user_id: order.customer_id,
           order_id: orderId,
           title: txStatus === 'SUCCESSFUL' ? 'Refund Completed' : 'Refund Initiated',
-          message: `Refund of ₹${refundAmount.toLocaleString('en-IN')} (${razorpayRefundId}) is ${orderRefundStatus}.`,
+          message: `Refund of â‚¹${refundAmount.toLocaleString('en-IN')} (${razorpayRefundId}) is ${orderRefundStatus}.`,
           type: 'REFUND_UPDATE',
         },
       ]);
@@ -538,7 +587,7 @@ Deno.serve(async (req: Request) => {
         metadata: {
           orderNumber: order.order_number,
           requestId: effectiveRequestId,
-          refundTransactionId: txRow.id,
+          refundTransactionId: txRowId,
           parentRefundId: retryOfRefundId,
           refundAmount,
           razorpayRefundId,
@@ -554,7 +603,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({
       success: txStatus !== 'FAILED',
       refundStatus: orderRefundStatus,
-      refundTransactionId: txRow.id,
+      refundTransactionId: txRowId,
       refundId: razorpayRefundId,
       orderId,
       refundAmount,

@@ -48,6 +48,22 @@ function mapRowToCustomerOrder(row: Record<string, unknown>): CustomerOrder {
       taxableAmount,
       gstAmount,
       lineTotal,
+      grossLineTotalPaise: Number.isSafeInteger(Number(rawItem.grossLineTotalPaise))
+        ? Number(rawItem.grossLineTotalPaise)
+        : undefined,
+      couponDiscountPaise: Number.isSafeInteger(Number(rawItem.couponDiscountPaise))
+        ? Number(rawItem.couponDiscountPaise)
+        : undefined,
+      couponDiscountByUnitPaise: Array.isArray(rawItem.couponDiscountByUnitPaise)
+        ? rawItem.couponDiscountByUnitPaise.map(Number)
+        : undefined,
+      discountedLineTotalPaise: Number.isSafeInteger(Number(rawItem.discountedLineTotalPaise))
+        ? Number(rawItem.discountedLineTotalPaise)
+        : undefined,
+      couponSnapshot:
+        rawItem.couponSnapshot && typeof rawItem.couponSnapshot === 'object'
+          ? (rawItem.couponSnapshot as OrderItemDetail['couponSnapshot'])
+          : null,
     };
   });
 
@@ -374,6 +390,7 @@ export async function fetchCustomerOrderRequests(
           ? String(row.replacement_dispatched_at)
           : null,
         refundAmount: Number(row.refund_amount || 0),
+        refundStatus: row.refund_status ? String(row.refund_status) : 'NONE',
         adminNotes: row.admin_notes ? String(row.admin_notes) : null,
         razorpayRefundId: row.razorpay_refund_id ? String(row.razorpay_refund_id) : null,
         refundError: row.refund_error ? String(row.refund_error) : null,
@@ -550,9 +567,6 @@ export async function submitReturnRequest(
   }
 
   const item = payload.items[0]!;
-  const computedItemAmount = Number(
-    (item.lineTotal || Number(item.price || 0) * Math.max(1, item.quantity || 1)).toFixed(2)
-  );
 
   const record = {
     order_id: payload.orderId,
@@ -569,7 +583,9 @@ export async function submitReturnRequest(
     original_size: item.selectedSize,
     has_unboxing_video_confirmed: true,
     video_verification_status: 'PENDING',
-    refund_amount: computedItemAmount,
+    // The database trigger replaces this placeholder with the persisted order
+    // line's coupon-adjusted value; the browser never determines a refund amount.
+    refund_amount: 0,
   };
 
   const { data, error } = await supabase

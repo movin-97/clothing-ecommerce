@@ -1,17 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, useTransition, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useTransition, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Search, X, ArrowRight, SlidersHorizontal } from 'lucide-react';
 import { Breadcrumb, Button } from '@/components/shared';
 import {
-  getCatalogProducts,
-  filterAndSortProducts,
+  getStorefrontProductPage,
   ProductGrid,
   ProductSortSelect,
   ProductFilterDrawer,
   ProductGridSkeleton,
+  ProductPagination,
   type CatalogProduct,
   type ProductFilterState,
 } from '@/features/products';
@@ -39,6 +39,9 @@ function SearchContent({ initialQuery }: SearchContentProps) {
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
   const [baseProducts, setBaseProducts] = useState<CatalogProduct[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [pageCount, setPageCount] = useState(0);
+  const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [, startTransition] = useTransition();
 
@@ -47,6 +50,7 @@ function SearchContent({ initialQuery }: SearchContentProps) {
     const timer = setTimeout(() => {
       setDebouncedQuery(searchQuery);
       setFilters((prev) => ({ ...prev, searchQuery }));
+      setPage(1);
       if (searchQuery.trim() !== initialQuery.trim()) {
         const params = new URLSearchParams();
         if (searchQuery.trim()) params.set('q', searchQuery.trim());
@@ -56,18 +60,18 @@ function SearchContent({ initialQuery }: SearchContentProps) {
     return () => clearTimeout(timer);
   }, [searchQuery, router, initialQuery]);
 
-  // Fetch base search results from Supabase whenever debounced query changes
+  // Filters and sorting are applied in PostgreSQL before selecting the page.
   useEffect(() => {
     let isCancelled = false;
     startTransition(async () => {
       setIsLoading(true);
       try {
-        const result = await getCatalogProducts(
-          { searchQuery: debouncedQuery },
-          60
-        );
+        const result = await getStorefrontProductPage(filters, { page });
         if (!isCancelled) {
           setBaseProducts(result.products);
+          setTotalCount(result.totalCount);
+          setPageCount(result.pageCount);
+          setPage(result.page);
         }
       } catch {
         if (!isCancelled) {
@@ -83,24 +87,20 @@ function SearchContent({ initialQuery }: SearchContentProps) {
     return () => {
       isCancelled = true;
     };
-  }, [debouncedQuery]);
+  }, [filters, page]);
 
-  // Apply facet filters dynamically over the live query results
-  const products = useMemo(() => {
-    return filterAndSortProducts(baseProducts, {
-      ...filters,
-      searchQuery: '',
-    });
-  }, [baseProducts, filters]);
+  const products = baseProducts;
 
   const handleFilterChange = (newFilters: Partial<ProductFilterState>) => {
     if (typeof newFilters.searchQuery === 'string' && newFilters.searchQuery !== searchQuery) {
       setSearchQuery(newFilters.searchQuery);
     }
     setFilters((prev) => ({ ...prev, ...newFilters }));
+    setPage(1);
   };
 
   const handleResetFilters = () => {
+    setPage(1);
     setFilters({
       categories: [],
       varieties: [],
@@ -125,6 +125,7 @@ function SearchContent({ initialQuery }: SearchContentProps) {
 
   const handleClear = () => {
     setSearchQuery('');
+    setPage(1);
     setDebouncedQuery('');
     setFilters({
       categories: [],
@@ -189,14 +190,14 @@ function SearchContent({ initialQuery }: SearchContentProps) {
           <div className="text-xs font-light text-[#706E6B]">
             {debouncedQuery ? (
               <span>
-                Found <strong className="font-medium text-[#141413]">{products.length}</strong>{' '}
-                {products.length === 1 ? 'result' : 'results'} for{' '}
+                Found <strong className="font-medium text-[#141413]">{totalCount}</strong>{' '}
+                {totalCount === 1 ? 'result' : 'results'} for{' '}
                 <strong className="font-medium text-[#141413]">&ldquo;{debouncedQuery}&rdquo;</strong>
               </span>
             ) : (
               <span>
-                Showing <strong className="font-medium text-[#141413]">{products.length}</strong>{' '}
-                {products.length === 1 ? 'garment' : 'garments'}
+                Showing <strong className="font-medium text-[#141413]">{totalCount}</strong>{' '}
+                {totalCount === 1 ? 'garment' : 'garments'}
               </span>
             )}
           </div>
@@ -289,6 +290,7 @@ function SearchContent({ initialQuery }: SearchContentProps) {
               onOpenMobileFilters={() => setIsFilterDrawerOpen(true)}
             />
           )}
+          {!isLoading && products.length > 0 && <ProductPagination page={page} pageCount={pageCount} totalCount={totalCount} onPageChange={setPage} />}
         </main>
 
         {/* Responsive Filter Drawer (All dynamic options inside Filters) */}

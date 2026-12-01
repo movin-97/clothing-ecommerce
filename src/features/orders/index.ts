@@ -3,6 +3,7 @@
 // ==============================================================================
 
 export * from './types';
+export * from './utils/return-eligibility';
 export * from './services/order-service';
 export * from './components/OrderStatusBadge';
 export * from './components/OrderTimeline';

@@ -97,6 +97,20 @@ export interface OrderItemDetail {
   readonly taxableAmount?: number;
   readonly gstAmount?: number;
   readonly lineTotal: number;
+  readonly grossLineTotalPaise?: number;
+  readonly couponDiscountPaise?: number;
+  readonly couponDiscountByUnitPaise?: readonly number[];
+  readonly discountedLineTotalPaise?: number;
+  readonly couponSnapshot?: {
+    readonly code: string;
+    readonly type: 'PERCENTAGE' | 'FIXED_AMOUNT';
+    readonly value: number;
+    readonly eligibleSubtotalPaise: number;
+    readonly originalMerchandiseSubtotalPaise: number;
+    readonly appliedDiscountPaise: number;
+    readonly eligibleProductIds: readonly string[];
+    readonly eligibleCategorySlugs: readonly string[];
+  } | null;
 }
 
 export interface OrderStatusHistoryItem {
@@ -133,6 +147,7 @@ export interface CustomerOrderRequest {
   readonly replacementTrackingNumber?: string | null;
   readonly replacementDispatchedAt?: string | null;
   readonly refundAmount: number;
+  readonly refundStatus?: RefundStatus | string;
   readonly adminNotes?: string | null;
   readonly razorpayRefundId?: string | null;
   readonly refundError?: string | null;

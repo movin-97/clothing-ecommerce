@@ -4,6 +4,7 @@
 // ==============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isExactPaiseMatch, rupeesToPaise } from '../_shared/checkout-money.ts';
 
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -57,6 +58,64 @@ async function captureRazorpayPayment(
   }
 }
 
+async function captureLegacyOrderPayment(
+  supabaseAdmin: ReturnType<typeof createClient>,
+  orderId: string,
+  customerId: string,
+  payment: RazorpayPaymentEntity,
+  amountPaise: number,
+  basicAuth: string
+): Promise<{ state: 'CAPTURED' | 'BUSY' | 'AUTHORIZED' | 'UNKNOWN'; payment?: RazorpayPaymentEntity }> {
+  const claimToken = crypto.randomUUID();
+  const { data, error } = await supabaseAdmin.rpc('claim_legacy_order_payment_capture', {
+    p_order_id: orderId,
+    p_customer_id: customerId,
+    p_payment_id: payment.id,
+    p_claim_token: claimToken,
+    p_lease_seconds: 120,
+  });
+  if (error || !data) return { state: 'UNKNOWN' };
+  if (data.state === 'BUSY') return { state: 'BUSY' };
+  if (data.state !== 'CLAIMED') return { state: 'UNKNOWN' };
+
+  const result = await captureRazorpayPayment(payment.id, amountPaise, basicAuth);
+  if (result?.status === 'captured' || result?.captured === true) {
+    return { state: 'CAPTURED', payment: result };
+  }
+
+  if (result?.status === 'authorized') {
+    await supabaseAdmin.rpc('release_legacy_order_payment_capture', {
+      p_order_id: orderId,
+      p_claim_token: claimToken,
+    });
+    return { state: 'AUTHORIZED', payment: result };
+  }
+
+  // A failed request can have an ambiguous gateway outcome. Read the payment
+  // before releasing the lock; keep the lease if the outcome cannot be known.
+  try {
+    const response = await fetch(`https://api.razorpay.com/v1/payments/${payment.id}`, {
+      headers: { Authorization: `Basic ${basicAuth}` },
+    });
+    if (response.ok) {
+      const latest = (await response.json()) as RazorpayPaymentEntity;
+      if (latest.status === 'captured' || latest.captured === true) {
+        return { state: 'CAPTURED', payment: latest };
+      }
+      if (latest.status === 'authorized') {
+        await supabaseAdmin.rpc('release_legacy_order_payment_capture', {
+          p_order_id: orderId,
+          p_claim_token: claimToken,
+        });
+        return { state: 'AUTHORIZED', payment: latest };
+      }
+    }
+  } catch {
+    // Keep lease until expiry; retry will first reconcile with Razorpay.
+  }
+  return { state: 'UNKNOWN' };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -65,7 +124,8 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-    const razorpayKeyId = Deno.env.get('RAZORPAY_KEY_ID') ?? '';
+    const razorpayKeyId =
+      Deno.env.get('RAZORPAY_KEY_ID') || Deno.env.get('NEXT_PUBLIC_RAZORPAY_KEY_ID') || '';
     const razorpayKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET') ?? '';
 
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
@@ -99,10 +159,10 @@ Deno.serve(async (req) => {
     const { orderId } = payload ?? {};
 
     if (!orderId) {
-      return new Response(
-        JSON.stringify({ error: 'orderId is required.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'orderId is required.' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     // Fetch Order & Ownership Check
@@ -113,22 +173,21 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (fetchError || !order) {
-      return new Response(
-        JSON.stringify({ error: 'Order not found.' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'Order not found.' }), {
+        status: 404,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     if (order.customer_id !== uid) {
-      return new Response(
-        JSON.stringify({ error: 'You are not authorized to sync this order.' }),
-        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ error: 'You are not authorized to sync this order.' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
-    const basicAuth = (razorpayKeyId && razorpayKeySecret)
-      ? btoa(`${razorpayKeyId}:${razorpayKeySecret}`)
-      : null;
+    const basicAuth =
+      razorpayKeyId && razorpayKeySecret ? btoa(`${razorpayKeyId}:${razorpayKeySecret}`) : null;
 
     if (!basicAuth) {
       return new Response(
@@ -160,7 +219,9 @@ Deno.serve(async (req) => {
         const data = await rzpRes.json();
         const payments = (Array.isArray(data?.items) ? data.items : []) as RazorpayPaymentEntity[];
 
-        const capturedPayment = payments.find((p) => p.status === 'captured' || p.captured === true);
+        const capturedPayment = payments.find(
+          (p) => p.status === 'captured' || p.captured === true
+        );
         const authorizedPayment = payments.find((p) => p.status === 'authorized');
         const failedPayment = payments.find((p) => p.status === 'failed');
 
@@ -170,13 +231,35 @@ Deno.serve(async (req) => {
           capturedPaymentId = capturedPayment.id;
         } else if (authorizedPayment) {
           // Attempt server-side capture of authorized payment
-          const orderAmountPaise = Math.round(Number(order.estimated_total) * 100);
-          const amountToCapture = authorizedPayment.amount || orderAmountPaise;
-          const captured = await captureRazorpayPayment(authorizedPayment.id, amountToCapture, basicAuth);
-          if (captured && (captured.status === 'captured' || captured.captured === true)) {
+          const orderAmountPaise = rupeesToPaise(String(order.estimated_total));
+          if (
+            authorizedPayment.order_id !== order.razorpay_order_id ||
+            !isExactPaiseMatch(orderAmountPaise, authorizedPayment.amount) ||
+            String(authorizedPayment.currency).toUpperCase() !== 'INR'
+          ) {
+            return new Response(JSON.stringify({ error: 'Authorized payment does not match the order amount or currency.' }), {
+              status: 409,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+          }
+          const capture = await captureLegacyOrderPayment(
+            supabaseAdmin,
+            order.id,
+            uid,
+            authorizedPayment,
+            orderAmountPaise,
+            basicAuth
+          );
+          if (capture.state === 'BUSY') {
+            return new Response(JSON.stringify({ success: false, orderId, paymentStatus: 'AUTHORIZED', verificationRequired: true }), {
+              status: 202,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+          }
+          if (capture.state === 'CAPTURED' && capture.payment) {
             reconciledStatus = 'PAID';
             reconciledOrderStatus = 'CONFIRMED';
-            capturedPaymentId = captured.id;
+            capturedPaymentId = capture.payment.id;
           } else {
             // Never mark AUTHORIZED as PAID if capture did not succeed
             reconciledStatus = 'AUTHORIZED';
@@ -202,13 +285,35 @@ Deno.serve(async (req) => {
           capturedPaymentId = payment.id;
         } else if (payment.status === 'authorized') {
           // Attempt server-side capture of authorized payment
-          const orderAmountPaise = Math.round(Number(order.estimated_total) * 100);
-          const amountToCapture = payment.amount || orderAmountPaise;
-          const captured = await captureRazorpayPayment(payment.id, amountToCapture, basicAuth);
-          if (captured && (captured.status === 'captured' || captured.captured === true)) {
+          const orderAmountPaise = rupeesToPaise(String(order.estimated_total));
+          if (
+            payment.order_id !== order.razorpay_order_id ||
+            !isExactPaiseMatch(orderAmountPaise, payment.amount) ||
+            String(payment.currency).toUpperCase() !== 'INR'
+          ) {
+            return new Response(JSON.stringify({ error: 'Authorized payment does not match the order amount or currency.' }), {
+              status: 409,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+          }
+          const capture = await captureLegacyOrderPayment(
+            supabaseAdmin,
+            order.id,
+            uid,
+            payment,
+            orderAmountPaise,
+            basicAuth
+          );
+          if (capture.state === 'BUSY') {
+            return new Response(JSON.stringify({ success: false, orderId, paymentStatus: 'AUTHORIZED', verificationRequired: true }), {
+              status: 202,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+          }
+          if (capture.state === 'CAPTURED' && capture.payment) {
             reconciledStatus = 'PAID';
             reconciledOrderStatus = 'CONFIRMED';
-            capturedPaymentId = captured.id;
+            capturedPaymentId = capture.payment.id;
           } else {
             reconciledStatus = 'AUTHORIZED';
             capturedPaymentId = payment.id;
@@ -268,9 +373,9 @@ Deno.serve(async (req) => {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Internal server error';
     console.error('[syncRazorpayPayment] Unexpected error:', err);
-    return new Response(
-      JSON.stringify({ error: message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return new Response(JSON.stringify({ error: message }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
   }
 });

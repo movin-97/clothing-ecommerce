@@ -4,27 +4,35 @@ import React, { useState, useEffect, useTransition } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { Breadcrumb } from '@/components/shared';
 import {
-  getCatalogProducts,
+  getStorefrontProductPage,
   ProductGrid,
   ProductFilterSidebar,
   ProductFilterDrawer,
   ProductSortSelect,
   ProductGridSkeleton,
+  ProductPagination,
   type CatalogProduct,
   type ProductFilterState,
 } from '@/features/products';
 
 interface AllProductsClientViewProps {
   initialProducts: CatalogProduct[];
+  initialTotalCount: number;
+  initialPageCount: number;
 }
 
 export function AllProductsClientView({
   initialProducts,
+  initialTotalCount,
+  initialPageCount,
 }: AllProductsClientViewProps) {
   const [products, setProducts] = useState<CatalogProduct[]>(initialProducts);
   const [isLoading, setIsLoading] = useState(false);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(initialTotalCount);
+  const [pageCount, setPageCount] = useState(initialPageCount);
   const [, startTransition] = useTransition();
 
   const [filters, setFilters] = useState<ProductFilterState>({
@@ -45,23 +53,28 @@ export function AllProductsClientView({
     startTransition(async () => {
       setIsLoading(true);
       try {
-        const result = await getCatalogProducts(filters, 60);
+        const result = await getStorefrontProductPage(filters, { page });
         setProducts(result.products);
+        setTotalCount(result.totalCount);
+        setPageCount(result.pageCount);
+        setPage(result.page);
       } catch {
         setProducts([]);
       } finally {
         setIsLoading(false);
       }
     });
-  }, [filters, hasInteracted]);
+  }, [filters, hasInteracted, page]);
 
   const handleFilterChange = (newFilters: Partial<ProductFilterState>) => {
     setHasInteracted(true);
+    setPage(1);
     setFilters((prev) => ({ ...prev, ...newFilters }));
   };
 
   const handleResetFilters = () => {
     setHasInteracted(true);
+    setPage(1);
     setFilters({
       categories: [],
       varieties: [],
@@ -115,7 +128,7 @@ export function AllProductsClientView({
 
             {/* Product Count Indicator */}
             <div className="text-xs font-light text-[#706E6B] shrink-0">
-              Showing <span className="font-medium text-[#141413]">{products.length}</span> {products.length === 1 ? 'garment' : 'garments'}
+              Showing <span className="font-medium text-[#141413]">{totalCount}</span> {totalCount === 1 ? 'garment' : 'garments'}
             </div>
           </div>
         </div>
@@ -140,7 +153,7 @@ export function AllProductsClientView({
 
             {/* Mobile Count Indicator */}
             <span className="lg:hidden text-xs font-light text-[#706E6B] shrink-0 text-right">
-              <strong className="font-medium text-[#141413]">{products.length}</strong> {products.length === 1 ? 'garment' : 'garments'}
+              <strong className="font-medium text-[#141413]">{totalCount}</strong> {totalCount === 1 ? 'garment' : 'garments'}
             </span>
 
             {/* Desktop Filter Summary Helper */}
@@ -177,7 +190,7 @@ export function AllProductsClientView({
             {isLoading ? (
               <ProductGridSkeleton count={8} />
             ) : (
-              <ProductGrid
+            <ProductGrid
                 products={products}
                 filters={filters}
                 onFilterChange={handleFilterChange}
@@ -185,6 +198,7 @@ export function AllProductsClientView({
                 onOpenMobileFilters={() => setIsFilterDrawerOpen(true)}
               />
             )}
+            {!isLoading && <ProductPagination page={page} pageCount={pageCount} totalCount={totalCount} onPageChange={(nextPage) => { setHasInteracted(true); setPage(nextPage); }} />}
           </main>
         </div>
       </div>
