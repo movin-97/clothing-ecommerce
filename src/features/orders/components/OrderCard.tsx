@@ -91,6 +91,7 @@ export function OrderCard({ order, issuedInvoiceNumber, eligibilityNow }: OrderC
       {/* Order Body */}
       <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {/* Item preview */}
+        <Link href={`/account/orders/${order.id}`}>
         <div className="flex items-start gap-4 flex-1 min-w-0">
           {firstItem && (
             <div className="relative h-20 w-16 shrink-0 bg-[#F4F1EA] overflow-hidden border border-[#E8E5DF]">
@@ -107,11 +108,11 @@ export function OrderCard({ order, issuedInvoiceNumber, eligibilityNow }: OrderC
           <div className="flex-1 min-w-0 space-y-1">
             {firstItem && (
               <>
-                <p className="text-sm font-medium text-[#141413] truncate">
+                <p className="text-sm font-medium text-[#141413] truncate hover:underline">
                   {firstItem.name}
                 </p>
                 <p className="text-xs text-[#706E6B]">
-                  Size: <span className="text-[#141413]">{firstItem.selectedSize}</span> · Color: {firstItem.selectedColor} · Qty: {firstItem.quantity}
+                  Size: <span className="text-[#141413]">{firstItem.selectedSize}</span> · Color: <span className="text-[#141413]">{firstItem.selectedColor}</span> · Qty: <span className="text-[#141413]">{firstItem.quantity}</span>
                 </p>
               </>
             )}
@@ -132,9 +133,10 @@ export function OrderCard({ order, issuedInvoiceNumber, eligibilityNow }: OrderC
             )}
           </div>
         </div>
+        </Link>
 
         {/* Action Links */}
-        <div className="shrink-0 flex flex-wrap items-center justify-end sm:justify-start gap-2">
+        {/* <div className="shrink-0 flex flex-wrap items-center justify-end sm:justify-start gap-2">
           {returnEligibility.eligible && <>
             <Link href={`/account/orders/${order.id}#return-exchange`} className="inline-flex min-h-[44px] items-center justify-center border border-[#E8E5DF] px-3.5 text-xs font-medium text-[#141413] hover:border-[#141413]">Return</Link>
             <Link href={`/account/orders/${order.id}#return-exchange`} className="inline-flex min-h-[44px] items-center justify-center border border-[#E8E5DF] px-3.5 text-xs font-medium text-[#141413] hover:border-[#141413]">Exchange</Link>
@@ -162,7 +164,7 @@ export function OrderCard({ order, issuedInvoiceNumber, eligibilityNow }: OrderC
             <ChevronRight className="h-3.5 w-3.5" />
           </Link>
           {returnEligibility.expired && <p role="status" className="w-full text-right text-xs text-[#706E6B]">Return and Exchange period has expired.</p>}
-        </div>
+        </div> */}
       </div>
     </div>
   );

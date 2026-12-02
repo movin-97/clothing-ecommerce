@@ -402,13 +402,13 @@ export default function OrderDetailsPage() {
             </span>
           ) : isCancellable ? (
             <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsCancelModalOpen(true)}
-              className="text-[#991B1B] border-[#FECACA] hover:bg-[#FEF2F2] hover:border-[#991B1B]"
-            >
-              Request Cancellation
-            </Button>
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsCancelModalOpen(true)}
+                  className="text-[#991B1B] border-[#FECACA]"
+                >
+                  Request Cancellation
+                </Button>
           ) : null}
 
           {/* Action: Size Exchange & Defect Return (Delivered Orders) */}
@@ -633,8 +633,8 @@ export default function OrderDetailsPage() {
                 <Package className="h-4 w-4 text-[#9E8975]" />
                 <span>Garments in Shipment ({order.items.length})</span>
               </h2>
-              <span className="text-xs text-[#706E6B]">
-                {order.items.reduce((s, i) => s + i.quantity, 0)} Total Units
+              <span className="text-xs text-[#262626]">
+                <b>{order.items.reduce((s, i) => s + i.quantity, 0)}</b> Units
               </span>
             </div>
 

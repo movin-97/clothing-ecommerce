@@ -1,12 +1,12 @@
-import React from 'react';
 import type { Metadata } from 'next';
-import { CmsPageRenderer } from '@/features/cms';
+import { CmsPageRenderer } from '@/features/cms/components/CmsPageRenderer';
+import { getCmsPageMetadata } from '@/features/cms/services/cms-server-service';
 
-export const metadata: Metadata = {
-  title: 'Terms & Conditions | Elavin Fashion Hub',
-  description:
-    'Terms and conditions governing purchases, GST-inclusive INR pricing, and order fulfillment at Elavin Fashion Hub.',
-};
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getCmsPageMetadata('terms', '/terms');
+}
 
 export default function TermsPage() {
   return <CmsPageRenderer slug="terms" breadcrumbLabel="Terms & Conditions" />;

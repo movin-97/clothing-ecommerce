@@ -44,66 +44,10 @@ export interface UpsertSizeGuidePayload {
   isPublished: boolean;
 }
 
-export const DEFAULT_SIZE_GUIDES: SizeGuideRecord[] = [
-  {
-    id: 'default-kurtis-guide',
-    slug: 'kurtis-standard-guide',
-    title: 'Kurtis Measurement Guide',
-    description:
-      'Garment-ready measurements for Elavin Fashion Hub Kurtis (Printed Straight, Chikankari, A-Line, Short, and Anarkali Kurtis).',
-    categorySlug: 'kurtis',
-    varietySlug: null,
-    productId: null,
-    columns: [
-      { key: 'bust', label: 'Bust' },
-      { key: 'waist', label: 'Waist' },
-      { key: 'hip', label: 'Hip' },
-      { key: 'shoulder', label: 'Shoulder' },
-      { key: 'length', label: 'Length' },
-    ],
-    rows: [
-      { size: 'XS', inches: { bust: '34', waist: '28', hip: '37', shoulder: '14', length: '42' }, cm: { bust: '86.5', waist: '71', hip: '94', shoulder: '35.5', length: '106.5' } },
-      { size: 'S', inches: { bust: '36', waist: '30', hip: '39', shoulder: '14.5', length: '43' }, cm: { bust: '91.5', waist: '76', hip: '99', shoulder: '37', length: '109' } },
-      { size: 'M', inches: { bust: '38', waist: '32', hip: '41', shoulder: '15', length: '44' }, cm: { bust: '96.5', waist: '81.5', hip: '104', shoulder: '38', length: '112' } },
-      { size: 'L', inches: { bust: '40', waist: '34', hip: '43', shoulder: '15.5', length: '44.5' }, cm: { bust: '101.5', waist: '86.5', hip: '109', shoulder: '39.5', length: '113' } },
-      { size: 'XL', inches: { bust: '42', waist: '36', hip: '45', shoulder: '16', length: '45' }, cm: { bust: '106.5', waist: '91.5', hip: '114.5', shoulder: '40.5', length: '114.5' } },
-      { size: 'XXL', inches: { bust: '44', waist: '38', hip: '47', shoulder: '16.5', length: '45.5' }, cm: { bust: '112', waist: '96.5', hip: '119.5', shoulder: '42', length: '115.5' } },
-    ],
-    defaultUnit: 'inches',
-    isPublished: true,
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: 'default-kurti-sets-guide',
-    slug: 'kurti-sets-standard-guide',
-    title: 'Kurti Sets Measurement Guide',
-    description:
-      'Coordinated kurta and bottom measurements for Straight Kurta + Pant, Palazzo, Anarkali, 3-Piece, and Sharara Sets.',
-    categorySlug: 'kurti-sets',
-    varietySlug: null,
-    productId: null,
-    columns: [
-      { key: 'bust', label: 'Bust' },
-      { key: 'waist', label: 'Waist' },
-      { key: 'hip', label: 'Hip' },
-      { key: 'kurta_length', label: 'Kurta Length' },
-      { key: 'bottom_length', label: 'Bottom Length' },
-    ],
-    rows: [
-      { size: 'XS', inches: { bust: '34', waist: '28', hip: '37', kurta_length: '43', bottom_length: '38' }, cm: { bust: '86.5', waist: '71', hip: '94', kurta_length: '109', bottom_length: '96.5' } },
-      { size: 'S', inches: { bust: '36', waist: '30', hip: '39', kurta_length: '44', bottom_length: '38.5' }, cm: { bust: '91.5', waist: '76', hip: '99', kurta_length: '112', bottom_length: '98' } },
-      { size: 'M', inches: { bust: '38', waist: '32', hip: '41', kurta_length: '44.5', bottom_length: '39' }, cm: { bust: '96.5', waist: '81.5', hip: '104', kurta_length: '113', bottom_length: '99' } },
-      { size: 'L', inches: { bust: '40', waist: '34', hip: '43', kurta_length: '45', bottom_length: '39.5' }, cm: { bust: '101.5', waist: '86.5', hip: '109', kurta_length: '114.5', bottom_length: '100.5' } },
-      { size: 'XL', inches: { bust: '42', waist: '36', hip: '45', kurta_length: '45.5', bottom_length: '40' }, cm: { bust: '106.5', waist: '91.5', hip: '114.5', kurta_length: '115.5', bottom_length: '101.5' } },
-      { size: 'XXL', inches: { bust: '44', waist: '38', hip: '47', kurta_length: '46', bottom_length: '40.5' }, cm: { bust: '112', waist: '96.5', hip: '119.5', kurta_length: '117', bottom_length: '103' } },
-    ],
-    defaultUnit: 'inches',
-    isPublished: true,
-    updatedAt: new Date().toISOString(),
-  },
-];
+// Never substitute assumed measurement values for the published Admin charts.
+export const DEFAULT_SIZE_GUIDES: SizeGuideRecord[] = [];
 
-function mapSizeGuideRow(row: Record<string, unknown>): SizeGuideRecord {
+export function mapSizeGuideRow(row: Record<string, unknown>): SizeGuideRecord {
   return {
     id: String(row.id),
     slug: String(row.slug),

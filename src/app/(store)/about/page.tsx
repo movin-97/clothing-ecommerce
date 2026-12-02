@@ -1,13 +1,13 @@
-import React from 'react';
 import type { Metadata } from 'next';
-import { CmsPageRenderer } from '@/features/cms';
+import { CmsPageRenderer } from '@/features/cms/components/CmsPageRenderer';
+import { getCmsPageMetadata } from '@/features/cms/services/cms-server-service';
 
-export const metadata: Metadata = {
-  title: 'About Us | Elavin Fashion Hub',
-  description:
-    "Elavin Fashion Hub is a dedicated women's ethnic wear label focused on everyday Kurtis and coordinated Kurti Sets.",
-};
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getCmsPageMetadata('about', '/about');
+}
 
 export default function AboutPage() {
-  return <CmsPageRenderer slug="about" breadcrumbLabel="About Us" />;
+  return <CmsPageRenderer slug="about" breadcrumbLabel="About Elavin Fashion Hub" />;
 }

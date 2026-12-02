@@ -38,7 +38,6 @@ export function ProductDetailInteractive({
     colorOptions[0] ?? null
   );
   const [activeTab, setActiveTab] = useState<PdpTab>('description');
-  const [isDescExpanded, setIsDescExpanded] = useState(false);
 
   const activeImages =
     selectedColor?.images && selectedColor.images.length > 0
@@ -80,31 +79,10 @@ export function ProductDetailInteractive({
         </div>
 
         {/* Product Title & Rating */}
-        <div className="space-y-1">
+        <div>
           <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-normal tracking-tight text-[#141413] leading-snug">
             {product.name}
           </h1>
-
-          {/* Compact Description with Read More */}
-          {product.description && (
-            <div>
-              <p
-                className={`text-xs sm:text-sm font-light text-[#55534E] leading-relaxed ${isDescExpanded ? '' : 'line-clamp-2'
-                  }`}
-              >
-                {product.description}
-              </p>
-              {product.description.length > 110 && (
-                <button
-                  type="button"
-                  onClick={() => setIsDescExpanded((prev) => !prev)}
-                  className="text-xs font-medium text-[#141413] underline underline-offset-2 hover:text-[#9E8975] transition-colors cursor-pointer"
-                >
-                  {isDescExpanded ? 'Show Less' : 'Read More'}
-                </button>
-              )}
-            </div>
-          )}
 
           {/* Rating & Review Count — always visible below the title */}
           <a
@@ -164,7 +142,7 @@ export function ProductDetailInteractive({
               style={{ backgroundColor: activeColorHex }}
               aria-hidden="true"
             />
-            <span className="font-medium text-[#141413]">{activeColorName}</span>
+            {/* <span className="font-medium text-[#141413]">{activeColorName}</span> */}
           </div>
 
           {(product.fabric || product.details.fabric) && (

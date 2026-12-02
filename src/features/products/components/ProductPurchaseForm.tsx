@@ -417,7 +417,7 @@ export function ProductPurchaseForm({
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
             In Stock ({activeSelectedSize ? `${selectedSizeStock} available` : 'Ready to Ship'})
           </span>
-        )}
+        )} 
       </div>
 
       {/* Color Selection Section */}
@@ -452,8 +452,8 @@ export function ProductPurchaseForm({
                   aria-checked={isSelected}
                   onClick={() => handleSelectColor(color)}
                   className={`group flex items-center gap-2 px-3 py-2 min-h-[40px] border text-xs font-medium transition-all duration-150 cursor-pointer ${isSelected
-                    ? 'border-[#141413] bg-[#141413] text-[#FBFBF9] shadow-xs'
-                    : 'border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] hover:border-[#141413]'
+                    ? 'border-[#141413] text-[#141413]  shadow-xs'
+                    : 'border-[#E8E5DF] text-[#141413] hover:border-[#141413]'
                     }`}
                 >
                   <span

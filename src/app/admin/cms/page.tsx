@@ -6,6 +6,7 @@ import { AdminPageHeader, InlineAlert } from '@/components/admin';
 import { Button, Input, Textarea, Spinner, toast } from '@/components/shared';
 import { PermissionGuard } from '@/features/admin';
 import {
+  DEFAULT_CMS_PAGES,
   fetchAllCmsPagesAdmin,
   upsertCmsPageAdmin,
   type CmsPageRecord,
@@ -366,6 +367,31 @@ export default function AdminCmsPagesManager() {
                   </div>
                 ) : (
                   <form onSubmit={handleSaveCms} className="space-y-4">
+                    {['size-guide', 'shipping', 'returns', 'garment-care', 'about', 'privacy', 'terms'].includes(selected.slug) && (
+                      <div className="flex flex-col gap-2 border-b border-[#E8E5DF] pb-4 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-xs leading-relaxed text-[#706E6B]">
+                          Load the reviewed page copy into this editor. It is not saved or published until you submit this form.
+                        </p>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            const template = DEFAULT_CMS_PAGES[selected.slug];
+                            if (!template) return;
+                            setTitle(template.title);
+                            setEyebrow(template.eyebrow);
+                            setDescription(template.description);
+                            setContentMarkdown(template.contentMarkdown);
+                            setSeoTitle(template.seoTitle || '');
+                            setSeoDescription(template.seoDescription || '');
+                            setShowPreview(false);
+                          }}
+                        >
+                          Load reviewed copy
+                        </Button>
+                      </div>
+                    )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <Input
                         label="Page Title"
@@ -388,7 +414,7 @@ export default function AdminCmsPagesManager() {
                     />
 
                     <Textarea
-                      label="Page Body Content (Supports ## Headings, - Bullets, **Bold**)"
+                      label="Page Body Content (Markdown headings, lists, bold text and links)"
                       value={contentMarkdown}
                       onChange={(e) => setContentMarkdown(e.target.value)}
                       rows={12}

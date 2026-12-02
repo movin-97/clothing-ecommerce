@@ -87,6 +87,7 @@ export interface CatalogProduct {
   rating?: number;
   reviewCount?: number;
   description: string;
+  searchText?: string;
   details: ProductDetailsSpec;
   createdAt: string;
   updatedAt: string;

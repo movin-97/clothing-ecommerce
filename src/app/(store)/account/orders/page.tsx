@@ -122,19 +122,15 @@ export default function CustomerOrdersPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E8E5DF] pb-5">
         <div>
-          <span className="text-[10px] uppercase tracking-[0.22em] text-[#9E8975] font-medium">
-            Client Dossier
-          </span>
+          
           <h1 className="font-serif text-2xl sm:text-3xl text-[#141413] mt-0.5">
             Orders & Dispatches
           </h1>
-          <p className="text-xs text-[#706E6B] mt-1 font-light">
-            Monitor garment tailoring milestones, track courier dispatches, and manage size exchanges or defect returns.
-          </p>
+          
         </div>
 
         <button

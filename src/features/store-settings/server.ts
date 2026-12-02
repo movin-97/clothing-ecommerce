@@ -2,6 +2,8 @@ import 'server-only';
 
 import { createClient } from '@supabase/supabase-js';
 import { getSupabaseAdminClient } from '@/lib/supabase/admin';
+import { getPublicServerClient } from '@/lib/supabase/public-server';
+import type { IndiaStateShippingRate } from '@/lib/shipping/india-shipping';
 import {
   DEFAULT_PUBLIC_BUSINESS_SETTINGS,
   type PublicBusinessSettings,
@@ -27,6 +29,67 @@ function createCookieFreeClient() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return null;
   return createClient(url, key, { auth: { persistSession: false } });
+}
+
+/** Fetches configured public State/UT rates without relying on browser hydration or stale local defaults. */
+export async function getPublicShippingStateRates(): Promise<IndiaStateShippingRate[]> {
+  const supabase = getPublicServerClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from('shipping_state_rates')
+    .select('state_code, state_name, is_ut, base_weight_grams, rate_per_slab, is_enabled, updated_at')
+    .order('is_ut', { ascending: true })
+    .order('state_name', { ascending: true })
+    .limit(50);
+
+  if (error) {
+    console.error('[StoreSettings] Public shipping-rate query failed.', { code: error.code });
+    return [];
+  }
+
+  return (data ?? []).map((row) => ({
+    stateCode: String(row.state_code),
+    stateName: String(row.state_name),
+    isUt: Boolean(row.is_ut),
+    baseWeightGrams: Number(row.base_weight_grams ?? 500),
+    ratePerSlab: Number(row.rate_per_slab ?? 0),
+    isEnabled: Boolean(row.is_enabled),
+    updatedAt: typeof row.updated_at === 'string' ? row.updated_at : undefined,
+  }));
+}
+
+export interface PublicShippingPolicySettings {
+  freeShippingThreshold: number;
+  maxShippingCap: number;
+  weightSlabGrams: number;
+}
+
+/** Reads the public shipping policy values without substituting local defaults. */
+export async function getPublicShippingPolicySettings(): Promise<PublicShippingPolicySettings | null> {
+  const supabase = getPublicServerClient();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase
+    .from('store_settings')
+    .select('value')
+    .eq('key', 'shipping')
+    .maybeSingle();
+
+  if (error || !data) {
+    if (error) console.error('[StoreSettings] Public shipping settings query failed.', { code: error.code });
+    return null;
+  }
+
+  const value = asRecord(data.value);
+  const threshold = Number(value.freeShippingThreshold);
+  const cap = Number(value.maxShippingCap);
+  const slab = Number(value.weightSlabGrams);
+  if (![threshold, cap, slab].every((number) => Number.isFinite(number) && number >= 0) || slab === 0) {
+    return null;
+  }
+
+  return { freeShippingThreshold: threshold, maxShippingCap: cap, weightSlabGrams: slab };
 }
 
 /**

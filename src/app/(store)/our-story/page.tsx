@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { CmsPageRenderer } from '@/features/cms';
+import { CmsPageRenderer } from '@/features/cms/components/CmsPageRenderer';
 
 export const metadata: Metadata = {
   title: 'Our Story | Elavin Fashion Hub',

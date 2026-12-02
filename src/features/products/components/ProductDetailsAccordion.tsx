@@ -16,6 +16,7 @@ interface AccordionItem {
 
 export function ProductDetailsAccordion({ product }: ProductDetailsAccordionProps) {
   const [openId, setOpenId] = useState<string | null>('fabric');
+    const [isDescExpanded, setIsDescExpanded] = useState(false);
 
   const toggle = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
@@ -124,6 +125,19 @@ export function ProductDetailsAccordion({ product }: ProductDetailsAccordionProp
 
   return (
     <div className="divide-y divide-[#E8E5DF] border-y border-[#E8E5DF]">
+      <div className="py-3">
+        {/* Compact Description with Read More */}
+          {product.description && (
+            <div>
+              <p
+                className={`text-xs sm:text-sm font-light text-[#55534E] leading-relaxed `}
+              >
+                {product.description}
+              </p>
+              
+            </div>
+          )}</div>
+      
       {items.map((item) => {
         const isOpen = openId === item.id;
         return (

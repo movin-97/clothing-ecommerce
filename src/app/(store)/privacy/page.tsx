@@ -1,12 +1,12 @@
-import React from 'react';
 import type { Metadata } from 'next';
-import { CmsPageRenderer } from '@/features/cms';
+import { CmsPageRenderer } from '@/features/cms/components/CmsPageRenderer';
+import { getCmsPageMetadata } from '@/features/cms/services/cms-server-service';
 
-export const metadata: Metadata = {
-  title: 'Privacy Policy | Elavin Fashion Hub',
-  description:
-    'How Elavin Fashion Hub handles customer account, order, and payment data.',
-};
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return getCmsPageMetadata('privacy', '/privacy');
+}
 
 export default function PrivacyPolicyPage() {
   return <CmsPageRenderer slug="privacy" breadcrumbLabel="Privacy Policy" />;

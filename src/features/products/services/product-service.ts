@@ -19,6 +19,11 @@ import type {
   ProductDetailsSpec,
 } from '../types';
 import { getPageWindow, STOREFRONT_PAGE_SIZE } from '../utils/pagination';
+import {
+  matchesNewArrivals,
+  matchesStorefrontCategories,
+  matchesStorefrontCollection,
+} from '../utils/storefront-filtering';
 
 const STORAGE_BASE =
   'https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/catalog';
@@ -245,12 +250,7 @@ export function filterAndSortProducts(
 
   // Category filter
   if (filters.categories && filters.categories.length > 0) {
-    const requested = filters.categories.map((c) => normalizeCategoryAlias(c));
-    list = list.filter((p) => {
-      const pCat = normalizeCategoryAlias(p.categoryId);
-      const pTags = (p.tags || []).map((t) => t.toLowerCase());
-      return requested.some((req) => pCat === req || pTags.includes(req));
-    });
+    list = list.filter((product) => matchesStorefrontCategories(product, filters.categories ?? []));
   }
 
   // Variety filter
@@ -330,6 +330,7 @@ export function filterAndSortProducts(
         p.fabric || '',
         p.details.fabric || '',
         p.description,
+        p.searchText || '',
         p.colorName,
         ...(p.colors || []).flatMap((c) => [c.name, c.sku || '']),
         ...p.availableSizes,
@@ -465,7 +466,7 @@ export function mapDbRowToCatalogProduct(row: Record<string, unknown>): CatalogP
   const categorySlug = String(
     row.category_slug ||
       (typeof row.category_id === 'string' ? row.category_id.replace(/^cat-/, '') : '') ||
-      'kurtis'
+      'others'
   );
 
   const categoryNameFormatted =
@@ -547,6 +548,7 @@ export function mapDbRowToCatalogProduct(row: Record<string, unknown>): CatalogP
     rating: typeof row.rating === 'number' ? Number(row.rating) : 0,
     reviewCount: typeof row.review_count === 'number' ? Number(row.review_count) : 0,
     description: typeof row.description === 'string' ? row.description : '',
+    searchText: typeof row.search_text === 'string' ? row.search_text : undefined,
     details: detailsObj,
     gstRate:
       row.gst_rate !== undefined && row.gst_rate !== null
@@ -629,6 +631,40 @@ export interface StorefrontProductPageOptions {
   newArrivals?: boolean;
 }
 
+const STOREFRONT_FALLBACK_BATCH_SIZE = 1000;
+
+async function loadPublishedProductsForStorefrontFallback(): Promise<CatalogProduct[]> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return [];
+
+  const products: CatalogProduct[] = [];
+  for (let offset = 0; ; offset += STOREFRONT_FALLBACK_BATCH_SIZE) {
+    const { data, error } = await withTimeout(
+      supabase
+        .from('products')
+        .select('*')
+        .eq('status', 'PUBLISHED')
+        .eq('is_archived', false)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(offset, offset + STOREFRONT_FALLBACK_BATCH_SIZE - 1)
+    );
+
+    if (error) {
+      console.warn('[ProductCatalog] Published product fallback query failed.', {
+        code: error.code,
+      });
+      return [];
+    }
+
+    const rows = Array.isArray(data) ? data : [];
+    products.push(...rows.map((row) => mapDbRowToCatalogProduct(row as Record<string, unknown>)));
+    if (rows.length < STOREFRONT_FALLBACK_BATCH_SIZE) break;
+  }
+
+  return products;
+}
+
 /** Loads a server-filtered, server-sorted storefront page using the catalog RPC. */
 export async function getStorefrontProductPage(
   filters: Partial<ProductFilterState>,
@@ -637,8 +673,11 @@ export async function getStorefrontProductPage(
   const pageSize = Math.min(Math.max(options.pageSize ?? STOREFRONT_PAGE_SIZE, 1), STOREFRONT_PAGE_SIZE);
   const requestedPage = Math.max(1, Math.floor(options.page || 1));
   const supabase = getSupabaseBrowserClient();
+  const requiresVirtualOthersFilter = (filters.categories ?? []).some(
+    (category) => normalizeCategoryAlias(category) === 'others'
+  );
 
-  if (supabase) {
+  if (supabase && !requiresVirtualOthersFilter) {
     try {
       const { data, error } = await withTimeout(supabase.rpc('get_storefront_product_page', {
         p_filters: filters,
@@ -647,11 +686,11 @@ export async function getStorefrontProductPage(
         p_collection_slug: options.collectionSlug ?? null,
         p_new_arrivals: options.newArrivals ?? false,
       }));
-      if (!error && Array.isArray(data) && data.length > 0) {
-        const row = data[0] as { products?: unknown; total_count?: unknown };
-        const totalCount = Math.max(0, Number(row.total_count) || 0);
+      if (!error && Array.isArray(data)) {
+        const row = data[0] as { products?: unknown; total_count?: unknown } | undefined;
+        const totalCount = Math.max(0, Number(row?.total_count) || 0);
         const { page, pageCount } = getPageWindow(requestedPage, totalCount, pageSize);
-        const rawProducts = Array.isArray(row.products) ? row.products : [];
+        const rawProducts = Array.isArray(row?.products) ? row.products : [];
         // If a caller requested an out-of-range page, rerun at the last valid page.
         if (page !== requestedPage && pageCount > 0) {
           return getStorefrontProductPage(filters, { ...options, page, pageSize });
@@ -666,25 +705,22 @@ export async function getStorefrontProductPage(
         };
       }
     } catch {
-      // Use the local fallback catalog when the database/RPC is unavailable.
+      // The direct published-products query below keeps listings tied to live catalog data.
     }
   }
 
-  const matching = filterAndSortProducts(FALLBACK_PRODUCTS, filters).filter((product) => {
-    const slug = options.collectionSlug?.toLowerCase().trim();
-    const inCollection = !slug || product.collectionIds.some((value) => value.toLowerCase() === slug)
-      || (product.tags || []).includes(slug) || product.categoryId.toLowerCase() === slug;
-    const isNew = !options.newArrivals || product.isNew || (product.tags || []).includes('new-arrivals')
-      || product.collectionIds.includes('new-arrivals');
-    return inCollection && isNew;
-  });
+  const liveProducts = await loadPublishedProductsForStorefrontFallback();
+  const matching = filterAndSortProducts(liveProducts, filters).filter((product) =>
+    matchesStorefrontCollection(product, options.collectionSlug)
+      && (!options.newArrivals || matchesNewArrivals(product))
+  );
   const totalCount = matching.length;
   const { page, pageCount, offset } = getPageWindow(requestedPage, totalCount, pageSize);
   return {
     products: matching.slice(offset, offset + pageSize),
     totalCount,
     hasMore: page < pageCount,
-    source: 'fallback',
+    source: 'database',
     page,
     pageCount,
   };
