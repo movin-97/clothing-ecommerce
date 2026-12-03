@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Modal, Spinner } from '@/components/shared';
 import {
   resolveProductSizeGuide,
   convertInchesToCmValue,
   type ProductSizeGuide,
 } from '@/features/size-guides';
+import { storefrontQueryKeys } from '../hooks/storefront-query-keys';
 
 interface SizeGuideModalProps {
   isOpen: boolean;
@@ -25,41 +27,41 @@ export function SizeGuideModal({
   productName,
   initialGuide = null,
 }: SizeGuideModalProps) {
-  const [fetchedGuide, setFetchedGuide] = useState<ProductSizeGuide | null>(null);
   const [unit, setUnit] = useState<'inches' | 'cm'>('inches');
-  const [isLoading, setIsLoading] = useState<boolean>(false);
 
-  const guide =
-    fetchedGuide &&
-    (fetchedGuide.productId === productId ||
-      (fetchedGuide.productId === null &&
-        categorySlug &&
-        fetchedGuide.categorySlug === categorySlug))
+  const hasUsableInitialGuide = Boolean(
+    initialGuide?.isPublished &&
+      initialGuide.columns.length > 0 &&
+      initialGuide.rows.length > 0 &&
+      (initialGuide.productId === productId ||
+        (initialGuide.productId === null &&
+          Boolean(categorySlug) &&
+          initialGuide.categorySlug === categorySlug))
+  );
+  const guideQuery = useQuery({
+    queryKey: storefrontQueryKeys.sizeGuide(productId, categorySlug),
+    queryFn: () => resolveProductSizeGuide({ productId, categorySlug }),
+    enabled: isOpen && Boolean(productId) && !hasUsableInitialGuide,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+  });
+  const fetchedGuide = guideQuery.data?.guide ?? null;
+  const hasCompatibleFetchedGuide = Boolean(
+    fetchedGuide?.isPublished &&
+      fetchedGuide.columns.length > 0 &&
+      fetchedGuide.rows.length > 0 &&
+      (fetchedGuide.productId === productId ||
+        (fetchedGuide.productId === null &&
+          Boolean(categorySlug) &&
+          fetchedGuide.categorySlug === categorySlug))
+  );
+  const guide = hasUsableInitialGuide
+    ? initialGuide
+    : hasCompatibleFetchedGuide
       ? fetchedGuide
-      : initialGuide;
+      : null;
 
-  useEffect(() => {
-    if (!isOpen || !productId) return;
-    let active = true;
-    queueMicrotask(() => {
-      if (active) setIsLoading(true);
-    });
-
-    resolveProductSizeGuide({ productId, categorySlug })
-      .then((res) => {
-        if (active) setFetchedGuide(res?.guide ?? null);
-      })
-      .catch(() => {
-        if (active) setFetchedGuide(null);
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [isOpen, productId, categorySlug]);
+  const isGuideLoading = guideQuery.isPending && !hasUsableInitialGuide;
 
   return (
     <Modal
@@ -69,7 +71,7 @@ export function SizeGuideModal({
       size="lg"
     >
       <div className="space-y-4 pt-1">
-        {isLoading ? (
+        {isGuideLoading ? (
           <div className="py-10 flex flex-col items-center justify-center gap-2.5 text-xs text-[#706E6B]">
             <Spinner size="md" />
             <span>Loading measurements...</span>

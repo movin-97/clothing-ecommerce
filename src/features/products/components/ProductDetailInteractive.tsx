@@ -6,6 +6,7 @@ import { ProductGallery } from './ProductGallery';
 import { ProductPurchaseForm } from './ProductPurchaseForm';
 import { ProductDetailsAccordion } from './ProductDetailsAccordion';
 import { ProductReviewsSection } from './ProductReviewsSection';
+import { usePublicProduct } from '../hooks/use-storefront-product-page';
 import type { CatalogProduct, ProductColorOption } from '../types';
 
 type PdpTab = 'description' | 'reviews';
@@ -19,17 +20,20 @@ export function ProductDetailInteractive({
   product,
   source,
 }: ProductDetailInteractiveProps) {
+  const productQuery = usePublicProduct(product, source);
+  const currentProduct = productQuery.data?.product ?? product;
+  const currentSource = productQuery.data?.source ?? source;
   const colorOptions: ProductColorOption[] =
-    product.colors && product.colors.length > 0
-      ? product.colors
-      : product.colorName
+    currentProduct.colors && currentProduct.colors.length > 0
+      ? currentProduct.colors
+      : currentProduct.colorName
         ? [
           {
-            name: product.colorName,
-            hex: product.colorHex || '#141413',
-            sku: product.sku,
-            sizes: product.availableSizes,
-            images: product.images,
+            name: currentProduct.colorName,
+            hex: currentProduct.colorHex || '#141413',
+            sku: currentProduct.sku,
+            sizes: currentProduct.availableSizes,
+            images: currentProduct.images,
           },
         ]
         : [];
@@ -42,11 +46,11 @@ export function ProductDetailInteractive({
   const activeImages =
     selectedColor?.images && selectedColor.images.length > 0
       ? selectedColor.images
-      : product.images;
+      : currentProduct.images;
 
-  const activeColorName = selectedColor?.name || product.colorName;
-  const activeColorHex = selectedColor?.hex || product.colorHex;
-  const activeSku = selectedColor?.sku || product.sku;
+  const activeColorName = selectedColor?.name || currentProduct.colorName;
+  const activeColorHex = selectedColor?.hex || currentProduct.colorHex;
+  const activeSku = selectedColor?.sku || currentProduct.sku;
 
   const formatPrice = (amount: number) =>
     new Intl.NumberFormat('en-IN', {
@@ -62,7 +66,7 @@ export function ProductDetailInteractive({
         <ProductGallery
           key={activeColorName}
           images={activeImages}
-          productName={`${product.name} (${activeColorName})`}
+          productName={`${currentProduct.name} (${activeColorName})`}
         />
       </div>
 
@@ -71,7 +75,7 @@ export function ProductDetailInteractive({
       <div className="lg:col-span-5 flex flex-col justify-start space-y-5 lg:pl-2">
         {/* Category & Variety Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          {source === 'fallback' && (
+          {currentSource === 'fallback' && (
             <span className="text-[10px] font-light text-[#706E6B] tracking-wider uppercase">
               Offline Preview
             </span>
@@ -81,7 +85,7 @@ export function ProductDetailInteractive({
         {/* Product Title & Rating */}
         <div>
           <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-normal tracking-tight text-[#141413] leading-snug">
-            {product.name}
+            {currentProduct.name}
           </h1>
 
           {/* Rating & Review Count — always visible below the title */}
@@ -89,23 +93,23 @@ export function ProductDetailInteractive({
             href="#reviews-section"
             onClick={() => setActiveTab('reviews')}
             className="inline-flex items-center gap-1.5 text-xs text-[#706E6B] hover:text-[#141413] transition-colors pt-0.5"
-            aria-label={`${product.reviewCount || 0} customer reviews`}
+            aria-label={`${currentProduct.reviewCount || 0} customer reviews`}
           >
             <div className="flex items-center text-amber-500 text-xl md:text-2xl">
               {[1, 2, 3, 4, 5].map((star) => (
                 <span key={star}>
-                  {star <= Math.round(product.rating || 0) ? '★' : '☆'}
+                  {star <= Math.round(currentProduct.rating || 0) ? '★' : '☆'}
                 </span>
               ))}
             </div>
-            {product.rating !== undefined && product.rating > 0 ? (
+            {currentProduct.rating !== undefined && currentProduct.rating > 0 ? (
               <span className="font-medium text-[#141413]">
-                {product.rating.toFixed(1)}
+                {currentProduct.rating.toFixed(1)}
               </span>
             ) : null}
             <span className="text-[11px] underline">
-              {product.reviewCount && product.reviewCount > 0
-                ? `(${product.reviewCount} ${product.reviewCount === 1 ? 'review' : 'reviews'})`
+              {currentProduct.reviewCount && currentProduct.reviewCount > 0
+                ? `(${currentProduct.reviewCount} ${currentProduct.reviewCount === 1 ? 'review' : 'reviews'})`
                 : '0 Reviews'}
             </span>
           </a>
@@ -114,22 +118,22 @@ export function ProductDetailInteractive({
         {/* Price & GST Info */}
         <div className="flex items-baseline gap-3 pb-3 border-b border-[#E8E5DF]">
           <span className="font-sans text-xl sm:text-2xl font-medium tracking-tight tabular-nums text-[#141413]">
-            {formatPrice(product.basePrice)}
+            {formatPrice(currentProduct.basePrice)}
           </span>
-          {product.originalPrice && product.originalPrice > product.basePrice && (
+          {currentProduct.originalPrice && currentProduct.originalPrice > currentProduct.basePrice && (
             <>
               <span className="font-sans text-sm font-light text-[#706E6B] line-through tabular-nums">
-                {formatPrice(product.originalPrice)}
+                {formatPrice(currentProduct.originalPrice)}
               </span>
-              {product.discountBadge && (
+              {currentProduct.discountBadge && (
                 <span className="bg-[#9E8975] px-2 py-0.5 text-[10px] font-medium tracking-wider text-white uppercase">
-                  {product.discountBadge}
+                  {currentProduct.discountBadge}
                 </span>
               )}
             </>
           )}
           <span className="text-[11px] font-medium text-[#55534E] ml-auto">
-            Inclusive of GST ({product.gstRate ?? (product.basePrice > 1000 ? 12 : 5)}%)
+            Inclusive of GST ({currentProduct.gstRate ?? (currentProduct.basePrice > 1000 ? 12 : 5)}%)
           </span>
         </div>
 
@@ -145,11 +149,11 @@ export function ProductDetailInteractive({
             {/* <span className="font-medium text-[#141413]">{activeColorName}</span> */}
           </div>
 
-          {(product.fabric || product.details.fabric) && (
+          {(currentProduct.fabric || currentProduct.details.fabric) && (
             <div className="flex items-center gap-1.5">
               <span className="text-[#706E6B] font-light">Fabric:</span>
               <span className="font-medium text-[#141413]">
-                {product.fabric || product.details.fabric}
+                {currentProduct.fabric || currentProduct.details.fabric}
               </span>
             </div>
           )}
@@ -167,7 +171,7 @@ export function ProductDetailInteractive({
         {/* Color-Aware Purchase Controls */}
         <div className="pt-1">
           <ProductPurchaseForm
-            product={product}
+            product={currentProduct}
             selectedColorOption={selectedColor}
             onColorChange={setSelectedColor}
           />
@@ -207,7 +211,7 @@ export function ProductDetailInteractive({
                 : 'border-transparent text-[#706E6B] hover:text-[#141413]'
                 }`}
             >
-              Reviews ({product.reviewCount ?? 0})
+              Reviews ({currentProduct.reviewCount ?? 0})
             </button>
           </div>
 
@@ -219,7 +223,7 @@ export function ProductDetailInteractive({
             hidden={activeTab !== 'description'}
             className="w-full min-w-0"
           >
-            <ProductDetailsAccordion product={product} />
+            <ProductDetailsAccordion product={currentProduct} />
           </div>
 
           {/* Reviews Tab Panel */}
@@ -231,8 +235,8 @@ export function ProductDetailInteractive({
             className="w-full min-w-0"
           >
             <ProductReviewsSection
-              productId={product.id}
-              productName={product.name}
+              productId={currentProduct.id}
+              productName={currentProduct.name}
             />
           </div>
         </div>

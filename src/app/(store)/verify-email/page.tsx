@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 import { MailCheck, RefreshCw, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/features/authentication';
 import { resendVerificationEmail, formatAuthError } from '@/features/authentication/services/auth-service';
@@ -60,7 +61,7 @@ export default function VerifyEmailPage() {
         toast.success('Email confirmed', {
           description: 'Your client account is now verified.',
         });
-        router.push('/account');
+        navigateWithProgress(() => router.push('/account'));
       } else {
         toast.info('Verification pending', {
           description: 'We have not yet received confirmation. Please click the link in your email.',
@@ -96,7 +97,7 @@ export default function VerifyEmailPage() {
               variant="primary"
               size="lg"
               fullWidth
-              onClick={() => router.push('/account')}
+              onClick={() => navigateWithProgress(() => router.push('/account'))}
               rightIcon={<ArrowRight className="h-4 w-4" />}
             >
               Enter Client Dashboard

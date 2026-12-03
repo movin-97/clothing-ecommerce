@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { getSupabaseAdminClient } from '@/lib/supabase/admin';
 import { getPublicServerClient } from '@/lib/supabase/public-server';
@@ -96,7 +97,7 @@ export async function getPublicShippingPolicySettings(): Promise<PublicShippingP
  * Fetches dynamic store business, shipping, and tax settings for Server Components
  * (headers, footers, metadata, invoices, emails, checkout) without relying on request cookies.
  */
-export async function getPublicBusinessSettings(): Promise<PublicBusinessSettings> {
+export const getPublicBusinessSettings = cache(async function getPublicBusinessSettings(): Promise<PublicBusinessSettings> {
   try {
     const supabase = getSupabaseAdminClient() ?? createCookieFreeClient();
     if (!supabase) return DEFAULT_PUBLIC_BUSINESS_SETTINGS;
@@ -171,4 +172,4 @@ export async function getPublicBusinessSettings(): Promise<PublicBusinessSetting
   } catch {
     return DEFAULT_PUBLIC_BUSINESS_SETTINGS;
   }
-}
+});

@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState } from 'react';
 import { SlidersHorizontal, Search } from 'lucide-react';
 import { Breadcrumb } from '@/components/shared';
 import {
-  getStorefrontProductPage,
+  useStorefrontProductPage,
+  storefrontProductPageQueryKey,
   ProductGrid,
   ProductFilterSidebar,
   ProductFilterDrawer,
@@ -36,12 +37,9 @@ export function CategoryClientView({
   initialPageCount,
   initialVariety = '',
 }: CategoryClientViewProps) {
-  const [products, setProducts] = useState<CatalogProduct[]>(initialProducts);
-  const [isLoading, setIsLoading] = useState(false);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [, startTransition] = useTransition();
 
-  const [filters, setFilters] = useState<ProductFilterState>({
+  const initialFilters: ProductFilterState = {
     categories: [category.slug],
     varieties: initialVariety ? [initialVariety] : [],
     fabrics: [],
@@ -51,58 +49,39 @@ export function CategoryClientView({
     availability: 'all',
     sort: 'recommended',
     searchQuery: '',
-  });
+  };
+  const [filters, setFilters] = useState<ProductFilterState>(initialFilters);
 
-  const [hasInteracted, setHasInteracted] = useState(false);
   const [page, setPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(initialTotalCount);
-  const [pageCount, setPageCount] = useState(initialPageCount);
+  const queryFilters = { ...filters, categories: [category.slug] };
+  const pageOptions = { page };
 
-  const loadProducts = React.useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const result = await getStorefrontProductPage(
-        { ...filters, categories: [category.slug] },
-        { page }
-      );
-      setProducts(result.products);
-      setTotalCount(result.totalCount);
-      setPageCount(result.pageCount);
-      setPage(result.page);
-    } catch {
-      setProducts([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filters, category.slug, page]);
-
-  useEffect(() => {
-    if (!hasInteracted) return;
-    startTransition(() => {
-      loadProducts();
-    });
-  }, [hasInteracted, loadProducts]);
+  const productPage = useStorefrontProductPage(
+    queryFilters,
+    pageOptions,
+    {
+      products: initialProducts,
+      totalCount: initialTotalCount,
+      hasMore: initialPageCount > 1,
+      source: 'database',
+      page: 1,
+      pageCount: initialPageCount,
+    },
+    storefrontProductPageQueryKey(initialFilters, { page: 1 })
+  );
+  const products = productPage.data?.products ?? initialProducts;
+  const totalCount = productPage.data?.totalCount ?? initialTotalCount;
+  const pageCount = productPage.data?.pageCount ?? initialPageCount;
+  const isLoading = productPage.isPending;
 
   const handleFilterChange = (newFilters: Partial<ProductFilterState>) => {
-    setHasInteracted(true);
     setPage(1);
     setFilters((prev) => ({ ...prev, ...newFilters }));
   };
 
   const handleResetFilters = () => {
-    setHasInteracted(true);
     setPage(1);
-    setFilters({
-      categories: [category.slug],
-      varieties: [],
-      fabrics: [],
-      sizes: [],
-      colors: [],
-      priceRange: null,
-      availability: 'all',
-      sort: 'recommended',
-      searchQuery: '',
-    });
+    setFilters({ ...initialFilters, varieties: [] });
   };
 
   const selectedVarieties = filters.varieties ?? [];
@@ -210,7 +189,7 @@ export function CategoryClientView({
                 hideCategoryFilter={true}
               />
             )}
-            {!isLoading && <ProductPagination page={page} pageCount={pageCount} totalCount={totalCount} onPageChange={(nextPage) => { setHasInteracted(true); setPage(nextPage); }} />}
+            {!isLoading && <ProductPagination page={page} pageCount={pageCount} totalCount={totalCount} onPageChange={setPage} />}
           </main>
         </div>
       </div>

@@ -14,6 +14,7 @@ import { toast } from '@/components/shared';
 import type { CartItem, AddToCartPayload, CartSummary } from '../types';
 import {
   loadGuestCart,
+  loadUserCartFromStorage,
   saveGuestCart,
   clearGuestCart,
   fetchFirestoreCart,
@@ -56,13 +57,25 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const { user, isLoading: isAuthLoading } = useAuth();
+  const userId = user?.uid ?? null;
+  const authenticatedUserRef = React.useRef<typeof user>(user);
+  useEffect(() => {
+    authenticatedUserRef.current = user;
+  }, [user]);
 
   const [items, setItems] = useState<CartItem[]>([]);
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponInfo | null>(null);
+  const [appliedCouponOwnerId, setAppliedCouponOwnerId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [hasInitialized, setHasInitialized] = useState(false);
+  const [itemsOwnerId, setItemsOwnerId] = useState<string | null>(null);
+  const currentItems = useMemo(
+    () => (itemsOwnerId === userId ? items : []),
+    [items, itemsOwnerId, userId]
+  );
+  const currentAppliedCoupon = appliedCouponOwnerId === userId ? appliedCoupon : null;
 
   // 1. Initial Load: Read guest cart from localStorage
   useEffect(() => {
@@ -72,6 +85,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const initialGuestItems = loadGuestCart();
       const reconciled = reconcileCartWithCatalog(initialGuestItems);
       setItems(reconciled);
+      setItemsOwnerId(null);
       setHasInitialized(true);
 
       // Asynchronously reconcile against live PostgreSQL database
@@ -95,17 +109,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
     let isMounted = true;
 
     async function syncAuthCart() {
-      if (!user) {
+      if (!userId) {
         if (isMounted) {
+          setAppliedCoupon(null);
+          setAppliedCouponOwnerId(null);
           setItems(reconcileCartWithCatalog(loadGuestCart()));
+          setItemsOwnerId(null);
           setIsLoading(false);
         }
         return;
       }
 
       setIsSyncing(true);
+      setAppliedCoupon(null);
+      setAppliedCouponOwnerId(userId);
       try {
-        const firestoreItems = await fetchFirestoreCart(user.uid);
+        const firestoreItems = await fetchFirestoreCart(userId, authenticatedUserRef.current ?? undefined);
         const guestItems = loadGuestCart();
 
         if (guestItems.length > 0) {
@@ -114,8 +133,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
           const reconciled = reconcileCartWithCatalog(merged);
           if (isMounted) {
             setItems(reconciled);
+            setItemsOwnerId(userId);
             // Save merged cart to Firestore and clear guest storage
-            await saveFirestoreCart(user.uid, reconciled);
+            await saveFirestoreCart(userId, reconciled);
             clearGuestCart();
           }
         } else {
@@ -123,6 +143,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           const reconciled = reconcileCartWithCatalog(firestoreItems);
           if (isMounted) {
             setItems(reconciled);
+            setItemsOwnerId(userId);
           }
         }
       } catch (err) {
@@ -140,19 +161,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => {
       isMounted = false;
     };
-  }, [user, isAuthLoading, hasInitialized]);
+  }, [userId, isAuthLoading, hasInitialized]);
+
+  // Mirror user-scoped local storage changes from other tabs without causing an
+  // Auth USER_UPDATED event to reload profile, cart, and wishlist data.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onStorage = (event: StorageEvent) => {
+      const expectedKey = userId ? `atelier_cart_${userId}` : 'atelier_cart_v1';
+      if (event.key !== expectedKey) return;
+      const nextItems = userId ? loadUserCartFromStorage(userId) : loadGuestCart();
+      setItems(reconcileCartWithCatalog(nextItems));
+      setItemsOwnerId(userId);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [userId]);
 
   // 3. Save changes whenever items change
   const persistItems = useCallback(
     (newItems: CartItem[]) => {
       setItems(newItems);
-      if (user) {
-        saveFirestoreCart(user.uid, newItems);
+      if (userId) {
+        saveFirestoreCart(userId, newItems);
       } else {
         saveGuestCart(newItems);
       }
     },
-    [user]
+    [userId]
   );
 
   // 4. Cart actions
@@ -164,7 +200,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (payload: AddToCartPayload, options: { openDrawer?: boolean } = { openDrawer: false }) => {
       const quantityToAdd = payload.quantity || 1;
       const itemId = `${payload.productId}_${payload.selectedSize}${payload.selectedColor ? `_${payload.selectedColor}` : ''}`;
-      const existingItem = items.find((item) => item.id === itemId);
+      const existingItem = currentItems.find((item) => item.id === itemId);
       const isExisting = Boolean(existingItem);
       const finalQty = existingItem
         ? Math.min(existingItem.quantity + quantityToAdd, existingItem.maxStock || 5, 5)
@@ -210,8 +246,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
           updatedItems = [newItem, ...prevItems];
         }
 
-        if (user) {
-          saveFirestoreCart(user.uid, updatedItems);
+        if (userId) {
+          saveFirestoreCart(userId, updatedItems);
         } else {
           saveGuestCart(updatedItems);
         }
@@ -234,7 +270,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setIsCartOpen(true);
       }
     },
-    [items, user]
+    [currentItems, userId]
   );
 
   const updateQuantity = useCallback(
@@ -242,7 +278,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setItems((prevItems) => {
         if (newQuantity <= 0) {
           const filtered = prevItems.filter((item) => item.id !== id);
-          if (user) saveFirestoreCart(user.uid, filtered);
+          if (userId) saveFirestoreCart(userId, filtered);
           else saveGuestCart(filtered);
           return filtered;
         }
@@ -255,12 +291,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
           return item;
         });
 
-        if (user) saveFirestoreCart(user.uid, updated);
+        if (userId) saveFirestoreCart(userId, updated);
         else saveGuestCart(updated);
         return updated;
       });
     },
-    [user]
+    [userId]
   );
 
   const removeItem = useCallback(
@@ -269,7 +305,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       setItems((prevItems) => {
         const filtered = prevItems.filter((item) => item.id !== id);
-        if (user) saveFirestoreCart(user.uid, filtered);
+        if (userId) saveFirestoreCart(userId, filtered);
         else saveGuestCart(filtered);
         return filtered;
       });
@@ -281,7 +317,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [items, user]
+    [items, userId]
   );
 
   const clearCart = useCallback(() => {
@@ -293,8 +329,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (purchasedIds: string[]) => {
       setItems((prevItems) => {
         const remaining = prevItems.filter((item) => !purchasedIds.includes(item.id));
-        if (user) {
-          saveFirestoreCart(user.uid, remaining);
+        if (userId) {
+          saveFirestoreCart(userId, remaining);
         } else {
           saveGuestCart(remaining);
         }
@@ -302,34 +338,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
       });
       setAppliedCoupon(null);
     },
-    [user]
+    [userId]
   );
 
   // 5. Calculations
   const itemCount = useMemo(
-    () => items.reduce((sum, item) => sum + item.quantity, 0),
-    [items]
+    () => currentItems.reduce((sum, item) => sum + item.quantity, 0),
+    [currentItems]
   );
 
   const subtotal = useMemo(
-    () => items.reduce((sum, item) => sum + item.price * item.quantity, 0),
-    [items]
+    () => currentItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    [currentItems]
   );
 
   // 5. Coupon Actions (Resolves INT-01 + item/category scoping)
   const couponItemsPayload = useMemo(
     () =>
-      items.map((item) => ({
+      currentItems.map((item) => ({
         productId: String(item.productId),
         price: item.price,
         quantity: item.quantity,
       })),
-    [items]
+    [currentItems]
   );
 
   const applyCoupon = useCallback(
     async (code: string): Promise<{ success: boolean; message: string }> => {
-      const res = await validateCoupon(code, subtotal, user?.uid, couponItemsPayload);
+      const res = await validateCoupon(code, subtotal, userId ?? undefined, couponItemsPayload);
       if (!res.valid) {
         toast.error('Coupon Not Applied', {
           description: res.error || 'Invalid or expired promotional code.',
@@ -343,6 +379,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         discountAmount: discount,
         description: res.description,
       });
+      setAppliedCouponOwnerId(userId);
 
       toast.success('Coupon Applied', {
         description: `Promo code ${res.code} applied: ₹${discount.toLocaleString('en-IN')} savings.`,
@@ -353,50 +390,60 @@ export function CartProvider({ children }: { children: ReactNode }) {
         message: `Applied coupon ${res.code} with ₹${discount.toLocaleString('en-IN')} discount.`,
       };
     },
-    [subtotal, user, couponItemsPayload]
+    [subtotal, userId, couponItemsPayload]
   );
 
   const removeCoupon = useCallback(() => {
-    if (appliedCoupon) {
-      const code = appliedCoupon.code;
+    if (currentAppliedCoupon) {
+      const code = currentAppliedCoupon.code;
       setAppliedCoupon(null);
+      setAppliedCouponOwnerId(null);
       toast.info('Coupon Removed', {
         description: `Promotional code ${code} was removed from your bag.`,
       });
     }
-  }, [appliedCoupon]);
+  }, [currentAppliedCoupon]);
 
   // Real-time synchronization: Invalidate coupon if deactivated or deleted in Admin Console
   useRealtimeSync({
     table: 'coupons',
     channelSuffix: 'cart-coupons',
+    enabled: currentItems.length > 0 || Boolean(currentAppliedCoupon),
     onUpdate: (updatedRow: any) => {
-      if (appliedCoupon && updatedRow.code?.toUpperCase() === appliedCoupon.code.toUpperCase()) {
+      if (
+        currentAppliedCoupon &&
+        updatedRow.code?.toUpperCase() === currentAppliedCoupon.code.toUpperCase()
+      ) {
         if (updatedRow.is_active === false) {
           setAppliedCoupon(null);
+          setAppliedCouponOwnerId(null);
           toast.info('Coupon Deactivated', {
-            description: `Coupon ${appliedCoupon.code} has been deactivated by administration and removed from your bag.`,
+            description: `Coupon ${currentAppliedCoupon.code} has been deactivated by administration and removed from your bag.`,
           });
         }
       }
     },
     onDelete: (deletedRow: any) => {
-      if (appliedCoupon && deletedRow.code?.toUpperCase() === appliedCoupon.code.toUpperCase()) {
+      if (
+        currentAppliedCoupon &&
+        deletedRow.code?.toUpperCase() === currentAppliedCoupon.code.toUpperCase()
+      ) {
         setAppliedCoupon(null);
+        setAppliedCouponOwnerId(null);
         toast.info('Coupon Removed', {
-          description: `Coupon ${appliedCoupon.code} is no longer valid.`,
+          description: `Coupon ${currentAppliedCoupon.code} is no longer valid.`,
         });
       }
     },
   });
 
   // Re-validate applied coupon if subtotal changes
-  const couponCode = appliedCoupon?.code;
-  const couponDiscount = appliedCoupon?.discountAmount;
+  const couponCode = currentAppliedCoupon?.code;
+  const couponDiscount = currentAppliedCoupon?.discountAmount;
 
   useEffect(() => {
     if (couponCode && subtotal > 0) {
-      validateCoupon(couponCode, subtotal, user?.uid, couponItemsPayload).then((res) => {
+      validateCoupon(couponCode, subtotal, userId ?? undefined, couponItemsPayload).then((res) => {
         if (!res.valid) {
           setAppliedCoupon(null);
           toast.warning('Coupon Ineligible', {
@@ -409,10 +456,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
       });
     }
-  }, [subtotal, user, couponCode, couponDiscount, couponItemsPayload]);
+  }, [subtotal, userId, couponCode, couponDiscount, couponItemsPayload]);
 
   const summary = useMemo<CartSummary>(() => {
-    const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
+    const discountAmount = currentAppliedCoupon ? currentAppliedCoupon.discountAmount : 0;
     const estimatedTotal = Math.max(0, subtotal - discountAmount);
 
     return {
@@ -421,18 +468,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
       shippingFee: 0, // Complimentary Express Shipping
       estimatedTax: 0, // Inclusive of taxes
       estimatedTotal,
-      appliedCouponCode: appliedCoupon ? appliedCoupon.code : null,
+      appliedCouponCode: currentAppliedCoupon ? currentAppliedCoupon.code : null,
       discountAmount,
     };
-  }, [itemCount, subtotal, appliedCoupon]);
+  }, [itemCount, subtotal, currentAppliedCoupon]);
 
   const value = useMemo(
     () => ({
-      items,
+      items: currentItems,
       itemCount,
       subtotal,
       summary,
-      appliedCoupon,
+      appliedCoupon: currentAppliedCoupon,
       applyCoupon,
       removeCoupon,
       isLoading,
@@ -448,11 +495,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       clearPurchasedItems,
     }),
     [
-      items,
+      currentItems,
       itemCount,
       subtotal,
       summary,
-      appliedCoupon,
+      currentAppliedCoupon,
       applyCoupon,
       removeCoupon,
       isLoading,

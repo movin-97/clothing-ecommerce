@@ -1,11 +1,12 @@
 import 'server-only';
 
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import type { Metadata } from 'next';
 import { getPublicServerClient } from '@/lib/supabase/public-server';
 import { mapCmsRow, type CmsPageRecord, type CmsPageSlug } from './cms-page-model';
 
-export const fetchPublishedCmsPageServer = cache(async (
+const fetchPublishedCmsPageCached = unstable_cache(async (
   slug: CmsPageSlug
 ): Promise<CmsPageRecord | null> => {
   const supabase = getPublicServerClient();
@@ -24,7 +25,10 @@ export const fetchPublishedCmsPageServer = cache(async (
   }
 
   return data ? mapCmsRow(data as Record<string, unknown>) : null;
-});
+}, ['published-cms-page'], { revalidate: 300, tags: ['published-cms-pages'] });
+
+/** Render deduplication layered over a five-minute public content cache. */
+export const fetchPublishedCmsPageServer = cache(fetchPublishedCmsPageCached);
 
 export async function getCmsPageMetadata(slug: CmsPageSlug, pathname: string): Promise<Metadata> {
   const page = await fetchPublishedCmsPageServer(slug);

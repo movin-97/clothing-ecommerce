@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 import Image from 'next/image';
 import {
   MapPin,
@@ -560,14 +561,14 @@ export default function CheckoutClientView() {
   // Auth redirect - priority 1: guest must log in to checkout
   useEffect(() => {
     if (!isAuthLoading && !user) {
-      router.push('/login?returnUrl=/checkout');
+      navigateWithProgress(() => router.push('/login?returnUrl=/checkout'));
     }
   }, [user, isAuthLoading, router]);
 
   // Empty cart redirect - priority 2: authenticated customer with empty bag returned to bag (wait for cart to hydrate and finish syncing)
   useEffect(() => {
     if (!isAuthLoading && !isCartLoading && !isCartSyncing && user && items.length === 0 && flowStateRef.current !== 'verified') {
-      router.push('/bag');
+      navigateWithProgress(() => router.push('/bag'));
     }
   }, [items.length, isAuthLoading, isCartLoading, isCartSyncing, user, router]);
 
@@ -576,7 +577,7 @@ export default function CheckoutClientView() {
   }, []);
 
   const handleAddNewAddress = useCallback(() => {
-    router.push('/account/addresses/new?returnUrl=/checkout');
+    navigateWithProgress(() => router.push('/account/addresses/new?returnUrl=/checkout'));
   }, [router]);
 
   // ---------------------------------------------------------------------------
@@ -681,7 +682,7 @@ export default function CheckoutClientView() {
       toast.success('Payment Confirmed', {
         description: 'Your payment was already captured. Redirecting to order confirmation.',
       });
-      router.push(`/order-confirmation/${orderData.orderId}`);
+      navigateWithProgress(() => router.push(`/order-confirmation/${orderData.orderId}`));
       return;
     }
 
@@ -743,7 +744,7 @@ export default function CheckoutClientView() {
               sessionStorage.removeItem('elavin_active_checkout_session_key');
             }
             clearPurchasedItems(items.map((i) => i.id));
-            router.push(`/order-confirmation/${verified.orderId}`);
+            navigateWithProgress(() => router.push(`/order-confirmation/${verified.orderId}`));
           } else if (verified.verificationRequired) {
             setErrorMessage(
               'Verifying payment status with Razorpay. Your cart is safe—do not pay again while verification completes.'
@@ -786,7 +787,7 @@ export default function CheckoutClientView() {
                 sessionStorage.removeItem('elavin_active_checkout_session_key');
               }
               clearPurchasedItems(items.map((i) => i.id));
-              router.push(`/order-confirmation/${rec.orderId}`);
+              navigateWithProgress(() => router.push(`/order-confirmation/${rec.orderId}`));
               return;
             }
             if (rec.verificationRequired) {
@@ -843,7 +844,7 @@ export default function CheckoutClientView() {
             toast.success('Payment Confirmed', {
               description: 'Your payment was captured by Razorpay. Redirecting to your order confirmation.',
             });
-            router.push(`/order-confirmation/${rec.orderId}`);
+            navigateWithProgress(() => router.push(`/order-confirmation/${rec.orderId}`));
             return;
           }
           if (rec.verificationRequired) {
@@ -1130,7 +1131,7 @@ export default function CheckoutClientView() {
             {/* Back to bag */}
             <button
               type="button"
-              onClick={() => router.push('/bag')}
+              onClick={() => navigateWithProgress(() => router.push('/bag'))}
               className="flex items-center gap-2 text-xs text-[#9E8975] hover:text-[#141413] transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />

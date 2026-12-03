@@ -8,6 +8,7 @@ export * from './utils/pagination';
 export * from './constants/approved-catalog';
 export * from './services/product-service';
 export * from './services/review-service';
+export * from './hooks/use-storefront-product-page';
 
 export { ProductGrid } from './components/ProductGrid';
 export { ProductFilterSidebar } from './components/ProductFilterSidebar';

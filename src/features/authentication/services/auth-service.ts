@@ -28,7 +28,11 @@ export class AdminAccountStorefrontBlockedError extends Error {
 /**
  * Checks whether the currently authenticated Supabase user holds an active Staff/Admin role.
  */
-export async function checkIsCurrentUserStaff(): Promise<boolean> {
+const STAFF_CHECK_CACHE_MS = 5_000;
+const recentStaffChecks = new Map<string, { result: boolean; checkedAt: number }>();
+const pendingStaffChecks = new Map<string, Promise<boolean>>();
+
+async function performStaffCheck(authenticatedUserId?: string): Promise<boolean> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) return false;
 
@@ -42,15 +46,19 @@ export async function checkIsCurrentUserStaff(): Promise<boolean> {
   }
 
   try {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return false;
+    let userId = authenticatedUserId;
+    if (!userId) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      userId = user?.id;
+    }
+    if (!userId) return false;
 
     const { data: staffRow } = await supabase
       .from('staff_roles')
       .select('id, is_active')
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .maybeSingle();
 
     return Boolean(staffRow && staffRow.is_active !== false);
@@ -59,20 +67,41 @@ export async function checkIsCurrentUserStaff(): Promise<boolean> {
   }
 }
 
+export async function checkIsCurrentUserStaff(authenticatedUserId?: string): Promise<boolean> {
+  if (!authenticatedUserId) return performStaffCheck();
+
+  const cached = recentStaffChecks.get(authenticatedUserId);
+  if (cached && Date.now() - cached.checkedAt < STAFF_CHECK_CACHE_MS) return cached.result;
+
+  const pending = pendingStaffChecks.get(authenticatedUserId);
+  if (pending) return pending;
+
+  const request = performStaffCheck(authenticatedUserId);
+  pendingStaffChecks.set(authenticatedUserId, request);
+  try {
+    const result = await request;
+    recentStaffChecks.set(authenticatedUserId, { result, checkedAt: Date.now() });
+    return result;
+  } finally {
+    pendingStaffChecks.delete(authenticatedUserId);
+  }
+}
+
 /**
  * Attaches backward-compatible properties (uid, displayName, emailVerified) to a Supabase User object.
  */
 export function formatAuthUser(user: User | null): AuthUser | null {
   if (!user) return null;
-  const authUser = user as AuthUser;
-  authUser.uid = user.id;
-  authUser.displayName =
+  return {
+    ...user,
+    uid: user.id,
+    displayName:
     (user.user_metadata?.full_name as string) ||
     (user.user_metadata?.name as string) ||
     user.email?.split('@')[0] ||
-    '';
-  authUser.emailVerified = Boolean(user.email_confirmed_at);
-  return authUser;
+    '',
+    emailVerified: Boolean(user.email_confirmed_at),
+  };
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -149,7 +178,7 @@ export async function loginUser(email: string, password: string): Promise<AuthUs
   }
 
   // Strictly block staff/admin accounts from logging into the Customer Storefront
-  const isStaffAccount = await checkIsCurrentUserStaff();
+  const isStaffAccount = await checkIsCurrentUserStaff(data.user.id);
   if (isStaffAccount) {
     await supabase.auth.signOut();
     throw new AdminAccountStorefrontBlockedError();
@@ -184,7 +213,7 @@ export async function registerUser(name: string, email: string, password: string
   }
 
   // Prevent registering/using an existing staff account on the storefront
-  const isStaffAccount = await checkIsCurrentUserStaff();
+  const isStaffAccount = await checkIsCurrentUserStaff(data.user.id);
   if (isStaffAccount) {
     await supabase.auth.signOut();
     throw new AdminAccountStorefrontBlockedError();
@@ -260,7 +289,7 @@ export async function verifyResetCode(
     throw new Error('Invalid or expired password reset session.');
   }
 
-  const isStaff = await checkIsCurrentUserStaff();
+  const isStaff = await checkIsCurrentUserStaff(userData.user.id);
   if (isStaff) {
     await supabase.auth.signOut();
     throw new AdminAccountStorefrontBlockedError();
@@ -335,6 +364,7 @@ export async function logoutUser(): Promise<void> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) return;
   await supabase.auth.signOut();
+  recentStaffChecks.clear();
 }
 
 export async function getUserProfile(uid: string): Promise<CustomerUser | null> {
@@ -363,21 +393,9 @@ export async function getUserProfile(uid: string): Promise<CustomerUser | null> 
       .order('is_default', { ascending: false })
       .order('created_at', { ascending: false });
 
-    const addresses: AddressObject[] = (addressRows ?? []).map((row) => ({
-      id: row.id,
-      name: row.name,
-      phone: row.phone,
-      addressLine1: row.address_line1,
-      addressLine2: row.address_line2 ?? undefined,
-      landmark: row.landmark ?? undefined,
-      city: row.city,
-      state: row.state,
-      stateCode: row.state_code ?? undefined,
-      pincode: row.pincode,
-      country: (row.country ?? 'India') as 'India',
-      isDefault: Boolean(row.is_default),
-      addressType: (row.address_type ?? 'HOME') as AddressType,
-    }));
+    const addresses: AddressObject[] = (addressRows ?? []).map((row) =>
+      mapAddressRow(row as Record<string, unknown>)
+    );
 
     return {
       id: profile.id,
@@ -396,15 +414,51 @@ export async function getUserProfile(uid: string): Promise<CustomerUser | null> 
   }
 }
 
+function mapAddressRow(row: Record<string, unknown>): AddressObject {
+  return {
+    id: String(row.id),
+    name: String(row.name ?? ''),
+    phone: String(row.phone ?? ''),
+    addressLine1: String(row.address_line1 ?? ''),
+    addressLine2: typeof row.address_line2 === 'string' ? row.address_line2 : undefined,
+    landmark: typeof row.landmark === 'string' ? row.landmark : undefined,
+    city: String(row.city ?? ''),
+    state: String(row.state ?? ''),
+    stateCode: typeof row.state_code === 'string' ? row.state_code : undefined,
+    pincode: String(row.pincode ?? ''),
+    country: (row.country === 'India' ? row.country : 'India') as 'India',
+    isDefault: Boolean(row.is_default),
+    addressType: (row.address_type === 'WORK' || row.address_type === 'OTHER'
+      ? row.address_type
+      : 'HOME') as AddressType,
+  };
+}
+
+async function fetchCustomerAddresses(uid: string): Promise<AddressObject[] | null> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase
+    .from('user_addresses')
+    .select('*')
+    .eq('user_id', uid)
+    .order('is_default', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (error) return null;
+  return (data ?? []).map((row) => mapAddressRow(row as Record<string, unknown>));
+}
+
 export async function updateUserProfile(
   uid: string,
   data: Partial<Pick<CustomerUser, 'displayName' | 'phoneNumber'>>
-): Promise<void> {
+): Promise<Partial<Pick<CustomerUser, 'displayName' | 'phoneNumber' | 'updatedAt'>>> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) throw new Error('Database service is currently unavailable.');
 
+  const updatedAt = new Date().toISOString();
   const updates: Record<string, unknown> = {
-    updated_at: new Date().toISOString(),
+    updated_at: updatedAt,
   };
 
   if (data.displayName !== undefined) {
@@ -432,9 +486,15 @@ export async function updateUserProfile(
       // Non-blocking
     }
   }
+
+  return {
+    ...(data.displayName !== undefined ? { displayName: data.displayName.trim() } : {}),
+    ...(data.phoneNumber !== undefined ? { phoneNumber: data.phoneNumber.trim() } : {}),
+    updatedAt,
+  };
 }
 
-export async function saveAddress(uid: string, address: AddressObject): Promise<AddressObject[]> {
+export async function saveAddress(uid: string, address: AddressObject): Promise<AddressObject[] | null> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) throw new Error('Database service is currently unavailable.');
   if (!uid || !UUID_REGEX.test(uid)) {
@@ -525,11 +585,10 @@ export async function saveAddress(uid: string, address: AddressObject): Promise<
     if (insertError) throw new Error(insertError.message);
   }
 
-  const updatedProfile = await getUserProfile(uid);
-  return updatedProfile?.addresses ?? [];
+  return fetchCustomerAddresses(uid);
 }
 
-export async function deleteAddress(uid: string, addressId: string): Promise<AddressObject[]> {
+export async function deleteAddress(uid: string, addressId: string): Promise<AddressObject[] | null> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) throw new Error('Database service is currently unavailable.');
   if (!uid || !UUID_REGEX.test(uid)) {
@@ -538,8 +597,7 @@ export async function deleteAddress(uid: string, addressId: string): Promise<Add
 
   // Guard against non-UUID addressId
   if (!addressId || !UUID_REGEX.test(addressId)) {
-    const updatedProfile = await getUserProfile(uid);
-    return updatedProfile?.addresses ?? [];
+    return fetchCustomerAddresses(uid);
   }
 
   // Check if deleting default
@@ -578,11 +636,10 @@ export async function deleteAddress(uid: string, addressId: string): Promise<Add
     }
   }
 
-  const updatedProfile = await getUserProfile(uid);
-  return updatedProfile?.addresses ?? [];
+  return fetchCustomerAddresses(uid);
 }
 
-export async function setDefaultAddress(uid: string, addressId: string): Promise<AddressObject[]> {
+export async function setDefaultAddress(uid: string, addressId: string): Promise<AddressObject[] | null> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) throw new Error('Database service is currently unavailable.');
   if (!uid || !UUID_REGEX.test(uid)) {
@@ -591,8 +648,7 @@ export async function setDefaultAddress(uid: string, addressId: string): Promise
 
   // Guard against non-UUID addressId
   if (!addressId || !UUID_REGEX.test(addressId)) {
-    const updatedProfile = await getUserProfile(uid);
-    return updatedProfile?.addresses ?? [];
+    return fetchCustomerAddresses(uid);
   }
 
   // Unset all defaults
@@ -610,8 +666,7 @@ export async function setDefaultAddress(uid: string, addressId: string): Promise
 
   if (error) throw new Error(error.message);
 
-  const updatedProfile = await getUserProfile(uid);
-  return updatedProfile?.addresses ?? [];
+  return fetchCustomerAddresses(uid);
 }
 
 export async function changeUserPassword(

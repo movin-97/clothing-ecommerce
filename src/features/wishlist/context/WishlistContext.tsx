@@ -14,6 +14,7 @@ import { toast } from '@/components/shared';
 import type { WishlistItem, WishlistProductInput } from '../types';
 import {
   loadGuestWishlist,
+  loadUserWishlistFromStorage,
   saveGuestWishlist,
   clearGuestWishlist,
   fetchFirestoreWishlist,
@@ -36,10 +37,20 @@ const WishlistContext = createContext<WishlistContextValue | null>(null);
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const { user, isLoading: isAuthLoading } = useAuth();
+  const userId = user?.uid ?? null;
+  const authenticatedUserRef = React.useRef<typeof user>(user);
+  useEffect(() => {
+    authenticatedUserRef.current = user;
+  }, [user]);
 
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasInitialized, setHasInitialized] = useState(false);
+  const [itemsOwnerId, setItemsOwnerId] = useState<string | null>(null);
+  const currentItems = React.useMemo(
+    () => (itemsOwnerId === userId ? items : []),
+    [items, itemsOwnerId, userId]
+  );
 
   // 1. Initial Load: Read guest wishlist from localStorage
   useEffect(() => {
@@ -48,6 +59,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       if (!isMounted || typeof window === 'undefined') return;
       const initialGuestItems = loadGuestWishlist();
       setItems(initialGuestItems);
+      setItemsOwnerId(null);
       setIsLoading(false);
       setHasInitialized(true);
     });
@@ -63,27 +75,30 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     let isMounted = true;
 
     async function syncAuthWishlist() {
-      if (!user) {
+      if (!userId) {
         if (isMounted) {
           setItems(loadGuestWishlist());
+          setItemsOwnerId(null);
         }
         return;
       }
 
       try {
-        const firestoreItems = await fetchFirestoreWishlist(user.uid);
+        const firestoreItems = await fetchFirestoreWishlist(userId, authenticatedUserRef.current ?? undefined);
         const guestItems = loadGuestWishlist();
 
         if (guestItems.length > 0) {
           const merged = mergeWishlistItems(guestItems, firestoreItems);
           if (isMounted) {
             setItems(merged);
-            await saveFirestoreWishlist(user.uid, merged);
+            setItemsOwnerId(userId);
+            await saveFirestoreWishlist(userId, merged);
             clearGuestWishlist();
           }
         } else {
           if (isMounted) {
             setItems(firestoreItems);
+            setItemsOwnerId(userId);
           }
         }
       } catch (err) {
@@ -96,26 +111,40 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     return () => {
       isMounted = false;
     };
-  }, [user, isAuthLoading, hasInitialized]);
+  }, [userId, isAuthLoading, hasInitialized]);
+
+  // Keep other tabs in sync through user-scoped local storage without triggering
+  // another Auth USER_UPDATED-driven remote fetch.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onStorage = (event: StorageEvent) => {
+      const expectedKey = userId ? `atelier_user_wishlist_${userId}` : 'atelier_wishlist_v1';
+      if (event.key !== expectedKey) return;
+      setItems(userId ? loadUserWishlistFromStorage(userId) : loadGuestWishlist());
+      setItemsOwnerId(userId);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [userId]);
 
   // 3. Helper to persist
   const persistItems = useCallback(
     (newItems: WishlistItem[]) => {
       setItems(newItems);
-      if (user) {
-        saveFirestoreWishlist(user.uid, newItems);
+      if (userId) {
+        saveFirestoreWishlist(userId, newItems);
       } else {
         saveGuestWishlist(newItems);
       }
     },
-    [user]
+    [userId]
   );
 
   const isInWishlist = useCallback(
     (productId: string) => {
-      return items.some((item) => item.productId === productId);
+      return currentItems.some((item) => item.productId === productId);
     },
-    [items]
+    [currentItems]
   );
 
   const addToWishlist = useCallback(
@@ -145,20 +174,20 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         addedAt: new Date().toISOString(),
       };
 
-      const updated = [newItem, ...items];
+      const updated = [newItem, ...currentItems];
       persistItems(updated);
 
       toast.success('Saved to Wishlist', {
         description: `${product.name} added to your private client wishlist.`,
       });
     },
-    [items, isInWishlist, persistItems]
+    [currentItems, isInWishlist, persistItems]
   );
 
   const removeFromWishlist = useCallback(
     (productId: string) => {
-      const itemToRemove = items.find((item) => item.productId === productId);
-      const filtered = items.filter((item) => item.productId !== productId);
+      const itemToRemove = currentItems.find((item) => item.productId === productId);
+      const filtered = currentItems.filter((item) => item.productId !== productId);
       persistItems(filtered);
 
       if (itemToRemove) {
@@ -167,7 +196,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [items, persistItems]
+    [currentItems, persistItems]
   );
 
   const toggleWishlist = useCallback(
@@ -193,8 +222,8 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     () => ({
-      items,
-      itemCount: items.length,
+      items: currentItems,
+      itemCount: currentItems.length,
       isLoading,
       isInWishlist,
       toggleWishlist,
@@ -203,7 +232,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       clearWishlist,
     }),
     [
-      items,
+      currentItems,
       isLoading,
       isInWishlist,
       toggleWishlist,

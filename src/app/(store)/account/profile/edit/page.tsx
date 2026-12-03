@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 import { User, Phone, Mail, ArrowLeft, Save, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/features/authentication';
 import {
@@ -14,7 +15,7 @@ import { Button, Input, FormError, toast } from '@/components/shared';
 
 export default function EditProfilePage() {
   const router = useRouter();
-  const { user, customerProfile, refreshProfile } = useAuth();
+  const { user, customerProfile, applyProfileUpdate } = useAuth();
 
   const [displayName, setDisplayName] = useState(
     customerProfile?.displayName || user?.displayName || ''
@@ -59,16 +60,15 @@ export default function EditProfilePage() {
     setGeneralError('');
 
     try {
-      await updateUserProfile(user.uid, {
+      const updatedProfile = await updateUserProfile(user.uid, {
         displayName: displayName.trim(),
         phoneNumber: phone.trim(),
       });
-
-      await refreshProfile();
+      applyProfileUpdate(user.uid, updatedProfile);
       toast.success('Profile Updated', {
         description: 'Your personal account details have been updated.',
       });
-      router.push('/account/profile');
+      navigateWithProgress(() => router.push('/account/profile'));
     } catch (err) {
       setGeneralError(formatAuthError(err));
     } finally {

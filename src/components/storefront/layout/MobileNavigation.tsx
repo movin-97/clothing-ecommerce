@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Menu, X, ChevronRight, Search } from 'lucide-react';
 import { PRIMARY_NAVIGATION } from '@/config/navigation';
 import { useBusinessSettings } from '@/features/store-settings';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 
 const emptySubscribe = () => () => {};
 function useIsClient() {
@@ -82,7 +83,7 @@ export function MobileNavigation({ onOpenChange }: MobileNavigationProps) {
     e.preventDefault();
     if (searchQuery.trim()) {
       handleSetOpen(false);
-      router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+      navigateWithProgress(() => router.push(`/search?q=${encodeURIComponent(searchQuery)}`));
     }
   };
 

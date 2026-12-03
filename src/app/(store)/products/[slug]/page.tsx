@@ -3,11 +3,14 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Breadcrumb } from '@/components/shared';
 import {
-  getProductBySlugOrId,
-  getRelatedProducts,
   ProductDetailInteractive,
   RelatedProducts,
 } from '@/features/products';
+import {
+  getProductBySlugOrIdForRender,
+  getRelatedProductsForRender,
+} from '@/features/products/services/product-server-service';
+import { getSiteUrl } from '@/lib/config/site-url';
 
 interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -17,7 +20,7 @@ export async function generateMetadata({
   params,
 }: ProductDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const { product } = await getProductBySlugOrId(slug);
+  const { product } = await getProductBySlugOrIdForRender(slug);
 
   if (!product) {
     return {
@@ -26,13 +29,28 @@ export async function generateMetadata({
     };
   }
 
+  const productPath = `/products/${encodeURIComponent(product.slug)}`;
+  const productUrl = new URL(productPath, getSiteUrl()).toString();
+  const productDescription = product.description.slice(0, 160);
+  const shareImage = product.images[0];
+
   return {
     title: product.name,
-    description: product.description.slice(0, 160),
+    description: productDescription,
+    alternates: { canonical: productUrl },
     openGraph: {
+      type: 'website',
+      url: productUrl,
+      siteName: 'Elavin Fashion Hub',
       title: `${product.name} | Elavin Fashion Hub`,
-      description: product.description.slice(0, 160),
-      images: product.images.map((img) => ({ url: img })),
+      description: productDescription,
+      images: product.images.map((img) => ({ url: img, alt: product.name })),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${product.name} | Elavin Fashion Hub`,
+      description: productDescription,
+      ...(shareImage ? { images: [shareImage] } : {}),
     },
   };
 }
@@ -41,13 +59,13 @@ export default async function ProductDetailPage({
   params,
 }: ProductDetailPageProps) {
   const { slug } = await params;
-  const { product, source } = await getProductBySlugOrId(slug);
+  const { product, source } = await getProductBySlugOrIdForRender(slug);
 
   if (!product) {
     notFound();
   }
 
-  const relatedProducts = await getRelatedProducts(
+  const relatedProducts = await getRelatedProductsForRender(
     product.id,
     product.categoryId,
     8
@@ -126,6 +144,8 @@ export default async function ProductDetailPage({
         {/* Related Products Section */}
         <RelatedProducts
           products={relatedProducts}
+          productId={product.id}
+          categoryId={product.categoryId}
           title="Harmonizing Silhouettes"
           subtitle="Explore coordinating garments from the same Elavin collection"
         />

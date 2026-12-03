@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -118,7 +119,7 @@ export default function OrderConfirmationClientView() {
       orderId === 'ord_atelier_demo_01';
 
     if (!user && !isSample) {
-      router.push(`/login?returnUrl=/order-confirmation/${orderId}`);
+      navigateWithProgress(() => router.push(`/login?returnUrl=/order-confirmation/${orderId}`));
       return;
     }
 
@@ -218,10 +219,10 @@ export default function OrderConfirmationClientView() {
               : 'This order does not exist or does not belong to your account.'}
           </p>
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <Button variant="primary" size="md" onClick={() => router.push('/products')}>
+            <Button variant="primary" size="md" onClick={() => navigateWithProgress(() => router.push('/products'))}>
               Continue Shopping
             </Button>
-            <Button variant="outline" size="md" onClick={() => router.push('/account')}>
+            <Button variant="outline" size="md" onClick={() => navigateWithProgress(() => router.push('/account'))}>
               My Account
             </Button>
           </div>

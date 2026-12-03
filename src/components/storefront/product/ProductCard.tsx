@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Heart, Check, ShoppingBag } from 'lucide-react';
+import { ProductShare } from '@/features/products/components/ProductShare';
 import { useCart } from '@/features/cart';
 import { useWishlist } from '@/features/wishlist';
 import type {
@@ -235,44 +236,54 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           />
         </Link>
 
-        {/* Top-Left Compact Tags */}
-        <div className="pointer-events-none absolute left-2 top-2 sm:left-2.5 sm:top-2.5 z-10 flex flex-wrap gap-1">
-          {isOutOfStock ? (
-            <span className="bg-[#141413]/90 px-2 py-0.5 text-[9px] font-medium tracking-[0.14em] text-[#FBFBF9] uppercase">
-              Sold Out
-            </span>
-          ) : (
-            <>
-              {product.isNew && (
-                <span className="bg-[#141413]/90 px-2 py-0.5 text-[9px] font-medium tracking-[0.14em] text-[#FBFBF9] uppercase">
-                  New
-                </span>
-              )}
-              {computedDiscount && (
-                <span className="bg-[#9E8975] px-2 py-0.5 text-[9px] font-medium tracking-[0.12em] text-white uppercase">
-                  {computedDiscount}
-                </span>
-              )}
-            </>
-          )}
-        </div>
+        <div className="absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-1 sm:inset-x-2.5 sm:top-2.5">
+          {/* Promotional labels get their own space so they cannot sit under the action targets. */}
+          <div className="pointer-events-none flex min-w-0 max-w-[calc(100%-5.75rem)] flex-wrap gap-1 sm:max-w-[calc(100%-5.5rem)]">
+            {isOutOfStock ? (
+              <span className="bg-[#141413]/90 px-2 py-0.5 text-[9px] font-medium tracking-[0.14em] text-[#FBFBF9] uppercase">
+                Sold Out
+              </span>
+            ) : (
+              <>
+                {product.isNew && (
+                  <span className="bg-[#141413]/90 px-2 py-0.5 text-[9px] font-medium tracking-[0.14em] text-[#FBFBF9] uppercase">
+                    New
+                  </span>
+                )}
+                {computedDiscount && (
+                  <span className="bg-[#9E8975] px-2 py-0.5 text-[9px] font-medium tracking-[0.12em] text-white uppercase">
+                    {computedDiscount}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
 
-        {/* Accessible Wishlist Button */}
-        <button
-          type="button"
-          onClick={handleToggleWishlist}
-          aria-label={
-            isWishlisted
-              ? `Remove ${product.name} from wishlist`
-              : `Save ${product.name} to wishlist`
-          }
-          className="absolute right-1.5 top-1.5 sm:right-2 sm:top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-[#FBFBF9]/90 text-[#141413] shadow-xs transition hover:bg-white hover:text-[#9E8975] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] cursor-pointer"
-        >
-          <Heart
-            className={`h-4 w-4 stroke-[1.6] transition-colors ${isWishlisted ? 'fill-[#141413] text-[#141413]' : 'text-[#141413]'
-              }`}
+          <div className="flex shrink-0 items-center gap-0 md:gap-1.5">
+          <ProductShare
+            productName={product.name}
+            productSlug={productSlug}
+            description={'description' in product ? product.description : undefined}
+            compact
+            className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#141413] before:absolute before:inset-[7px] before:rounded-full before:bg-[#FBFBF9]/90 before:shadow-xs before:content-[''] hover:before:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] sm:h-10 sm:w-10 sm:before:inset-0"
           />
-        </button>
+          <button
+            type="button"
+            onClick={handleToggleWishlist}
+            aria-label={
+              isWishlisted
+                ? `Remove ${product.name} from wishlist`
+                : `Save ${product.name} to wishlist`
+            }
+            className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#141413] before:absolute before:inset-[7px] before:rounded-full before:bg-[#FBFBF9]/90 before:shadow-xs before:content-[''] hover:before:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] sm:h-10 sm:w-10 sm:before:inset-0"
+          >
+            <Heart
+              className={`relative z-[1] h-3.5 w-3.5 stroke-[1.6] transition-colors sm:h-4 sm:w-4 ${isWishlisted ? 'fill-[#141413] text-[#141413]' : 'text-[#141413]'
+                }`}
+            />
+          </button>
+          </div>
+        </div>
 
         {/* Desktop Quick Select Size Overlay */}
         {!isOutOfStock && availableSizes.length > 0 && (

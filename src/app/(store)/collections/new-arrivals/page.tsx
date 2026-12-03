@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getStorefrontProductPage } from '@/features/products';
+import { getStorefrontProductPageForRender } from '@/features/products/services/product-server-service';
 import { NewArrivalsClientView } from './NewArrivalsClientView';
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function NewArrivalsPage() {
-  const result = await getStorefrontProductPage({}, { page: 1, newArrivals: true });
+  const result = await getStorefrontProductPageForRender({}, { page: 1, newArrivals: true });
 
   return <NewArrivalsClientView initialProducts={result.products} initialTotalCount={result.totalCount} initialPageCount={result.pageCount} />;
 }

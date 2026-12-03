@@ -3,19 +3,26 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProductCard } from '@/components/storefront/product/ProductCard';
+import { useRelatedPublicProducts } from '../hooks/use-storefront-product-page';
 import type { CatalogProduct } from '../types';
 
 interface RelatedProductsProps {
   products: CatalogProduct[];
+  productId: string;
+  categoryId: string;
   title?: string;
   subtitle?: string;
 }
 
 export function RelatedProducts({
   products,
+  productId,
+  categoryId,
   title = 'Curated Companions',
   subtitle = 'Pieces selected to harmonize with your wardrobe',
 }: RelatedProductsProps) {
+  const relatedQuery = useRelatedPublicProducts(productId, categoryId, products, 8);
+  const visibleProducts = relatedQuery.data ?? products;
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -38,7 +45,7 @@ export function RelatedProducts({
       el.removeEventListener('scroll', updateScrollButtons);
       window.removeEventListener('resize', updateScrollButtons);
     };
-  }, [updateScrollButtons, products]);
+  }, [updateScrollButtons, visibleProducts]);
 
   const scroll = (direction: 'left' | 'right') => {
     const el = scrollContainerRef.current;
@@ -50,7 +57,7 @@ export function RelatedProducts({
     });
   };
 
-  if (!products || products.length === 0) return null;
+  if (!visibleProducts || visibleProducts.length === 0) return null;
 
   return (
     <section
@@ -101,7 +108,7 @@ export function RelatedProducts({
         className="flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-4 scrollbar-none"
         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
       >
-        {products.map((p) => (
+        {visibleProducts.map((p) => (
           <div
             key={p.id}
             className="w-[200px] sm:w-[240px] md:w-[270px] lg:w-[290px] shrink-0 snap-start"

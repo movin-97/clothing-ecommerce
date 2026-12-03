@@ -11,6 +11,7 @@ import { ProfileDropdown } from './ProfileDropdown';
 import { useCart } from '@/features/cart';
 import { useWishlist } from '@/features/wishlist';
 import { useBusinessSettings } from '@/features/store-settings';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 
 export function Header() {
   const router = useRouter();
@@ -31,7 +32,7 @@ export function Header() {
     e.preventDefault();
     if (searchQuery.trim()) {
       setIsSearchOpen(false);
-      router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+      navigateWithProgress(() => router.push(`/search?q=${encodeURIComponent(searchQuery)}`));
     }
   };
 

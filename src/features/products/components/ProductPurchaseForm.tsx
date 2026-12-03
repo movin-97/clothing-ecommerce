@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Heart,
   ShoppingBag,
@@ -12,10 +13,8 @@ import {
 } from 'lucide-react';
 import { Button, toast } from '@/components/shared';
 import { SizeGuideModal } from './SizeGuideModal';
-import {
-  resolveProductSizeGuide,
-  type ProductSizeGuide,
-} from '@/features/size-guides';
+import { ProductShare } from './ProductShare';
+import { resolveProductSizeGuide } from '@/features/size-guides';
 import { useCart } from '@/features/cart';
 import { useWishlist } from '@/features/wishlist';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
@@ -35,6 +34,7 @@ import type {
   ProductColorOption,
   ProductSize,
 } from '../types';
+import { storefrontQueryKeys } from '../hooks/storefront-query-keys';
 
 interface ProductPurchaseFormProps {
   product: CatalogProduct;
@@ -90,7 +90,6 @@ export function ProductPurchaseForm({
   const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
-  const [productSizeGuide, setProductSizeGuide] = useState<ProductSizeGuide | null>(null);
 
   const isWishlisted = isInWishlist(product.id);
   const [liveStock, setLiveStock] = useState<number>(product.totalStock ?? 10);
@@ -106,23 +105,14 @@ export function ProductPurchaseForm({
   );
   const [isCheckingPincode, setIsCheckingPincode] = useState(false);
 
-  // Resolve Size Guide: Product-specific override -> Common Category Guide -> Unavailable
-  useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) setProductSizeGuide(null);
-    });
-    resolveProductSizeGuide({ productId: product.id, categorySlug: product.categoryId })
-      .then((res) => {
-        if (active) setProductSizeGuide(res?.guide ?? null);
-      })
-      .catch(() => {
-        if (active) setProductSizeGuide(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [product.id, product.categoryId]);
+  // The purchase form and modal share this public guide query/cache entry.
+  const productSizeGuideQuery = useQuery({
+    queryKey: storefrontQueryKeys.sizeGuide(product.id, product.categoryId),
+    queryFn: () => resolveProductSizeGuide({ productId: product.id, categorySlug: product.categoryId }),
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+  });
+  const productSizeGuide = productSizeGuideQuery.data?.guide ?? null;
 
   // Fetch per-color & per-size variant stock via SECURITY DEFINER RPC
   useEffect(() => {
@@ -550,19 +540,19 @@ export function ProductPurchaseForm({
       {/* Quantity & Actions Row */}
       <div className="space-y-4 pt-2">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="flex items-center gap-3 sm:contents">
-            <div className="flex items-center border border-[#E8E5DF] bg-[#FFFFFF] h-12 shrink-0">
+          <div className="grid min-w-0 grid-cols-[7rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-1.5 sm:contents">
+            <div className="flex h-12 w-28 shrink-0 items-center border border-[#E8E5DF] bg-[#FFFFFF] sm:w-auto">
               <button
                 type="button"
                 onClick={decrementQty}
                 disabled={quantity <= 1 || isOutOfStock}
                 aria-label="Decrease quantity"
-                className="w-11 sm:w-10 h-full flex items-center justify-center text-[#55534E] hover:text-[#141413] disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-base cursor-pointer"
+                className="h-full w-11 shrink-0 cursor-pointer text-base text-[#55534E] transition-colors hover:text-[#141413] disabled:cursor-not-allowed disabled:opacity-30 sm:w-10"
               >
                 −
               </button>
               <span
-                className="w-10 sm:w-9 text-center text-xs font-semibold text-[#141413]"
+                className="w-6 shrink-0 text-center text-xs font-semibold text-[#141413] sm:w-9"
                 aria-live="polite"
               >
                 {quantity}
@@ -572,7 +562,7 @@ export function ProductPurchaseForm({
                 onClick={incrementQty}
                 disabled={quantity >= maxAllowedQty || isOutOfStock}
                 aria-label="Increase quantity"
-                className="w-11 sm:w-10 h-full flex items-center justify-center text-[#55534E] hover:text-[#141413] disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-base cursor-pointer"
+                className="h-full w-11 shrink-0 cursor-pointer text-base text-[#55534E] transition-colors hover:text-[#141413] disabled:cursor-not-allowed disabled:opacity-30 sm:w-10"
               >
                 +
               </button>
@@ -584,19 +574,25 @@ export function ProductPurchaseForm({
               aria-label={
                 isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'
               }
-              className={`sm:hidden flex-1 flex h-12 items-center justify-center gap-2 border px-4 transition-colors ${isWishlisted
+              className={`sm:hidden flex h-12 min-w-0 items-center justify-center gap-1 border px-1 text-[10px] transition-colors sm:flex-1 sm:gap-2 sm:px-4 sm:text-xs ${isWishlisted
                 ? 'border-[#141413] bg-[#141413] text-white'
                 : 'border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] hover:border-[#141413]'
                 }`}
             >
               <Heart
-                className={`h-4 w-4 stroke-[1.5] ${isWishlisted ? 'fill-current' : ''
+                className={`h-3.5 w-3.5 shrink-0 stroke-[1.5] sm:h-4 sm:w-4 ${isWishlisted ? 'fill-current' : ''
                   }`}
               />
-              <span className="text-[11px] font-medium tracking-[0.14em] uppercase">
+              <span className="truncate text-[9px] font-medium uppercase tracking-[0.08em] sm:text-[11px] sm:tracking-[0.14em]">
                 {isWishlisted ? 'Wishlisted' : 'Wishlist'}
               </span>
             </button>
+            <ProductShare
+              productName={product.name}
+              productSlug={product.slug}
+              description={product.description}
+              className="sm:hidden flex h-12 min-w-0 items-center justify-center gap-1 border border-[#E8E5DF] bg-[#FFFFFF] px-1 text-[10px] text-[#141413] transition-colors hover:border-[#141413] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] sm:flex-1 sm:gap-2 sm:px-4 sm:text-xs"
+            />
           </div>
 
           <div className="w-full sm:flex-1">
@@ -632,6 +628,13 @@ export function ProductPurchaseForm({
               className={`h-4 w-4 stroke-[1.5] ${isWishlisted ? 'fill-current' : ''}`}
             />
           </button>
+          <ProductShare
+            productName={product.name}
+            productSlug={product.slug}
+            description={product.description}
+            compact
+            className="hidden sm:flex h-12 w-12 shrink-0 items-center justify-center border border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] transition-colors hover:border-[#141413] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413]"
+          />
         </div>
 
         {/* Live Delivery & Pincode Shipping Estimator */}

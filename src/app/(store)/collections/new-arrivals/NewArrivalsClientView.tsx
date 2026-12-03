@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { Breadcrumb } from '@/components/shared';
 import {
-  getStorefrontProductPage,
+  useStorefrontProductPage,
+  storefrontProductPageQueryKey,
   ProductGrid,
   ProductFilterSidebar,
   ProductFilterDrawer,
@@ -26,16 +27,9 @@ export function NewArrivalsClientView({
   initialTotalCount,
   initialPageCount,
 }: NewArrivalsClientViewProps) {
-  const [products, setProducts] = useState<CatalogProduct[]>(initialProducts);
-  const [isLoading, setIsLoading] = useState(false);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [hasInteracted, setHasInteracted] = useState(false);
-  const [, startTransition] = useTransition();
   const [page, setPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(initialTotalCount);
-  const [pageCount, setPageCount] = useState(initialPageCount);
-
-  const [filters, setFilters] = useState<ProductFilterState>({
+  const initialFilters: ProductFilterState = {
     categories: [],
     varieties: [],
     fabrics: [],
@@ -45,47 +39,36 @@ export function NewArrivalsClientView({
     availability: 'all',
     sort: 'newest',
     searchQuery: '',
-  });
+  };
+  const [filters, setFilters] = useState<ProductFilterState>(initialFilters);
+  const pageOptions = { page, newArrivals: true };
 
-  useEffect(() => {
-    if (!hasInteracted) return;
-
-    startTransition(async () => {
-      setIsLoading(true);
-      try {
-        const result = await getStorefrontProductPage(filters, { page, newArrivals: true });
-        setProducts(result.products);
-        setTotalCount(result.totalCount);
-        setPageCount(result.pageCount);
-        setPage(result.page);
-      } catch {
-        setProducts([]);
-      } finally {
-        setIsLoading(false);
-      }
-    });
-  }, [filters, hasInteracted, page]);
+  const productPage = useStorefrontProductPage(
+    filters,
+    pageOptions,
+    {
+      products: initialProducts,
+      totalCount: initialTotalCount,
+      hasMore: initialPageCount > 1,
+      source: 'database',
+      page: 1,
+      pageCount: initialPageCount,
+    },
+    storefrontProductPageQueryKey(initialFilters, { page: 1, newArrivals: true })
+  );
+  const products = productPage.data?.products ?? initialProducts;
+  const totalCount = productPage.data?.totalCount ?? initialTotalCount;
+  const pageCount = productPage.data?.pageCount ?? initialPageCount;
+  const isLoading = productPage.isPending;
 
   const handleFilterChange = (newFilters: Partial<ProductFilterState>) => {
-    setHasInteracted(true);
     setPage(1);
     setFilters((prev) => ({ ...prev, ...newFilters }));
   };
 
   const handleResetFilters = () => {
-    setHasInteracted(true);
     setPage(1);
-    setFilters({
-      categories: [],
-      varieties: [],
-      fabrics: [],
-      sizes: [],
-      colors: [],
-      priceRange: null,
-      availability: 'all',
-      sort: 'newest',
-      searchQuery: '',
-    });
+    setFilters(initialFilters);
   };
 
   const activeFilterCount =
@@ -181,7 +164,7 @@ export function NewArrivalsClientView({
                 onOpenMobileFilters={() => setIsFilterDrawerOpen(true)}
               />
             )}
-            {!isLoading && <ProductPagination page={page} pageCount={pageCount} totalCount={totalCount} onPageChange={(nextPage) => { setHasInteracted(true); setPage(nextPage); }} />}
+            {!isLoading && <ProductPagination page={page} pageCount={pageCount} totalCount={totalCount} onPageChange={setPage} />}
           </main>
         </div>
       </div>

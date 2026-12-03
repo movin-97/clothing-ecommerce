@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 import {
   MapPin,
   Plus,
@@ -28,7 +29,7 @@ import {
 
 export default function AddressBookPage() {
   const router = useRouter();
-  const { user, customerProfile, refreshProfile } = useAuth();
+  const { user, customerProfile, refreshProfile, applyProfileUpdate } = useAuth();
   const addresses = customerProfile?.addresses || [];
 
   const [addressToDelete, setAddressToDelete] = useState<AddressObject | null>(null);
@@ -40,8 +41,9 @@ export default function AddressBookPage() {
 
     setIsDeleting(true);
     try {
-      await deleteAddress(user.uid, addressToDelete.id);
-      await refreshProfile();
+      const updatedAddresses = await deleteAddress(user.uid, addressToDelete.id);
+      if (updatedAddresses) applyProfileUpdate(user.uid, { addresses: updatedAddresses });
+      else await refreshProfile();
       toast.success('Address Removed', {
         description: 'The selected delivery address has been removed.',
       });
@@ -60,8 +62,9 @@ export default function AddressBookPage() {
 
     setActionLoadingId(address.id);
     try {
-      await setDefaultAddress(user.uid, address.id);
-      await refreshProfile();
+      const updatedAddresses = await setDefaultAddress(user.uid, address.id);
+      if (updatedAddresses) applyProfileUpdate(user.uid, { addresses: updatedAddresses });
+      else await refreshProfile();
       toast.success('Default Address Updated', {
         description: `${address.name}'s address is now your primary dispatch destination.`,
       });
@@ -106,7 +109,7 @@ export default function AddressBookPage() {
             description="You have not added any delivery destinations yet. Save your primary residence or office for expedited checkout."
             actionLabel="Add First Address"
             onAction={() => {
-              router.push('/account/addresses/new');
+              navigateWithProgress(() => router.push('/account/addresses/new'));
             }}
           />
         </div>

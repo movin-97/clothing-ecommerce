@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 import { Lock, Eye, EyeOff, CheckCircle2, ArrowRight } from 'lucide-react';
 import {
   verifyResetCode,
@@ -79,7 +80,7 @@ function ResetPasswordForm({ hasRecoveryCookie }: ResetPasswordClientProps) {
   useEffect(() => {
     if (!isSuccess) return;
     const timer = setTimeout(() => {
-      router.replace('/login?reset=success');
+      navigateWithProgress(() => router.replace('/login?reset=success'));
     }, 2000);
     return () => clearTimeout(timer);
   }, [isSuccess, router]);
@@ -146,9 +147,9 @@ function ResetPasswordForm({ hasRecoveryCookie }: ResetPasswordClientProps) {
           title="Invalid or Expired Link"
           description={codeError}
           retryLabel="Request New Reset Link"
-          onRetry={() => router.push('/forgot-password')}
+          onRetry={() => navigateWithProgress(() => router.push('/forgot-password'))}
           secondaryActionLabel="Return to Sign In"
-          onSecondaryAction={() => router.push('/login')}
+          onSecondaryAction={() => navigateWithProgress(() => router.push('/login'))}
         />
       </div>
     );
@@ -176,7 +177,7 @@ function ResetPasswordForm({ hasRecoveryCookie }: ResetPasswordClientProps) {
               variant="primary"
               size="lg"
               fullWidth
-              onClick={() => router.replace('/login?reset=success')}
+              onClick={() => navigateWithProgress(() => router.replace('/login?reset=success'))}
               rightIcon={<ArrowRight className="h-4 w-4" />}
             >
               Sign In to Your Account

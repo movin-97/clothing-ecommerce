@@ -115,20 +115,18 @@ export function clearUserCartFromStorage(uid: string): void {
 /**
  * Fetch authenticated user cart from Supabase (`user_metadata` & PostgreSQL `carts`/`cart_items`)
  */
-export async function fetchFirestoreCart(uid: string): Promise<CartItem[]> {
+export async function fetchFirestoreCart(
+  uid: string,
+  authenticatedUser?: { id: string; user_metadata?: Record<string, unknown> }
+): Promise<CartItem[]> {
   const cachedItems = loadUserCartFromStorage(uid);
   const supabase = getSupabaseBrowserClient();
   if (!supabase) return cachedItems;
 
   try {
     // 1. Authoritative Supabase Auth user_metadata
-    const { data: userData } = await supabase.auth.getUser();
-    if (
-      userData?.user &&
-      userData.user.id === uid &&
-      Array.isArray(userData.user.user_metadata?.cart)
-    ) {
-      const metaCart = (userData.user.user_metadata.cart as CartItem[]).filter(
+    if (authenticatedUser?.id === uid && Array.isArray(authenticatedUser.user_metadata?.cart)) {
+      const metaCart = (authenticatedUser.user_metadata.cart as CartItem[]).filter(
         (item) =>
           typeof item === 'object' &&
           item !== null &&

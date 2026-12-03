@@ -100,17 +100,20 @@ export function saveUserWishlistToStorage(uid: string, items: WishlistItem[]): v
 /**
  * Fetch authenticated user wishlist from Supabase Auth metadata, tables, or storage cache
  */
-export async function fetchFirestoreWishlist(uid: string): Promise<WishlistItem[]> {
+export async function fetchFirestoreWishlist(
+  uid: string,
+  authenticatedUser?: { id: string; user_metadata?: Record<string, unknown> }
+): Promise<WishlistItem[]> {
   const supabase = getSupabaseBrowserClient();
 
   // 1. Check Supabase Auth user metadata first (cloud persistence attached to user account)
   if (supabase) {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user?.id === uid && Array.isArray(user.user_metadata?.wishlist)) {
-        const metadataItems = user.user_metadata.wishlist as WishlistItem[];
+      if (
+        authenticatedUser?.id === uid &&
+        Array.isArray(authenticatedUser.user_metadata?.wishlist)
+      ) {
+        const metadataItems = authenticatedUser.user_metadata.wishlist as WishlistItem[];
         if (metadataItems.length > 0) {
           saveUserWishlistToStorage(uid, metadataItems);
           return metadataItems;

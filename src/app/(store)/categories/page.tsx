@@ -4,7 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { Breadcrumb } from '@/components/shared';
-import { getAllCategories, FALLBACK_CATEGORIES } from '@/features/products';
+import { FALLBACK_CATEGORIES } from '@/features/products';
+import { getAllCategoriesForRender } from '@/features/products/services/product-server-service';
 
 export const metadata: Metadata = {
   title: 'Wardrobe Categories | Elavin Fashion Hub',
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CategoriesDirectoryPage() {
-  const liveCategories = await getAllCategories();
+  const liveCategories = await getAllCategoriesForRender();
   const sourceCategories =
     liveCategories.length > 0 ? liveCategories : FALLBACK_CATEGORIES;
 

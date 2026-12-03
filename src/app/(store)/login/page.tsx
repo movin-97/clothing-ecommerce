@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 import { Eye, EyeOff, Lock, Mail, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/features/authentication';
 import { getSafeReturnUrl } from '@/features/authentication/components/ProtectedRoute';
@@ -41,7 +42,7 @@ function LoginForm() {
   // If already logged in, navigate to returnUrl
   useEffect(() => {
     if (user) {
-      router.replace(returnUrl);
+      navigateWithProgress(() => router.replace(returnUrl));
     }
   }, [user, router, returnUrl]);
 
@@ -79,7 +80,7 @@ function LoginForm() {
       toast.success('Welcome back to Elavin Fashion Hub', {
         description: 'Successfully signed in to your account.',
       });
-      router.replace(returnUrl);
+      navigateWithProgress(() => router.replace(returnUrl));
     } catch (err) {
       const friendlyMessage = formatAuthError(err);
       setGeneralError(friendlyMessage);

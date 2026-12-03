@@ -3,6 +3,7 @@
 import React, { useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 import { ArrowLeft, Save, Trash2 } from 'lucide-react';
 import { useAuth } from '@/features/authentication';
 import {
@@ -35,7 +36,7 @@ interface FormContentProps {
 
 function EditAddressFormContent({ address, userId }: FormContentProps) {
   const router = useRouter();
-  const { refreshProfile } = useAuth();
+  const { refreshProfile, applyProfileUpdate } = useAuth();
 
   const [name, setName] = useState(address.name);
   const [phone, setPhone] = useState(address.phone);
@@ -112,12 +113,13 @@ function EditAddressFormContent({ address, userId }: FormContentProps) {
     };
 
     try {
-      await saveAddress(userId, updatedAddress);
-      await refreshProfile();
+      const updatedAddresses = await saveAddress(userId, updatedAddress);
+      if (updatedAddresses) applyProfileUpdate(userId, { addresses: updatedAddresses });
+      else await refreshProfile();
       toast.success('Address Updated', {
         description: 'Changes to this delivery destination have been saved.',
       });
-      router.push('/account/addresses');
+      navigateWithProgress(() => router.push('/account/addresses'));
     } catch (err) {
       setGeneralError(formatAuthError(err));
     } finally {
@@ -128,12 +130,13 @@ function EditAddressFormContent({ address, userId }: FormContentProps) {
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      await deleteAddress(userId, address.id);
-      await refreshProfile();
+      const updatedAddresses = await deleteAddress(userId, address.id);
+      if (updatedAddresses) applyProfileUpdate(userId, { addresses: updatedAddresses });
+      else await refreshProfile();
       toast.success('Address Deleted', {
         description: 'Address has been permanently removed.',
       });
-      router.push('/account/addresses');
+      navigateWithProgress(() => router.push('/account/addresses'));
     } catch (err) {
       toast.error('Deletion Failed', {
         description: formatAuthError(err),
@@ -398,7 +401,7 @@ export default function EditAddressPage({
           title="Address Not Found"
           description="The requested delivery address does not exist or may have been removed."
           retryLabel="Return to Address Book"
-          onRetry={() => router.push('/account/addresses')}
+          onRetry={() => navigateWithProgress(() => router.push('/account/addresses'))}
         />
       </div>
     );

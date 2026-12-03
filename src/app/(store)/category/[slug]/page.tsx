@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
-  getCategoryBySlug,
-  getStorefrontProductPage,
-  getVarietiesByCategorySlug,
   type ProductCategorySlug,
 } from '@/features/products';
+import {
+  getCategoryBySlugForRender,
+  getStorefrontProductPageForRender,
+  getVarietiesByCategoryForRender,
+} from '@/features/products/services/product-server-service';
 import { CategoryClientView } from './CategoryClientView';
 
 interface CategoryPageProps {
@@ -17,7 +19,7 @@ export async function generateMetadata({
   params,
 }: CategoryPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const category = await getCategoryBySlug(slug);
+  const category = await getCategoryBySlugForRender(slug);
 
   if (!category) {
     return {
@@ -45,7 +47,7 @@ export default async function CategoryPage({
     params,
     searchParams,
   ]);
-  const category = await getCategoryBySlug(slug);
+  const category = await getCategoryBySlugForRender(slug);
 
   if (!category) {
     notFound();
@@ -53,8 +55,8 @@ export default async function CategoryPage({
 
   const initialVariety = resolvedSearchParams.variety?.trim() || '';
   const [result, varieties] = await Promise.all([
-    getStorefrontProductPage({ categories: [slug as ProductCategorySlug], ...(initialVariety ? { varieties: [initialVariety] } : {}) }, { page: 1 }),
-    getVarietiesByCategorySlug(slug),
+    getStorefrontProductPageForRender({ categories: [slug as ProductCategorySlug], ...(initialVariety ? { varieties: [initialVariety] } : {}) }, { page: 1 }),
+    getVarietiesByCategoryForRender(slug),
   ]);
 
   return (

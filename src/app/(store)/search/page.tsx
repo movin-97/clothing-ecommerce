@@ -1,18 +1,18 @@
 'use client';
 
-import React, { useState, useEffect, useTransition, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 import Link from 'next/link';
 import { Search, X, ArrowRight, SlidersHorizontal } from 'lucide-react';
 import { Breadcrumb, Button } from '@/components/shared';
 import {
-  getStorefrontProductPage,
+  useStorefrontProductPage,
   ProductGrid,
   ProductSortSelect,
   ProductFilterDrawer,
   ProductGridSkeleton,
   ProductPagination,
-  type CatalogProduct,
   type ProductFilterState,
 } from '@/features/products';
 
@@ -38,12 +38,12 @@ function SearchContent({ initialQuery }: SearchContentProps) {
   });
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
-  const [baseProducts, setBaseProducts] = useState<CatalogProduct[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [pageCount, setPageCount] = useState(0);
   const [page, setPage] = useState(1);
-  const [isLoading, setIsLoading] = useState(true);
-  const [, startTransition] = useTransition();
+  const productPage = useStorefrontProductPage(filters, { page });
+  const baseProducts = productPage.data?.products ?? [];
+  const totalCount = productPage.data?.totalCount ?? 0;
+  const pageCount = productPage.data?.pageCount ?? 0;
+  const isLoading = productPage.isPending;
 
   // Debounce input to update URL cleanly
   useEffect(() => {
@@ -54,40 +54,11 @@ function SearchContent({ initialQuery }: SearchContentProps) {
       if (searchQuery.trim() !== initialQuery.trim()) {
         const params = new URLSearchParams();
         if (searchQuery.trim()) params.set('q', searchQuery.trim());
-        router.replace(params.toString() ? `/search?${params.toString()}` : '/search');
+        navigateWithProgress(() => router.replace(params.toString() ? `/search?${params.toString()}` : '/search'));
       }
     }, 300);
     return () => clearTimeout(timer);
   }, [searchQuery, router, initialQuery]);
-
-  // Filters and sorting are applied in PostgreSQL before selecting the page.
-  useEffect(() => {
-    let isCancelled = false;
-    startTransition(async () => {
-      setIsLoading(true);
-      try {
-        const result = await getStorefrontProductPage(filters, { page });
-        if (!isCancelled) {
-          setBaseProducts(result.products);
-          setTotalCount(result.totalCount);
-          setPageCount(result.pageCount);
-          setPage(result.page);
-        }
-      } catch {
-        if (!isCancelled) {
-          setBaseProducts([]);
-        }
-      } finally {
-        if (!isCancelled) {
-          setIsLoading(false);
-        }
-      }
-    });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [filters, page]);
 
   const products = baseProducts;
 
@@ -138,7 +109,7 @@ function SearchContent({ initialQuery }: SearchContentProps) {
       sort: 'recommended',
       searchQuery: '',
     });
-    router.replace('/search');
+    navigateWithProgress(() => router.replace('/search'));
   };
 
   return (

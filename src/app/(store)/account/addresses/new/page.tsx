@@ -3,6 +3,7 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 import { ArrowLeft, Save } from 'lucide-react';
 import { useAuth } from '@/features/authentication';
 import { getSafeReturnUrl } from '@/features/authentication/components/ProtectedRoute';
@@ -31,7 +32,7 @@ function NewAddressForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnUrl = getSafeReturnUrl(searchParams.get('returnUrl'), '/account/addresses');
-  const { user, refreshProfile } = useAuth();
+  const { user, refreshProfile, applyProfileUpdate } = useAuth();
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -106,12 +107,13 @@ function NewAddressForm() {
     };
 
     try {
-      await saveAddress(user.uid, newAddress);
-      await refreshProfile();
+      const updatedAddresses = await saveAddress(user.uid, newAddress);
+      if (updatedAddresses) applyProfileUpdate(user.uid, { addresses: updatedAddresses });
+      else await refreshProfile();
       toast.success('Address Saved', {
         description: 'New delivery destination added to your Address Book.',
       });
-      router.push(returnUrl);
+      navigateWithProgress(() => router.push(returnUrl));
     } catch (err) {
       setGeneralError(formatAuthError(err));
     } finally {

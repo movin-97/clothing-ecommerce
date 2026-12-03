@@ -6,7 +6,7 @@
 // Supabase Auth Integration with Session Persistence
 // ==============================================================================
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import {
   getUserProfile,
@@ -28,6 +28,7 @@ interface AuthContextValue {
   register: typeof registerUser;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  applyProfileUpdate: (uid: string, update: Partial<CustomerUser>) => void;
   reloadUser: () => Promise<void>;
 }
 
@@ -37,13 +38,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<AuthUser | null>(null);
   const [customerProfile, setCustomerProfile] = useState<CustomerUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const activeUserIdRef = useRef<string | null>(null);
+  const userMetadataRef = useRef<Record<string, unknown> | null>(null);
 
   const fetchProfile = useCallback(async (uid: string) => {
     try {
       const profile = await getUserProfile(uid);
-      setCustomerProfile(profile);
+      if (activeUserIdRef.current === uid) setCustomerProfile(profile);
     } catch {
-      setCustomerProfile(null);
+      if (activeUserIdRef.current === uid) setCustomerProfile(null);
     }
   }, []);
 
@@ -52,6 +55,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await fetchProfile(user.id);
     }
   }, [user, fetchProfile]);
+
+  const applyProfileUpdate = useCallback((uid: string, update: Partial<CustomerUser>) => {
+    if (!uid || user?.id !== uid) return;
+    setCustomerProfile((current) =>
+      current?.id === uid ? { ...current, ...update } : current
+    );
+  }, [user?.id]);
 
   const reloadUser = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
@@ -75,51 +85,82 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    // 1. Initial Session Check (strictly ignore staff identities on storefront)
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      const currentUser = session?.user ? formatAuthUser(session.user) : null;
-      if (currentUser?.id) {
-        const isStaff = await checkIsCurrentUserStaff();
-        if (isStaff) {
-          setUser(null);
-          setCustomerProfile(null);
+    let isMounted = true;
+    let identityGeneration = 0;
+
+    // INITIAL_SESSION is the single source of the initial session. Work is
+    // deferred out of Supabase's auth callback to avoid callback deadlocks.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      queueMicrotask(() => {
+        if (!isMounted) return;
+        const currentUser = session?.user ? formatAuthUser(session.user) : null;
+
+        if (!currentUser) {
+          if (activeUserIdRef.current !== null || event === 'INITIAL_SESSION') {
+            identityGeneration += 1;
+            activeUserIdRef.current = null;
+            userMetadataRef.current = null;
+            setUser(null);
+            setCustomerProfile(null);
+          }
           setIsLoading(false);
           return;
         }
-        setUser(currentUser);
-        await fetchProfile(currentUser.id);
-      } else {
-        setUser(null);
-        setCustomerProfile(null);
-      }
-      setIsLoading(false);
-    });
 
-    // 2. Real-time Auth State Change Listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        const currentUser = session?.user ? formatAuthUser(session.user) : null;
-
-        if (currentUser?.id) {
-          const isStaff = await checkIsCurrentUserStaff();
-          if (isStaff) {
-            setUser(null);
-            setCustomerProfile(null);
-            setIsLoading(false);
-            return;
-          }
-          setUser(currentUser);
-          await fetchProfile(currentUser.id);
-        } else {
+        const uid = currentUser.id;
+        if (activeUserIdRef.current !== uid) {
+          const generation = ++identityGeneration;
+          activeUserIdRef.current = uid;
+          userMetadataRef.current = currentUser.user_metadata ?? {};
           setUser(null);
           setCustomerProfile(null);
+          setIsLoading(true);
+          void (async () => {
+            const isStaff = await checkIsCurrentUserStaff(uid);
+            if (!isMounted || generation !== identityGeneration) return;
+            if (isStaff) {
+              activeUserIdRef.current = null;
+              userMetadataRef.current = null;
+              setUser(null);
+              setCustomerProfile(null);
+              setIsLoading(false);
+              return;
+            }
+            setUser(currentUser);
+            await fetchProfile(uid);
+            if (isMounted && generation === identityGeneration) setIsLoading(false);
+          })();
+          return;
         }
 
-        setIsLoading(false);
-      }
-    );
+        // Cart/wishlist persistence updates Auth metadata. They are synchronized
+        // through user-scoped storage and must not replace the identity object or
+        // trigger profile, staff, cart, and wishlist reads in every tab.
+        if (event === 'USER_UPDATED') {
+          const previous = userMetadataRef.current;
+          const next = currentUser.user_metadata ?? {};
+          const cartWishlistOnly =
+            previous !== null &&
+            Object.keys({ ...previous, ...next }).every((key) =>
+              key === 'cart' || key === 'wishlist' || previous[key] === next[key]
+            );
+          userMetadataRef.current = next;
+          if (!cartWishlistOnly) {
+            setUser(currentUser);
+            const displayName =
+              (next.full_name as string | undefined) ||
+              (next.name as string | undefined) ||
+              currentUser.email?.split('@')[0] || '';
+            setCustomerProfile((profile) =>
+              profile?.id === uid ? { ...profile, displayName } : profile
+            );
+          }
+        }
+      });
+    });
 
     return () => {
+      isMounted = false;
       subscription.unsubscribe();
     };
   }, [fetchProfile]);
@@ -140,9 +181,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       register: registerUser,
       logout: handleLogout,
       refreshProfile,
+      applyProfileUpdate,
       reloadUser,
     }),
-    [user, customerProfile, isLoading, handleLogout, refreshProfile, reloadUser]
+    [user, customerProfile, isLoading, handleLogout, refreshProfile, applyProfileUpdate, reloadUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

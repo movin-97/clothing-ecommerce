@@ -532,6 +532,14 @@
 
 ---
 
+## Front Store API Optimization — Phase 3 (Completed)
+
+- **Scope**: Central public storefront caching for product details, listings/filter results, related products, size guides, categories, collections, varieties, and published CMS pages.
+- **Client cache**: Added one TanStack Query v5 provider at the storefront provider boundary. Public query keys include normalized filter sets and all listing dimensions; customer-specific data is excluded.
+- **Server cache**: Next.js Data Cache revalidation is 60 seconds for public catalog reads and 300 seconds for published CMS pages. Warm data has bounded freshness; there is no Admin-triggered invalidation path in this phase.
+- **Verification**: 7 mocked query-cache assertions passed; local browser checks passed for catalog sort reuse, Size Guide modal reuse, 6 public routes, and 9 viewport widths. Full ESLint, TypeScript, and production build passed.
+- **Report**: `docs/audit/PHASE_3_IMPLEMENTATION_REPORT.md`. The prior Search RPC deployment dependency remains unresolved and unchanged.
+
 ## Notes
 
 - **Build command requires `BypassSandbox: true`** — Google Fonts network access needed

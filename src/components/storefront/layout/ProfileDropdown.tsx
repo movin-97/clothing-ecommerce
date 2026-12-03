@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { LogOut, User } from 'lucide-react';
 import { toast } from '@/components/shared';
 import { useAuth } from '@/features/authentication';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 
 interface ProfileDropdownProps {
   compact?: boolean;
@@ -86,7 +87,7 @@ export function ProfileDropdown({ compact = false }: ProfileDropdownProps) {
     try {
       await logout();
       toast.info('Signed Out', { description: 'You have safely ended your client session.' });
-      router.push('/login');
+      navigateWithProgress(() => router.push('/login'));
     } catch {
       toast.error('Sign Out Failed', {
         description: 'Unable to complete sign out. Please try again.',

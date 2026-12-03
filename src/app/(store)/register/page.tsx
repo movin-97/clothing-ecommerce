@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { navigateWithProgress } from '@/lib/navigation-progress';
 import { Eye, EyeOff, Lock, Mail, User as UserIcon, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/features/authentication';
 import { getSafeReturnUrl } from '@/features/authentication/components/ProtectedRoute';
@@ -43,7 +44,7 @@ function RegisterForm() {
   // If already logged in, redirect
   useEffect(() => {
     if (user) {
-      router.replace(returnUrl);
+      navigateWithProgress(() => router.replace(returnUrl));
     }
   }, [user, router, returnUrl]);
 
@@ -129,7 +130,7 @@ function RegisterForm() {
       toast.success('Account created successfully', {
         description: 'A verification link has been sent to your email address.',
       });
-      router.replace('/verify-email');
+      navigateWithProgress(() => router.replace('/verify-email'));
     } catch (err) {
       const friendlyMessage = formatAuthError(err);
       setGeneralError(friendlyMessage);

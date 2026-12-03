@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
-  getCollectionBySlug,
-  getStorefrontProductPage,
-} from '@/features/products';
+  getCollectionBySlugForRender,
+  getStorefrontProductPageForRender,
+} from '@/features/products/services/product-server-service';
 import { CollectionClientView } from './CollectionClientView';
 
 interface CollectionPageProps {
@@ -14,7 +14,7 @@ export async function generateMetadata({
   params,
 }: CollectionPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const collection = await getCollectionBySlug(slug);
+  const collection = await getCollectionBySlugForRender(slug);
 
   if (!collection) {
     return {
@@ -38,13 +38,13 @@ export default async function CollectionDetailPage({
   params,
 }: CollectionPageProps) {
   const { slug } = await params;
-  const collection = await getCollectionBySlug(slug);
+  const collection = await getCollectionBySlugForRender(slug);
 
   if (!collection) {
     notFound();
   }
 
-  const result = await getStorefrontProductPage({}, { page: 1, collectionSlug: slug });
+  const result = await getStorefrontProductPageForRender({}, { page: 1, collectionSlug: slug });
 
   return (
     <CollectionClientView

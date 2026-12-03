@@ -3,10 +3,10 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { Breadcrumb } from '@/components/shared';
-import { getAllCollections } from '@/features/products';
+import { getAllCollectionsForRender } from '@/features/products/services/product-server-service';
 
 export default async function CollectionsOverviewPage() {
-  const collections = await getAllCollections();
+  const collections = await getAllCollectionsForRender();
 
   return (
     <div className="min-h-screen bg-[#FBFBF9] py-8 sm:py-12">
