@@ -24,6 +24,7 @@ interface AuthContextValue {
   customerProfile: CustomerUser | null;
   isLoading: boolean;
   isEmailVerified: boolean;
+  isAnonymous: boolean;
   login: typeof loginUser;
   register: typeof registerUser;
   logout: () => Promise<void>;
@@ -177,6 +178,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       customerProfile,
       isLoading,
       isEmailVerified: Boolean(user?.email_confirmed_at),
+      isAnonymous: Boolean(user?.is_anonymous),
       login: loginUser,
       register: registerUser,
       logout: handleLogout,

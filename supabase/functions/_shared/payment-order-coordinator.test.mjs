@@ -192,7 +192,7 @@ test('webhook duplicate delivery and finalization failure preserve retryability'
   const source = await readFile(new URL('../razorpay-webhook/index.ts', import.meta.url), 'utf8');
   assert.match(source, /uq_payment_events_rzp_event_id|duplicate_event_id/);
   assert.match(source, /insertError\.code === '23505'/);
-  assert.match(source, /finErr \|\| !finalizedOrderId/);
+  assert.match(source, /finErr \|\| !paidOrderId/);
   assert.match(source, /payment_events'\)\s*\.delete\(\)\s*\.eq\('id', eventId\)/);
   assert.match(source, /Order finalization failed; retry delivery\./);
   assert.match(source, /record_checkout_payment_failure/);

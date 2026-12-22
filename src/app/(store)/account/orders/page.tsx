@@ -7,6 +7,7 @@ import { useAuth } from '@/features/authentication';
 import {
   fetchCustomerOrders,
   OrderCard,
+  ClaimGuestOrderCard,
   type CustomerOrder,
   type OrderFilterTab,
 } from '@/features/orders';
@@ -25,15 +26,25 @@ const TABS: { key: OrderFilterTab; label: string }[] = [
 const ORDERS_PER_PAGE = 6;
 
 export default function CustomerOrdersPage() {
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user, isLoading: isAuthLoading, isAnonymous } = useAuth();
   const [activeTab, setActiveTab] = useState<OrderFilterTab>('ALL');
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [invoicesByOrderId, setInvoicesByOrderId] = useState<Record<string, InvoiceRecord>>({});
   const [totalCount, setTotalCount] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
   const [eligibilityClock, setEligibilityClock] = useState(0);
+  const [claimOrderRef, setClaimOrderRef] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const claimParam = params.get('claim')?.trim();
+    if (claimParam) {
+      queueMicrotask(() => setClaimOrderRef(claimParam));
+    }
+  }, []);
 
   const fetchOrdersData = useCallback(async () => {
     if (!user) return;
@@ -164,6 +175,16 @@ export default function CustomerOrdersPage() {
           );
         })}
       </div>
+
+      {/* Secure Guest Order Claiming (Permanent Authenticated Accounts Only) */}
+      {user && !isAnonymous && (
+        <ClaimGuestOrderCard
+          key={claimOrderRef || 'default'}
+          accountEmail={user.email || ''}
+          initialOrderReference={claimOrderRef}
+          onOrderClaimed={fetchOrdersData}
+        />
+      )}
 
       {/* Loading state */}
       {isLoading && (

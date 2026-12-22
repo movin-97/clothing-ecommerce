@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useId, useMemo } from 'react';
 import { Search } from 'lucide-react';
 import { normalizeApprovedFabric } from '../constants/approved-catalog';
+import { CollapsibleFilterSection } from './CollapsibleFilterSection';
 import type {
   CatalogProduct,
   ProductCategorySlug,
@@ -44,6 +45,7 @@ export function ProductFilterSidebar({
   hideVarietyFilter = false,
   className = '',
 }: ProductFilterSidebarProps) {
+  const searchInputId = useId();
   const selectedColors = filters.colors ?? [];
   const selectedVarieties = filters.varieties ?? [];
   const selectedFabrics = filters.fabrics ?? [];
@@ -179,7 +181,7 @@ export function ProductFilterSidebar({
   };
 
   return (
-    <aside aria-label="Catalog filters" className={`space-y-6 ${className}`}>
+    <aside aria-label="Catalog filters" className={`${className}`}>
       {/* Header with Active Count & Clear */}
       <div className="flex items-center justify-between pb-3 border-b border-[#E8E5DF]">
         <div className="flex items-center gap-2">
@@ -203,219 +205,259 @@ export function ProductFilterSidebar({
         )}
       </div>
 
-      {/* Inline Search */}
-      <div className="space-y-2">
-        <label
-          htmlFor="sidebar-catalog-search"
-          className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#55534E] block"
+      {/* Collapsible Filter Sections (All Collapsed by Default) */}
+      <div>
+        {/* Inline Search */}
+        <CollapsibleFilterSection
+          id="search"
+          title="Search Pieces"
+          selectedCount={filters.searchQuery.trim() ? 1 : 0}
+          defaultOpen={false}
         >
-          Search Pieces
-        </label>
-        <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#706E6B]" />
-          <input
-            id="sidebar-catalog-search"
-            type="search"
-            value={filters.searchQuery}
-            onChange={(e) => onFilterChange({ searchQuery: e.target.value })}
-            placeholder="Kurti, fabric, shade, SKU..."
-            className="w-full h-9 pl-8 pr-3 border border-[#E8E5DF] bg-[#FBFBF9] text-xs text-[#141413] placeholder-[#706E6B] focus:border-[#141413] focus:outline-hidden"
-          />
-        </div>
+          <label htmlFor={searchInputId} className="sr-only">
+            Search pieces
+          </label>
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#706E6B]" />
+            <input
+              id={searchInputId}
+              type="search"
+              value={filters.searchQuery}
+              onChange={(e) => onFilterChange({ searchQuery: e.target.value })}
+              placeholder="Kurti, fabric, shade, SKU..."
+              className="w-full h-9 pl-8 pr-3 border border-[#E8E5DF] bg-[#FBFBF9] text-xs text-[#141413] placeholder-[#706E6B] focus:border-[#141413] focus:outline-hidden"
+            />
+          </div>
+        </CollapsibleFilterSection>
+
+        {/* Category Section */}
+        {!hideCategoryFilter && facets.categories.length > 0 && (
+          <CollapsibleFilterSection
+            id="category"
+            title="Category"
+            selectedCount={filters.categories.length}
+            defaultOpen={false}
+          >
+            <fieldset>
+              <legend className="sr-only">Category</legend>
+              <div className="space-y-2">
+                {facets.categories.map((cat) => {
+                  const checked = filters.categories.includes(cat.id);
+                  return (
+                    <label
+                      key={cat.id}
+                      className="flex items-center gap-2.5 text-xs text-[#141413] hover:text-[#9E8975] cursor-pointer select-none transition-colors"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleCategory(cat.id)}
+                        className="h-3.5 w-3.5 rounded-none border-[#E8E5DF] text-[#141413] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#141413]"
+                      />
+                      <span>{cat.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          </CollapsibleFilterSection>
+        )}
+
+        {/* Variety Section (derived from current products) */}
+        {!hideVarietyFilter && facets.varieties.length > 0 && (
+          <CollapsibleFilterSection
+            id="variety"
+            title="Variety"
+            selectedCount={selectedVarieties.length}
+            defaultOpen={false}
+          >
+            <fieldset>
+              <legend className="sr-only">Variety</legend>
+              <div className="space-y-2">
+                {facets.varieties.map((v) => {
+                  const checked = selectedVarieties.includes(v.slug);
+                  return (
+                    <label
+                      key={v.slug}
+                      className="flex items-center gap-2.5 text-xs text-[#141413] hover:text-[#9E8975] cursor-pointer select-none transition-colors"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleVariety(v.slug)}
+                        className="h-3.5 w-3.5 rounded-none border-[#E8E5DF] text-[#141413] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#141413]"
+                      />
+                      <span className="truncate">{v.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          </CollapsibleFilterSection>
+        )}
+
+        {/* Fabric Section (derived from current products) */}
+        {facets.fabrics.length > 0 && (
+          <CollapsibleFilterSection
+            id="fabric"
+            title="Fabric"
+            selectedCount={selectedFabrics.length}
+            defaultOpen={false}
+          >
+            <fieldset>
+              <legend className="sr-only">Fabric</legend>
+              <div className="space-y-2">
+                {facets.fabrics.map((fab) => {
+                  const checked = selectedFabrics.includes(fab);
+                  return (
+                    <label
+                      key={fab}
+                      className="flex items-center gap-2.5 text-xs text-[#141413] hover:text-[#9E8975] cursor-pointer select-none transition-colors"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleFabric(fab)}
+                        className="h-3.5 w-3.5 rounded-none border-[#E8E5DF] text-[#141413] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#141413]"
+                      />
+                      <span className="truncate">{fab}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          </CollapsibleFilterSection>
+        )}
+
+        {/* Color Section (derived exclusively from current products) */}
+        {facets.colors.length > 0 && (
+          <CollapsibleFilterSection
+            id="color"
+            title="Color"
+            selectedCount={selectedColors.length}
+            defaultOpen={false}
+          >
+            <fieldset>
+              <legend className="sr-only">Color</legend>
+              <div className="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-0.5">
+                {facets.colors.map((color) => {
+                  const isSelected = selectedColors.includes(color.name);
+                  return (
+                    <button
+                      key={color.name}
+                      type="button"
+                      onClick={() => toggleColor(color.name)}
+                      aria-pressed={isSelected}
+                      className={`flex items-center gap-2 px-2 py-1.5 text-xs border transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'border-[#141413] bg-[#F4F1EA] font-medium text-[#141413]'
+                          : 'border-[#E8E5DF] bg-white text-[#55534E] hover:border-[#141413] hover:text-[#141413]'
+                      }`}
+                    >
+                      <span
+                        className="h-3 w-3 rounded-full border border-black/15 shrink-0"
+                        style={{ backgroundColor: color.hex }}
+                      />
+                      <span className="truncate">{color.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          </CollapsibleFilterSection>
+        )}
+
+        {/* Size Section */}
+        <CollapsibleFilterSection
+          id="size"
+          title="Size"
+          selectedCount={filters.sizes.length}
+          defaultOpen={false}
+        >
+          <fieldset>
+            <legend className="sr-only">Size</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {facets.sizes.map((size) => {
+                const isSelected = filters.sizes.includes(size);
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => toggleSize(size)}
+                    aria-pressed={isSelected}
+                    className={`min-w-[36px] min-h-[32px] px-2.5 py-1 text-xs font-medium uppercase border transition-all duration-150 cursor-pointer ${
+                      isSelected
+                        ? 'border-[#141413] bg-[#141413] text-white shadow-xs'
+                        : 'border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] hover:border-[#141413]'
+                    }`}
+                  >
+                    {size}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        </CollapsibleFilterSection>
+
+        {/* Price Range Section */}
+        <CollapsibleFilterSection
+          id="price"
+          title="Price (INR)"
+          selectedCount={filters.priceRange ? 1 : 0}
+          defaultOpen={false}
+        >
+          <fieldset>
+            <legend className="sr-only">Price (INR)</legend>
+            <div className="space-y-2">
+              {PRICE_PRESETS.map((preset, idx) => {
+                const isSelected =
+                  (!preset.range && !filters.priceRange) ||
+                  (preset.range &&
+                    filters.priceRange &&
+                    preset.range[0] === filters.priceRange[0] &&
+                    preset.range[1] === filters.priceRange[1]);
+
+                return (
+                  <label
+                    key={idx}
+                    className="flex items-center gap-2.5 text-xs text-[#141413] hover:text-[#9E8975] cursor-pointer select-none transition-colors"
+                  >
+                    <input
+                      type="radio"
+                      name={`price-preset-${searchInputId}`}
+                      checked={Boolean(isSelected)}
+                      onChange={() => setPrice(preset.range)}
+                      className="h-3.5 w-3.5 border-[#E8E5DF] text-[#141413] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#141413]"
+                    />
+                    <span>{preset.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        </CollapsibleFilterSection>
+
+        {/* Availability Section */}
+        <CollapsibleFilterSection
+          id="availability"
+          title="Availability"
+          selectedCount={filters.availability === 'in_stock' ? 1 : 0}
+          defaultOpen={false}
+        >
+          <fieldset>
+            <legend className="sr-only">Availability</legend>
+            <label className="flex items-center gap-2.5 text-xs text-[#141413] hover:text-[#9E8975] cursor-pointer select-none transition-colors">
+              <input
+                type="checkbox"
+                checked={filters.availability === 'in_stock'}
+                onChange={(e) => toggleInStock(e.target.checked)}
+                className="h-3.5 w-3.5 rounded-none border-[#E8E5DF] text-[#141413] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#141413]"
+              />
+              <span>In Stock Only</span>
+            </label>
+          </fieldset>
+        </CollapsibleFilterSection>
       </div>
-
-      {/* Category Section */}
-      {!hideCategoryFilter && facets.categories.length > 0 && (
-        <fieldset className="space-y-3">
-          <legend className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#55534E]">
-            Category
-          </legend>
-          <div className="space-y-2 pt-1">
-            {facets.categories.map((cat) => {
-              const checked = filters.categories.includes(cat.id);
-              return (
-                <label
-                  key={cat.id}
-                  className="flex items-center gap-2.5 text-xs text-[#141413] hover:text-[#9E8975] cursor-pointer select-none transition-colors"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleCategory(cat.id)}
-                    className="h-3.5 w-3.5 rounded-none border-[#E8E5DF] text-[#141413] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#141413]"
-                  />
-                  <span>{cat.label}</span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
-      )}
-
-      {/* Variety Section (derived from current products) */}
-      {!hideVarietyFilter && facets.varieties.length > 0 && (
-        <fieldset className="space-y-3">
-          <legend className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#55534E]">
-            Variety
-          </legend>
-          <div className="space-y-2 pt-1">
-            {facets.varieties.map((v) => {
-              const checked = selectedVarieties.includes(v.slug);
-              return (
-                <label
-                  key={v.slug}
-                  className="flex items-center gap-2.5 text-xs text-[#141413] hover:text-[#9E8975] cursor-pointer select-none transition-colors"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleVariety(v.slug)}
-                    className="h-3.5 w-3.5 rounded-none border-[#E8E5DF] text-[#141413] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#141413]"
-                  />
-                  <span className="truncate">{v.name}</span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
-      )}
-
-      {/* Fabric Section (derived from current products) */}
-      {facets.fabrics.length > 0 && (
-        <fieldset className="space-y-3">
-          <legend className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#55534E]">
-            Fabric
-          </legend>
-          <div className="space-y-2 pt-1">
-            {facets.fabrics.map((fab) => {
-              const checked = selectedFabrics.includes(fab);
-              return (
-                <label
-                  key={fab}
-                  className="flex items-center gap-2.5 text-xs text-[#141413] hover:text-[#9E8975] cursor-pointer select-none transition-colors"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleFabric(fab)}
-                    className="h-3.5 w-3.5 rounded-none border-[#E8E5DF] text-[#141413] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#141413]"
-                  />
-                  <span className="truncate">{fab}</span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
-      )}
-
-      {/* Color Section (derived exclusively from current products) */}
-      {facets.colors.length > 0 && (
-        <fieldset className="space-y-3">
-          <legend className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#55534E]">
-            Color
-          </legend>
-          <div className="grid grid-cols-2 gap-2 pt-1 max-h-56 overflow-y-auto pr-0.5">
-            {facets.colors.map((color) => {
-              const isSelected = selectedColors.includes(color.name);
-              return (
-                <button
-                  key={color.name}
-                  type="button"
-                  onClick={() => toggleColor(color.name)}
-                  aria-pressed={isSelected}
-                  className={`flex items-center gap-2 px-2 py-1.5 text-xs border transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'border-[#141413] bg-[#F4F1EA] font-medium text-[#141413]'
-                      : 'border-[#E8E5DF] bg-white text-[#55534E] hover:border-[#141413] hover:text-[#141413]'
-                  }`}
-                >
-                  <span
-                    className="h-3 w-3 rounded-full border border-black/15 shrink-0"
-                    style={{ backgroundColor: color.hex }}
-                  />
-                  <span className="truncate">{color.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-      )}
-
-      {/* Size Section */}
-      <fieldset className="space-y-3">
-        <legend className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#55534E]">
-          Size
-        </legend>
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {facets.sizes.map((size) => {
-            const isSelected = filters.sizes.includes(size);
-            return (
-              <button
-                key={size}
-                type="button"
-                onClick={() => toggleSize(size)}
-                aria-pressed={isSelected}
-                className={`min-w-[36px] min-h-[32px] px-2.5 py-1 text-xs font-medium uppercase border transition-all duration-150 cursor-pointer ${
-                  isSelected
-                    ? 'border-[#141413] bg-[#141413] text-white shadow-xs'
-                    : 'border-[#E8E5DF] bg-[#FFFFFF] text-[#141413] hover:border-[#141413]'
-                }`}
-              >
-                {size}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      {/* Price Range Section */}
-      <fieldset className="space-y-3">
-        <legend className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#55534E]">
-          Price (INR)
-        </legend>
-        <div className="space-y-2 pt-1">
-          {PRICE_PRESETS.map((preset, idx) => {
-            const isSelected =
-              (!preset.range && !filters.priceRange) ||
-              (preset.range &&
-                filters.priceRange &&
-                preset.range[0] === filters.priceRange[0] &&
-                preset.range[1] === filters.priceRange[1]);
-
-            return (
-              <label
-                key={idx}
-                className="flex items-center gap-2.5 text-xs text-[#141413] hover:text-[#9E8975] cursor-pointer select-none transition-colors"
-              >
-                <input
-                  type="radio"
-                  name="price-preset"
-                  checked={Boolean(isSelected)}
-                  onChange={() => setPrice(preset.range)}
-                  className="h-3.5 w-3.5 border-[#E8E5DF] text-[#141413] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#141413]"
-                />
-                <span>{preset.label}</span>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      {/* Availability Section */}
-      <fieldset className="space-y-3 pt-2 border-t border-[#E8E5DF]">
-        <legend className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#55534E]">
-          Availability
-        </legend>
-        <label className="flex items-center gap-2.5 text-xs text-[#141413] hover:text-[#9E8975] cursor-pointer select-none transition-colors pt-1">
-          <input
-            type="checkbox"
-            checked={filters.availability === 'in_stock'}
-            onChange={(e) => toggleInStock(e.target.checked)}
-            className="h-3.5 w-3.5 rounded-none border-[#E8E5DF] text-[#141413] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#141413]"
-          />
-          <span>In Stock Only</span>
-        </label>
-      </fieldset>
     </aside>
   );
 }

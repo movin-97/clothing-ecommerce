@@ -26,6 +26,8 @@ import {
   ExternalLink,
   Ban,
   Package,
+  Copy,
+  Check,
 } from 'lucide-react';
 import {
   AdminPageHeader,
@@ -79,6 +81,35 @@ export default function AdminOrderDetailPage() {
   const [cancelReason, setCancelReason] = useState<string>('');
   const [cancelReasonError, setCancelReasonError] = useState<string | null>(null);
   const [isInitiatingRefund, setIsInitiatingRefund] = useState<boolean>(false);
+
+  // Order Reference Copy state
+  const [copiedRef, setCopiedRef] = useState<boolean>(false);
+  const [copyRefError, setCopyRefError] = useState<string | null>(null);
+
+  const handleCopyOrderReference = async (referenceId: string) => {
+    setCopyRefError(null);
+    if (!referenceId) {
+      setCopyRefError('Order reference ID is unavailable.');
+      return;
+    }
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+        throw new Error('Clipboard API unavailable');
+      }
+      await navigator.clipboard.writeText(referenceId);
+      setCopiedRef(true);
+      toast.success('Order reference copied', {
+        description: `Copied ${referenceId} to clipboard.`,
+      });
+      window.setTimeout(() => setCopiedRef(false), 2500);
+    } catch {
+      setCopiedRef(false);
+      setCopyRefError('Unable to copy automatically. Please select and copy the reference ID manually.');
+      toast.error('Copy Failed', {
+        description: 'Clipboard access was denied. Please copy the Order Reference manually.',
+      });
+    }
+  };
 
   const loadOrderDetail = useCallback(async () => {
     setIsLoading(true);
@@ -320,6 +351,52 @@ export default function AdminOrderDetailPage() {
           </div>
         }
       />
+
+      {/* Canonical Customer-Facing Order Reference Copy Card */}
+      <section
+        aria-label="Customer order reference"
+        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white border border-[#E8E5DF] px-4 py-3.5"
+      >
+        <div className="space-y-0.5 min-w-0">
+          <p className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#706E6B]">
+            Order Reference
+          </p>
+          <p
+            data-testid="admin-order-reference-id"
+            className="font-mono text-base sm:text-lg font-semibold text-[#141413] tracking-wide break-all select-all"
+          >
+            {order.orderNumber}
+          </p>
+          {copyRefError && (
+            <p role="alert" className="text-[11px] text-[#991B1B] mt-1">
+              {copyRefError}
+            </p>
+          )}
+          {copiedRef && !copyRefError && (
+            <p role="status" className="text-[11px] text-emerald-700 mt-1">
+              Order reference copied
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => handleCopyOrderReference(order.orderNumber)}
+          aria-label={`Copy Order Reference ID ${order.orderNumber}`}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] border border-[#141413] bg-[#FBFBF9] text-[#141413] text-xs uppercase tracking-wider font-medium hover:bg-[#141413] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] focus-visible:ring-offset-2 transition-colors cursor-pointer shrink-0"
+        >
+          {copiedRef ? (
+            <>
+              <Check className="h-3.5 w-3.5" />
+              <span>Copied</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5" />
+              <span>Copy Reference ID</span>
+            </>
+          )}
+        </button>
+      </section>
 
       {['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'RTO_INITIATED', 'RTO_DELIVERED'].includes(order.orderStatus) && (
         <div className="px-4 py-2.5 bg-[#F4F1EA] border border-[#E8E5DF] text-xs text-[#141413]">

@@ -29,6 +29,10 @@ import {
   createRazorpayOrder,
   verifyRazorpayPayment,
 } from '@/features/checkout';
+import {
+  GuestAddressForm,
+  type GuestAddressPayload,
+} from '@/features/checkout/components/GuestAddressForm';
 import type {
   CheckoutFlowState,
   CreateOrderFunctionResult,
@@ -403,7 +407,7 @@ function PriceSummary({
 // ---------------------------------------------------------------------------
 export default function CheckoutClientView() {
   const router = useRouter();
-  const { user, customerProfile, isLoading: isAuthLoading } = useAuth();
+  const { user, customerProfile, isLoading: isAuthLoading, isAnonymous } = useAuth();
   const {
     items,
     appliedCoupon,
@@ -426,6 +430,9 @@ export default function CheckoutClientView() {
   );
 
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const [guestAddress, setGuestAddress] = useState<GuestAddressPayload | null>(null);
+  const [isStartingGuest, setIsStartingGuest] = useState(false);
+  const [guestAuthError, setGuestAuthError] = useState<string | null>(null);
   const [flowState, setFlowState] = useState<CheckoutFlowState>('ready');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [shippingQuote, setShippingQuote] = useState<ShippingQuoteResult | null>(null);
@@ -441,11 +448,14 @@ export default function CheckoutClientView() {
   }, [flowState]);
 
   const selectedAddress = useMemo(() => {
+    if (isAnonymous) {
+      return guestAddress;
+    }
     if (selectedAddressId) {
       return addresses.find((a) => a.id === selectedAddressId) ?? defaultAddress;
     }
     return defaultAddress;
-  }, [addresses, selectedAddressId, defaultAddress]);
+  }, [isAnonymous, guestAddress, addresses, selectedAddressId, defaultAddress]);
 
   const checkoutSessionIdRef = useRef<string>(
     typeof window !== 'undefined'
@@ -558,19 +568,43 @@ export default function CheckoutClientView() {
     ? authoritativePricing.totals
     : estimatedTotals;
 
-  // Auth redirect - priority 1: guest must log in to checkout
-  useEffect(() => {
-    if (!isAuthLoading && !user) {
-      navigateWithProgress(() => router.push('/login?returnUrl=/checkout'));
-    }
-  }, [user, isAuthLoading, router]);
-
-  // Empty cart redirect - priority 2: authenticated customer with empty bag returned to bag (wait for cart to hydrate and finish syncing)
+  // Guest-first checkout: unauthenticated shoppers choose Guest or Sign In below.
+  // Empty cart redirect for authenticated customer with empty bag returned to bag.
   useEffect(() => {
     if (!isAuthLoading && !isCartLoading && !isCartSyncing && user && items.length === 0 && flowStateRef.current !== 'verified') {
       navigateWithProgress(() => router.push('/bag'));
     }
   }, [items.length, isAuthLoading, isCartLoading, isCartSyncing, user, router]);
+
+  const handleContinueAsGuest = useCallback(async () => {
+    if (isStartingGuest) return;
+    setGuestAuthError(null);
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setGuestAuthError('Checkout service is temporarily unavailable. Please try again.');
+      return;
+    }
+    setIsStartingGuest(true);
+    try {
+      // Reuse an existing anonymous session if one is already active
+      const { data: existingSessionData } = await supabase.auth.getSession();
+      const existingUser = existingSessionData?.session?.user;
+      if (existingUser && existingUser.is_anonymous === true) {
+        return;
+      }
+
+      const { data, error } = await supabase.auth.signInAnonymously();
+      if (error || !data?.user || !data?.session || data.user.is_anonymous !== true) {
+        setGuestAuthError(
+          'Unable to start guest checkout right now. Please try again or sign in to your account.'
+        );
+      }
+    } catch {
+      setGuestAuthError('Unable to start guest checkout right now. Please try again.');
+    } finally {
+      setIsStartingGuest(false);
+    }
+  }, [isStartingGuest]);
 
   const handleAddressSelect = useCallback((address: AddressObjectGlobal) => {
     setSelectedAddressId(address.id);
@@ -714,6 +748,11 @@ export default function CheckoutClientView() {
     const customerPhone = customerProfile?.phoneNumber?.trim() || selectedAddress?.phone?.trim() || '';
     const validContact = customerPhone.length >= 10 ? customerPhone : undefined;
 
+    const guestEmail =
+      isAnonymous && 'email' in selectedAddress && typeof selectedAddress.email === 'string'
+        ? selectedAddress.email.trim().toLowerCase()
+        : undefined;
+
     const options: RazorpayOptions = {
       key: razorpayKeyId,
       amount: orderData.amount,
@@ -723,7 +762,7 @@ export default function CheckoutClientView() {
       ...(isValidRazorpayOrderId ? { order_id: orderData.razorpayOrderId } : {}),
       prefill: {
         name: user.displayName || selectedAddress.name || undefined,
-        email: user.email ?? undefined,
+        email: guestEmail || user.email || undefined,
         contact: validContact,
       },
       theme: { color: '#141413' },
@@ -876,6 +915,7 @@ export default function CheckoutClientView() {
     }
   }, [
     user,
+    isAnonymous,
     selectedAddress,
     appliedCoupon?.code,
     pricingKey,
@@ -888,12 +928,81 @@ export default function CheckoutClientView() {
   ]);
 
   // ---------------------------------------------------------------------------
-  // Loading / redirect states
+  // Loading / Guest-First Entry Gate
   // ---------------------------------------------------------------------------
-  if (isAuthLoading || isCartLoading || isCartSyncing || (!user && !isAuthLoading)) {
+  if (isAuthLoading || isCartLoading || isCartSyncing) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <Spinner size="lg" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-[#FBFBF9] py-12 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl space-y-6">
+          <Breadcrumb
+            items={[
+              { label: 'Home', href: '/' },
+              { label: 'Shopping Bag', href: '/bag' },
+              { label: 'Checkout' },
+            ]}
+          />
+          <div className="border-b border-[#E8E5DF] pb-4">
+            <h1 className="font-serif text-3xl font-normal text-[#141413]">Secure Checkout</h1>
+            <p className="mt-1 text-xs text-[#706E6B] flex items-center gap-1.5">
+              <Shield className="h-3.5 w-3.5 text-[#9E8975]" />
+              256-bit SSL encrypted · Powered by Razorpay
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="border border-[#141413] bg-white p-6 space-y-4 flex flex-col justify-between">
+              <div className="space-y-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9E8975]">
+                  Fastest Option
+                </p>
+                <h2 className="font-serif text-xl text-[#141413]">Continue as Guest</h2>
+                <p className="text-xs text-[#55534E] leading-relaxed">
+                  Complete your purchase without creating an account. You can track your order anytime or save your account afterwards.
+                </p>
+              </div>
+              <div className="space-y-2">
+                {guestAuthError && <p className="text-xs text-[#991B1B]">{guestAuthError}</p>}
+                <Button
+                  variant="primary"
+                  fullWidth
+                  size="lg"
+                  isLoading={isStartingGuest}
+                  onClick={() => void handleContinueAsGuest()}
+                >
+                  Continue as Guest
+                </Button>
+              </div>
+            </div>
+
+            <div className="border border-[#E8E5DF] bg-white p-6 space-y-4 flex flex-col justify-between">
+              <div className="space-y-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9E8975]">
+                  Returning Client
+                </p>
+                <h2 className="font-serif text-xl text-[#141413]">Sign In to Existing Account</h2>
+                <p className="text-xs text-[#55534E] leading-relaxed">
+                  Access your saved delivery addresses, order history, and wishlist. Your shopping bag will be preserved.
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                fullWidth
+                size="lg"
+                onClick={() => navigateWithProgress(() => router.push('/login?returnUrl=/checkout'))}
+              >
+                Sign In to Existing Account
+              </Button>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -977,12 +1086,19 @@ export default function CheckoutClientView() {
                 </h2>
               </div>
 
-              <AddressSelection
-                addresses={addresses}
-                selectedAddress={selectedAddress}
-                onSelect={handleAddressSelect}
-                onAddNew={handleAddNewAddress}
-              />
+              {isAnonymous ? (
+                <GuestAddressForm
+                  value={guestAddress}
+                  onChange={setGuestAddress}
+                />
+              ) : (
+                <AddressSelection
+                  addresses={addresses}
+                  selectedAddress={selectedAddress}
+                  onSelect={handleAddressSelect}
+                  onAddNew={handleAddNewAddress}
+                />
+              )}
             </section>
 
             {/* Step 2: Order Review */}

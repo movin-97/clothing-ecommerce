@@ -7,10 +7,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { captureWithClaim } from '../_shared/capture-coordinator.ts';
 import { isExactPaiseMatch, rupeesToPaise } from '../_shared/checkout-money.ts';
+import { buildCorsHeaders } from '../_shared/cors.ts';
 
 export const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://elavinfashionhub.elavintechsolution.in',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Vary': 'Origin',
 };
 
 interface VerifyPaymentPayload {
@@ -129,6 +131,7 @@ async function captureCheckoutPayment(
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req);
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }

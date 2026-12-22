@@ -6,11 +6,13 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'https://esm.sh/pdf-lib@1.17.1';
+import { buildCorsHeaders } from '../_shared/cors.ts';
 
 export const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://elavinfashionhub.elavintechsolution.in',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Expose-Headers': 'Content-Disposition',
+  'Vary': 'Origin',
 };
 
 interface SnapshotAddress {
@@ -593,6 +595,7 @@ async function renderInvoicePdf(snapshot: CanonicalSnapshot): Promise<Uint8Array
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req, { 'Access-Control-Expose-Headers': 'Content-Disposition' });
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }

@@ -14,10 +14,12 @@ import {
   type CheckoutOrderClaim,
   type GatewayOrderRecord,
 } from '../_shared/payment-order-coordinator.ts';
+import { buildCorsHeaders } from '../_shared/cors.ts';
 
 export const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://elavinfashionhub.elavintechsolution.in',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Vary': 'Origin',
 };
 
 interface OrderItemSnapshot {
@@ -93,6 +95,7 @@ interface CreateOrderPayload {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req);
   // 1. Preflight CORS
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -573,9 +576,11 @@ Deno.serve(async (req) => {
 
     // Normalize delivery address snapshot so all naming variants are captured
     const rawAddr = payload.deliveryAddress as Record<string, unknown>;
+    const normalizedEmail = rawAddr.email ? String(rawAddr.email).trim().toLowerCase() : '';
     const normalizedDeliveryAddress = {
       id: String(rawAddr.id || crypto.randomUUID()),
       name: String(rawAddr.name || rawAddr.recipient_name || 'Valued Client'),
+      ...(normalizedEmail ? { email: normalizedEmail } : {}),
       phone: String(rawAddr.phone || rawAddr.phoneNumber || rawAddr.phone_number || ''),
       addressLine1: String(rawAddr.addressLine1 || rawAddr.address_line1 || ''),
       addressLine2: rawAddr.addressLine2
@@ -681,6 +686,44 @@ Deno.serve(async (req) => {
       });
       if (error) console.error('[createRazorpayOrder] Checkout claim release failed.');
     };
+
+    const isGuestOrder = Boolean(user.is_anonymous);
+    const guestContactEmail = String(
+      (payload.deliveryAddress as unknown as Record<string, unknown>)?.email || user.email || ''
+    )
+      .trim()
+      .toLowerCase();
+    const guestContactPhone = String(
+      (payload.deliveryAddress as unknown as Record<string, unknown>)?.phone ||
+        (payload.deliveryAddress as unknown as Record<string, unknown>)?.phoneNumber ||
+        ''
+    ).replace(/\D/g, '').slice(-10);
+
+    if (isGuestOrder) {
+      if (!guestContactEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestContactEmail)) {
+        await releaseOrderClaim();
+        return checkoutValidationError(
+          'INVALID_GUEST_EMAIL',
+          'Please enter a valid email address for order confirmation and tracking.'
+        );
+      }
+      if (guestContactPhone.length !== 10) {
+        await releaseOrderClaim();
+        return checkoutValidationError(
+          'INVALID_GUEST_PHONE',
+          'Please enter a valid 10-digit mobile number for delivery updates.'
+        );
+      }
+      const { error: guestMetaError } = await supabaseAdmin.rpc('set_checkout_session_guest_metadata', {
+        p_session_id: sessionId,
+        p_is_guest: true,
+        p_email: guestContactEmail,
+        p_phone: guestContactPhone,
+      });
+      if (guestMetaError) {
+        console.warn('[createRazorpayOrder] Failed to persist guest metadata on session.');
+      }
+    }
 
     if (appliedCouponCode) {
       const { data: reservation, error: reservationError } = await supabaseAdmin.rpc(

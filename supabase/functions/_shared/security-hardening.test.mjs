@@ -80,3 +80,40 @@ test('.gitignore ignores .env and .env.* while keeping .env.example', () => {
   assert.match(src, /^\.env\.\*$/m);
   assert.match(src, /^!\.env\.example$/m);
 });
+
+test('src/proxy.ts enforces server-side session refresh and /admin + /account guards', () => {
+  const src = read('src/proxy.ts');
+  assert.match(src, /export async function proxy\(request: NextRequest\)/);
+  assert.match(src, /supabase\.auth\.getUser\(\)/);
+  assert.match(src, /pathname\.startsWith\('\/admin'\) && pathname !== '\/admin\/login'/);
+  assert.match(src, /from\('staff_roles'\)/);
+  assert.match(src, /pathname\.startsWith\('\/account'\) && !user/);
+});
+
+test('authenticated Edge Functions use exact-origin buildCorsHeaders helper instead of wildcard', () => {
+  const helper = read('supabase/functions/_shared/cors.ts');
+  assert.match(helper, /export function buildCorsHeaders/);
+  assert.match(helper, /ALLOWED_ORIGIN/);
+  for (const fn of [
+    'create-razorpay-order',
+    'verify-razorpay-payment',
+    'process-razorpay-refund',
+    'sync-razorpay-payment',
+    'invite-staff-member',
+    'download-invoice-pdf',
+  ]) {
+    const src = read(`supabase/functions/${fn}/index.ts`);
+    assert.match(src, /buildCorsHeaders\(req/, `${fn} must call buildCorsHeaders(req)`);
+    assert.doesNotMatch(src, /'Access-Control-Allow-Origin': '\*'/, `${fn} must not use wildcard CORS`);
+  }
+});
+
+test('brand-assets disallows SVG uploads and store_settings restricts public SELECT keys', () => {
+  const storage = read('src/lib/supabase/storage.ts');
+  assert.doesNotMatch(storage, /image\/svg\+xml/);
+  const cfg = read('supabase/config.toml');
+  assert.doesNotMatch(cfg, /image\/svg\+xml/);
+  const sql = read('supabase/migrations/20261222000001_security_audit_rls_hardening.sql');
+  assert.match(sql, /key IN \('general', 'shipping', 'tax'\)/);
+  assert.match(sql, /WHERE id = 'brand-assets'/);
+});

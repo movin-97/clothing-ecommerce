@@ -176,8 +176,35 @@ REVOKE EXECUTE ON FUNCTION public.has_permission(TEXT, UUID) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION public.has_permission(UUID, TEXT) FROM PUBLIC, anon;
 
 -- ------------------------------------------------------------------------------
--- 5. SEC-020: Revoke Legacy 2-Arg increment_coupon_usage(UUID, UUID)
+-- 5. SEC-020: Revoke Legacy 2-Arg increment_coupon_usage(UUID, UUID) if present
 -- ------------------------------------------------------------------------------
-REVOKE ALL ON FUNCTION public.increment_coupon_usage(UUID, UUID) FROM PUBLIC, anon, authenticated;
+DO $$
+BEGIN
+    IF to_regprocedure('public.increment_coupon_usage(uuid, uuid)') IS NOT NULL THEN
+        EXECUTE 'REVOKE ALL ON FUNCTION public.increment_coupon_usage(UUID, UUID) FROM PUBLIC, anon, authenticated';
+    END IF;
+END;
+$$;
+
+-- ------------------------------------------------------------------------------
+-- 6. SEC-023: Remove SVG From brand-assets Bucket (Stored XSS Mitigation)
+-- ------------------------------------------------------------------------------
+UPDATE storage.buckets
+SET allowed_mime_types = ARRAY['image/png', 'image/webp']::text[]
+WHERE id = 'brand-assets';
+
+-- ------------------------------------------------------------------------------
+-- 7. SEC-024: Restrict Public SELECT on store_settings to Public Keys Only
+-- ------------------------------------------------------------------------------
+DROP POLICY IF EXISTS "Public read general settings" ON public.store_settings;
+
+CREATE POLICY "store_settings_select_public_keys"
+    ON public.store_settings
+    FOR SELECT
+    TO public
+    USING (
+        key IN ('general', 'shipping', 'tax')
+        OR public.is_staff(auth.uid())
+    );
 
 NOTIFY pgrst, 'reload schema';

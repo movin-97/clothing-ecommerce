@@ -12,6 +12,7 @@ export * from './hooks/use-storefront-product-page';
 
 export { ProductGrid } from './components/ProductGrid';
 export { ProductFilterSidebar } from './components/ProductFilterSidebar';
+export { CollapsibleFilterSection } from './components/CollapsibleFilterSection';
 export { ProductFilterDrawer } from './components/ProductFilterDrawer';
 export { ProductSortSelect } from './components/ProductSortSelect';
 export { ProductGallery } from './components/ProductGallery';

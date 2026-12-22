@@ -40,7 +40,7 @@ export const STORAGE_CONFIG: Record<StorageBucket, StorageBucketConfig> = {
     id: STORAGE_BUCKETS.BRAND_ASSETS,
     isPublic: true,
     maxSizeBytes: 5 * 1024 * 1024, // 5 MB
-    allowedMimeTypes: ['image/svg+xml', 'image/png', 'image/webp'],
+    allowedMimeTypes: ['image/png', 'image/webp'],
   },
   [STORAGE_BUCKETS.USER_UPLOADS]: {
     id: STORAGE_BUCKETS.USER_UPLOADS,

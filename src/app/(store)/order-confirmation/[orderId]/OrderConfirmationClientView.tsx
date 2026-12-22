@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/features/authentication';
 import { fetchOrderById } from '@/features/checkout';
+import { PostPurchaseAccountCard } from '@/features/checkout/components/PostPurchaseAccountCard';
 import type { OrderDocument, OrderPaymentStatus } from '@/features/checkout';
 import { Button, Spinner, Breadcrumb } from '@/components/shared';
 
@@ -103,7 +104,7 @@ export default function OrderConfirmationClientView() {
   const router = useRouter();
   const params = useParams<{ orderId: string }>();
   const orderId = params.orderId;
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user, isLoading: isAuthLoading, isAnonymous, reloadUser } = useAuth();
 
   const [order, setOrder] = useState<OrderDocument | null>(null);
   const [fetchState, setFetchState] = useState<'loading' | 'error' | 'not-found' | 'ready'>('loading');
@@ -458,13 +459,26 @@ export default function OrderConfirmationClientView() {
           </div>
         )}
 
+        {/* Optional Post-Purchase Account Creation (Anonymous Guests Only) */}
+        {isPaid && isAnonymous && (
+          <PostPurchaseAccountCard
+            orderId={order.id}
+            defaultEmail={
+              typeof (order.deliveryAddress as unknown as Record<string, unknown>)?.email === 'string'
+                ? String((order.deliveryAddress as unknown as Record<string, unknown>).email)
+                : ''
+            }
+            onConverted={reloadUser}
+          />
+        )}
+
         {/* Direct Action: View Order Details & Live Tracking */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
           <Link
-            href={`/account/orders/${order.id}`}
+            href={isAnonymous ? '/track-order' : `/account/orders/${order.id}`}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#141413] text-white text-xs uppercase tracking-wider font-medium hover:bg-[#9E8975] transition-colors"
           >
-            <span>View Order Details & Live Tracking</span>
+            <span>{isAnonymous ? 'Track This Order Anytime' : 'View Order Details & Live Tracking'}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
           <Link

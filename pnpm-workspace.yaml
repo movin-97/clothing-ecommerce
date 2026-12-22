@@ -1,3 +1,6 @@
 allowBuilds:
   '@firebase/util': true
   protobufjs: true
+overrides:
+  cross-spawn: '>=7.1.1'
+  'minimatch@>=7': '>=11.0.8'

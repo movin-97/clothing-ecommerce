@@ -34,9 +34,24 @@ import {
 import { useStaffAuth } from '@/features/admin/context/StaffAuthContext';
 import {
   fetchAdminOrders,
+  fetchAdminOrderDateSummaries,
   type AdminOrderListItem,
+  type AdminOrderDateSummary,
+  type AdminOrderCustomerTypeFilter,
 } from '@/features/admin/services/admin-order-service';
+import {
+  validateCustomDateRange,
+  type OrderDatePreset,
+  type OrderDateSummaryKey,
+} from '@/features/admin/utils/order-date-range';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
+
+const DATE_SUMMARY_CARDS: Array<{ key: OrderDateSummaryKey; title: string }> = [
+  { key: 'TODAY', title: 'Today' },
+  { key: 'YESTERDAY', title: 'Yesterday' },
+  { key: 'THIS_WEEK', title: 'This Week' },
+  { key: 'THIS_MONTH', title: 'This Month' },
+];
 
 export default function AdminOrdersPage() {
   const router = useRouter();
@@ -52,6 +67,22 @@ export default function AdminOrdersPage() {
   const [search, setSearch] = useState<string>('');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
   const [selectedPaymentStatus, setSelectedPaymentStatus] = useState<string>('ALL');
+  const [selectedCustomerType, setSelectedCustomerType] =
+    useState<AdminOrderCustomerTypeFilter>('ALL');
+  const [datePreset, setDatePreset] = useState<OrderDatePreset>('ALL');
+  const [customStartDate, setCustomStartDate] = useState<string>('');
+  const [customEndDate, setCustomEndDate] = useState<string>('');
+  const [dateSummaries, setDateSummaries] = useState<
+    Record<OrderDateSummaryKey, AdminOrderDateSummary> | null
+  >(null);
+
+  const customDateValidation =
+    datePreset === 'CUSTOM' && (customStartDate || customEndDate)
+      ? validateCustomDateRange(customStartDate, customEndDate)
+      : { valid: true };
+  const isCustomDateIncompleteOrInvalid =
+    datePreset === 'CUSTOM' &&
+    (!customStartDate || !customEndDate || !customDateValidation.valid);
 
   const [kpis, setKpis] = useState<{
     totalOrders: number;
@@ -76,17 +107,29 @@ export default function AdminOrdersPage() {
       setError(null);
 
       try {
-        const result = await fetchAdminOrders({
-          page: targetPage,
-          pageSize,
-          search,
-          status: selectedStatus,
-          paymentStatus: selectedPaymentStatus,
-        });
+        const effectivePreset: OrderDatePreset = isCustomDateIncompleteOrInvalid
+          ? 'ALL'
+          : datePreset;
+
+        const [result, summaries] = await Promise.all([
+          fetchAdminOrders({
+            page: targetPage,
+            pageSize,
+            search,
+            status: selectedStatus,
+            paymentStatus: selectedPaymentStatus,
+            customerType: selectedCustomerType,
+            datePreset: effectivePreset,
+            startDate: customStartDate,
+            endDate: customEndDate,
+          }),
+          fetchAdminOrderDateSummaries().catch(() => null),
+        ]);
 
         setOrders(result.orders);
         setTotalCount(result.totalCount);
         setKpis(result.kpis);
+        if (summaries) setDateSummaries(summaries);
       } catch (err: unknown) {
         console.error('[AdminOrders] Load error:', err);
         setError('Failed to retrieve sales orders from Supabase.');
@@ -95,23 +138,43 @@ export default function AdminOrdersPage() {
         setIsRefreshing(false);
       }
     },
-    [page, pageSize, search, selectedStatus, selectedPaymentStatus]
-  );
-
-  useEffect(() => {
-    let isMounted = true;
-    fetchAdminOrders({
+    [
       page,
       pageSize,
       search,
-      status: selectedStatus,
-      paymentStatus: selectedPaymentStatus,
-    })
-      .then((res) => {
+      selectedStatus,
+      selectedPaymentStatus,
+      selectedCustomerType,
+      datePreset,
+      customStartDate,
+      customEndDate,
+      isCustomDateIncompleteOrInvalid,
+    ]
+  );
+
+  useEffect(() => {
+    if (isCustomDateIncompleteOrInvalid) return;
+    let isMounted = true;
+    Promise.all([
+      fetchAdminOrders({
+        page,
+        pageSize,
+        search,
+        status: selectedStatus,
+        paymentStatus: selectedPaymentStatus,
+        customerType: selectedCustomerType,
+        datePreset,
+        startDate: customStartDate,
+        endDate: customEndDate,
+      }),
+      fetchAdminOrderDateSummaries().catch(() => null),
+    ])
+      .then(([res, summaries]) => {
         if (!isMounted) return;
         setOrders(res.orders);
         setTotalCount(res.totalCount);
         setKpis(res.kpis);
+        if (summaries) setDateSummaries(summaries);
         setIsLoading(false);
       })
       .catch((err) => {
@@ -124,7 +187,18 @@ export default function AdminOrdersPage() {
     return () => {
       isMounted = false;
     };
-  }, [page, pageSize, search, selectedStatus, selectedPaymentStatus]);
+  }, [
+    page,
+    pageSize,
+    search,
+    selectedStatus,
+    selectedPaymentStatus,
+    selectedCustomerType,
+    datePreset,
+    customStartDate,
+    customEndDate,
+    isCustomDateIncompleteOrInvalid,
+  ]);
 
   // Real-time synchronization: listen for new orders and status updates
   useRealtimeSync({
@@ -139,11 +213,19 @@ export default function AdminOrdersPage() {
     setSearch('');
     setSelectedStatus('ALL');
     setSelectedPaymentStatus('ALL');
+    setSelectedCustomerType('ALL');
+    setDatePreset('ALL');
+    setCustomStartDate('');
+    setCustomEndDate('');
     setPage(1);
   };
 
   const hasActiveFilters =
-    search.trim() !== '' || selectedStatus !== 'ALL' || selectedPaymentStatus !== 'ALL';
+    search.trim() !== '' ||
+    selectedStatus !== 'ALL' ||
+    selectedPaymentStatus !== 'ALL' ||
+    selectedCustomerType !== 'ALL' ||
+    datePreset !== 'ALL';
 
   const columns: Column<AdminOrderListItem>[] = [
     {
@@ -177,7 +259,20 @@ export default function AdminOrdersPage() {
       className: 'w-[200px]',
       cell: (row) => (
         <div>
-          <p className="text-xs font-medium text-[#141413]">{row.customerName}</p>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <p className="text-xs font-medium text-[#141413]">{row.customerName}</p>
+            <span
+              className={`inline-flex items-center px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider border ${
+                row.claimedFromGuestAt
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : row.isGuestOrder
+                    ? 'border-[#E8E5DF] bg-[#F4F1EA] text-[#9E8975]'
+                    : 'border-slate-200 bg-slate-50 text-slate-600'
+              }`}
+            >
+              {row.claimedFromGuestAt ? 'Claimed' : row.isGuestOrder ? 'Guest' : 'Registered'}
+            </span>
+          </div>
           <div className="flex items-center gap-1 text-[10px] text-[#706E6B] mt-0.5">
             <MapPin className="h-2.5 w-2.5 text-[#9E8975]" />
             <span>
@@ -367,6 +462,79 @@ export default function AdminOrdersPage() {
         }
       />
 
+      {/* Date-Wise Summary Cards (Asia/Kolkata, click to filter by created_at) */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#706E6B]">
+            Orders Received Summary (IST · Asia/Kolkata)
+          </span>
+          {datePreset !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => {
+                setDatePreset('ALL');
+                setCustomStartDate('');
+                setCustomEndDate('');
+                setPage(1);
+              }}
+              className="text-[11px] text-[#9E8975] hover:text-[#141413] underline cursor-pointer"
+            >
+              Show All Dates
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {DATE_SUMMARY_CARDS.map(({ key, title }) => {
+            const summary = dateSummaries?.[key];
+            const isActive = datePreset === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  setDatePreset(isActive ? 'ALL' : key);
+                  setPage(1);
+                }}
+                aria-pressed={isActive}
+                className={`text-left p-4 border transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-[#141413] border-[#141413] text-white'
+                    : 'bg-white border-[#E8E5DF] text-[#141413] hover:border-[#9E8975]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`text-[10px] uppercase tracking-wider font-semibold ${
+                      isActive ? 'text-[#E8E5DF]' : 'text-[#706E6B]'
+                    }`}
+                  >
+                    {title}
+                  </span>
+                  <span
+                    className={`text-[10px] ${
+                      isActive ? 'text-[#D6D1C7]' : 'text-[#9E8975]'
+                    }`}
+                  >
+                    {summary?.label || '—'}
+                  </span>
+                </div>
+                <p className="font-mono text-xl font-bold mt-2">
+                  {summary ? summary.orderCount : '—'}
+                </p>
+                <p
+                  className={`text-[10px] mt-1 ${
+                    isActive ? 'text-[#E8E5DF]' : 'text-[#706E6B]'
+                  }`}
+                >
+                  Paid: ₹{summary ? summary.collectedValue.toLocaleString('en-IN') : '0'} (
+                  {summary ? summary.paidOrderCount : 0} orders)
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-white border border-[#E8E5DF] p-4">
@@ -425,9 +593,72 @@ export default function AdminOrdersPage() {
           setSearch(val);
           setPage(1);
         }}
-        searchPlaceholder="Filter by AWB tracking number, Razorpay order, or courier..."
+        searchPlaceholder="Search by Order Reference (ORD-...), guest email, or Razorpay ID..."
         filters={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Order date filter"
+              value={datePreset}
+              onChange={(e) => {
+                const next = e.target.value as OrderDatePreset;
+                setDatePreset(next);
+                if (next !== 'CUSTOM') {
+                  setCustomStartDate('');
+                  setCustomEndDate('');
+                }
+                setPage(1);
+              }}
+              className="text-xs border border-[#E8E5DF] bg-white px-3 py-2 text-[#141413] focus:border-[#141413] focus:outline-none"
+            >
+              <option value="ALL">All Dates</option>
+              <option value="TODAY">Today</option>
+              <option value="YESTERDAY">Yesterday</option>
+              <option value="THIS_WEEK">This Week (Mon–Sun)</option>
+              <option value="THIS_MONTH">This Month</option>
+              <option value="CUSTOM">Custom Date Range</option>
+            </select>
+
+            {datePreset === 'CUSTOM' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <input
+                  type="date"
+                  aria-label="Start date"
+                  value={customStartDate}
+                  onChange={(e) => {
+                    setCustomStartDate(e.target.value);
+                    setPage(1);
+                  }}
+                  className="text-xs border border-[#E8E5DF] bg-white px-2.5 py-2 text-[#141413] focus:border-[#141413] focus:outline-none"
+                />
+                <span className="text-[11px] text-[#706E6B]">to</span>
+                <input
+                  type="date"
+                  aria-label="End date"
+                  value={customEndDate}
+                  onChange={(e) => {
+                    setCustomEndDate(e.target.value);
+                    setPage(1);
+                  }}
+                  className="text-xs border border-[#E8E5DF] bg-white px-2.5 py-2 text-[#141413] focus:border-[#141413] focus:outline-none"
+                />
+              </div>
+            )}
+
+            <select
+              aria-label="Customer type filter"
+              value={selectedCustomerType}
+              onChange={(e) => {
+                setSelectedCustomerType(e.target.value as AdminOrderCustomerTypeFilter);
+                setPage(1);
+              }}
+              className="text-xs border border-[#E8E5DF] bg-white px-3 py-2 text-[#141413] focus:border-[#141413] focus:outline-none"
+            >
+              <option value="ALL">All Customers</option>
+              <option value="GUEST">Guest</option>
+              <option value="REGISTERED">Registered</option>
+              <option value="CLAIMED">Claimed from Guest</option>
+            </select>
+
             <select
               value={selectedStatus}
               onChange={(e) => {
@@ -470,6 +701,12 @@ export default function AdminOrdersPage() {
         hasActiveFilters={hasActiveFilters}
         onClearFilters={handleResetFilters}
       />
+
+      {datePreset === 'CUSTOM' && !customDateValidation.valid && (
+        <p className="text-xs text-[#991B1B] bg-[#FEF2F2] border border-[#FECACA] px-3 py-2">
+          {customDateValidation.error}
+        </p>
+      )}
 
       {/* Data Table */}
       {error ? (

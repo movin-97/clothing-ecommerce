@@ -5,6 +5,22 @@
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { writeAuditLog } from './admin-audit-helper';
+import {
+  computeOrderDateBounds,
+  type OrderDatePreset,
+  type OrderDateSummaryKey,
+} from '../utils/order-date-range';
+
+export interface AdminOrderDateSummary {
+  key: OrderDateSummaryKey;
+  label: string;
+  orderCount: number;
+  paidOrderCount: number;
+  grossOrderValue: number;
+  collectedValue: number;
+}
+
+export type AdminOrderCustomerTypeFilter = 'ALL' | 'GUEST' | 'REGISTERED' | 'CLAIMED';
 
 function getClient() {
   const client = getSupabaseBrowserClient();
@@ -153,6 +169,8 @@ export interface AdminOrderListItem {
   orderNumber: string;
   customerId: string;
   customerName: string;
+  isGuestOrder?: boolean;
+  claimedFromGuestAt?: string | null;
   customerPhone: string;
   customerCity: string;
   customerState: string;
@@ -443,10 +461,85 @@ function getStatusTitle(status: string): string {
 // Service API Implementations
 // ------------------------------------------------------------------------------
 
+export async function fetchAdminOrderDateSummaries(): Promise<
+  Record<OrderDateSummaryKey, AdminOrderDateSummary>
+> {
+  const supabase = getClient();
+  const keys: OrderDateSummaryKey[] = ['TODAY', 'YESTERDAY', 'THIS_WEEK', 'THIS_MONTH'];
+  const now = new Date();
+
+  const entries = await Promise.all(
+    keys.map(async (key): Promise<[OrderDateSummaryKey, AdminOrderDateSummary]> => {
+      const bounds = computeOrderDateBounds(key, { now });
+      if (!bounds) {
+        return [
+          key,
+          { key, label: '', orderCount: 0, paidOrderCount: 0, grossOrderValue: 0, collectedValue: 0 },
+        ];
+      }
+
+      const { data, error } = await supabase
+        .from('orders')
+        .select('estimated_total, payment_status')
+        .gte('created_at', bounds.startUtc)
+        .lt('created_at', bounds.endUtc);
+
+      if (error) {
+        console.error(`[AdminOrderService] fetchAdminOrderDateSummaries (${key}) error:`, error);
+        return [
+          key,
+          {
+            key,
+            label: bounds.label,
+            orderCount: 0,
+            paidOrderCount: 0,
+            grossOrderValue: 0,
+            collectedValue: 0,
+          },
+        ];
+      }
+
+      const rows = (data || []) as Array<{ estimated_total?: number | string | null; payment_status?: string | null }>;
+      let orderCount = 0;
+      let paidOrderCount = 0;
+      let grossOrderValue = 0;
+      let collectedValue = 0;
+
+      for (const r of rows) {
+        const amt = Number(r.estimated_total) || 0;
+        orderCount += 1;
+        grossOrderValue += amt;
+        if (r.payment_status === 'PAID') {
+          paidOrderCount += 1;
+          collectedValue += amt;
+        }
+      }
+
+      return [
+        key,
+        {
+          key,
+          label: bounds.label,
+          orderCount,
+          paidOrderCount,
+          grossOrderValue: Number(grossOrderValue.toFixed(2)),
+          collectedValue: Number(collectedValue.toFixed(2)),
+        },
+      ];
+    })
+  );
+
+  return Object.fromEntries(entries) as Record<OrderDateSummaryKey, AdminOrderDateSummary>;
+}
+
 export async function fetchAdminOrders(filters: {
   search?: string;
   status?: string;
   paymentStatus?: string;
+  customerType?: AdminOrderCustomerTypeFilter;
+  datePreset?: OrderDatePreset;
+  startDate?: string;
+  endDate?: string;
   page?: number;
   pageSize?: number;
 } = {}): Promise<{
@@ -478,13 +571,36 @@ export async function fetchAdminOrders(filters: {
     query = query.eq('payment_status', filters.paymentStatus);
   }
 
+  if (filters.customerType && filters.customerType !== 'ALL') {
+    if (filters.customerType === 'GUEST') {
+      query = query.eq('is_guest_order', true).is('claimed_from_guest_at', null);
+    } else if (filters.customerType === 'CLAIMED') {
+      query = query.not('claimed_from_guest_at', 'is', null);
+    } else if (filters.customerType === 'REGISTERED') {
+      query = query.eq('is_guest_order', false);
+    }
+  }
+
+  if (filters.datePreset && filters.datePreset !== 'ALL') {
+    const bounds = computeOrderDateBounds(filters.datePreset, {
+      startDate: filters.startDate,
+      endDate: filters.endDate,
+    });
+    if (bounds) {
+      // Strictly filter by order creation timestamp (`created_at`), never `updated_at`.
+      query = query.gte('created_at', bounds.startUtc).lt('created_at', bounds.endUtc);
+    }
+  }
+
   if (filters.search && filters.search.trim() !== '') {
     const term = filters.search.trim();
     const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(term);
     if (isUUID) {
       query = query.or(`id.eq.${term},razorpay_order_id.ilike.%${term}%`);
     } else {
-      query = query.or(`razorpay_order_id.ilike.%${term}%,checkout_session_id.ilike.%${term}%`);
+      query = query.or(
+        `order_number.ilike.%${term}%,guest_contact_email.ilike.%${term}%,razorpay_order_id.ilike.%${term}%,checkout_session_id.ilike.%${term}%`
+      );
     }
   }
 
@@ -502,13 +618,21 @@ export async function fetchAdminOrders(filters: {
     const items = rawItems.map(mapRowToAdminOrderItem);
     const address = mapRowToAdminAddress(row.delivery_address || {});
 
-    const orderNumber = `ORD-${row.id.slice(0, 8).toUpperCase()}`;
+    const rawOrderNumber = (row as unknown as Record<string, unknown>).order_number;
+    const orderNumber =
+      typeof rawOrderNumber === 'string' && rawOrderNumber.trim()
+        ? rawOrderNumber.trim()
+        : `ORD-${row.id.slice(0, 8).toUpperCase()}`;
 
     return {
       id: row.id,
       orderNumber,
       customerId: row.customer_id || 'guest',
       customerName: address.name,
+      isGuestOrder: Boolean((row as unknown as Record<string, unknown>).is_guest_order),
+      claimedFromGuestAt: (row as unknown as Record<string, unknown>).claimed_from_guest_at
+        ? String((row as unknown as Record<string, unknown>).claimed_from_guest_at)
+        : null,
       customerPhone: address.phone,
       customerCity: address.city,
       customerState: address.state,
@@ -712,7 +836,11 @@ export async function fetchAdminOrderById(orderId: string): Promise<AdminOrderDe
     // Non-fatal
   }
 
-  const orderNumber = `ORD-${row.id.slice(0, 8).toUpperCase()}`;
+  const rawOrderNumber = (row as unknown as Record<string, unknown>).order_number;
+  const orderNumber =
+    typeof rawOrderNumber === 'string' && rawOrderNumber.trim()
+      ? rawOrderNumber.trim()
+      : `ORD-${row.id.slice(0, 8).toUpperCase()}`;
 
   return {
     id: row.id,
