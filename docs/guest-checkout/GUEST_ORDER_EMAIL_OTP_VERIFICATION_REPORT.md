@@ -6,38 +6,52 @@
 
 ---
 
-## 1. Root Cause of Email OTP Non-Delivery
+## 1. Exact Root Cause Found & Fixed
 
-Remote secret inspection (`supabase secrets list --remote` — names only, zero values printed) confirmed that **neither `RESEND_API_KEY` (nor `GUEST_OTP_FROM_EMAIL`) nor `GUEST_OTP_DELIVERY_WEBHOOK_URL` is configured** in Supabase Edge Function secrets on `oiagnrfirvhvvjzlnvbo`:
+Even after `RESEND_API_KEY` and `GUEST_OTP_FROM_EMAIL` were configured on `oiagnrfirvhvvjzlnvbo`, **no OTP request ever reached the Resend API** because of a **silent PostgreSQL column-name mismatch** in [guest-order-tracking/index.ts](file:///c:/Users/MovinD/Desktop/new/clothing-ecommerce/supabase/functions/guest-order-tracking/index.ts):
 
-- Configured remote secrets: `ALLOWED_ORIGIN`, `GUEST_OTP_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, and standard `SUPABASE_*` system secrets.
-- Supabase Auth (GoTrue) SMTP is configured for `smtp.resend.com` (`sender_name: "Elavin Fashion Hub"`), **but custom Supabase Edge Functions cannot access GoTrue's internal SMTP credentials**.
-- Consequently, `guest-order-tracking` generated and stored the keyed-HMAC OTP hash in `public.guest_order_tracking_otps`, returned a generic `200` (zero-enumeration), and hit its unconfigured-provider warning branch without dispatching an email.
+1. Both `resolveOrderByReference()` and `get_status` queried two **non-existent columns** on `public.orders`:
+   - `awb_number` (does not exist — only `tracking_number` exists)
+   - `estimated_delivery_date` (does not exist — real column is **`estimated_delivery_at`**)
+2. `resolveOrderByReference()` destructured only `{ data }` and **silently ignored `error`**, so PostgREST's `42703` error caused it to return `null` on **every single order lookup**.
+3. As a result, `request_otp` exited early with the generic `200 OK` zero-enumeration message before generating an OTP, inserting into `guest_order_tracking_otps`, or calling `https://api.resend.com/emails`.
+4. Additionally, non-UUID `order_number` lookups were case-sensitive (now normalized with `.toUpperCase()`), and `guest_order_tracking_otps` insert errors were silently ignored.
 
-## 2. Code Fix Implemented & Deployed
+## 2. Secrets & Function Status (No Values Printed)
 
-Updated [guest-order-tracking/index.ts](file:///c:/Users/MovinD/Desktop/new/clothing-ecommerce/supabase/functions/guest-order-tracking/index.ts) and redeployed to `oiagnrfirvhvvjzlnvbo` (`--use-api --yes --remote`, **ACTIVE**):
+| Check | Status |
+| :--- | :--- |
+| `RESEND_API_KEY` | **Present** (`oiagnrfirvhvvjzlnvbo`) |
+| `GUEST_OTP_FROM_EMAIL` | **Present** (`oiagnrfirvhvvjzlnvbo`) |
+| `GUEST_OTP_SECRET` | **Present** (`oiagnrfirvhvvjzlnvbo`) |
+| `ALLOWED_ORIGIN` | **Present** (`oiagnrfirvhvvjzlnvbo`) |
+| `guest-order-tracking` CORS `OPTIONS` | **200 OK** (`Access-Control-Allow-Origin: https://elavinfashionhub.elavintechsolution.in`) |
+| `guest-order-tracking` redeploy | **DEPLOYED & ACTIVE** (`--use-api --yes --remote`) |
 
-- Added direct **Resend API** delivery (`https://api.resend.com/emails`) when `RESEND_API_KEY` and `GUEST_OTP_FROM_EMAIL` are set (matching the project's existing Resend provider without requiring a separate webhook server).
-- Preserved `GUEST_OTP_DELIVERY_WEBHOOK_URL` (+ optional `GUEST_OTP_DELIVERY_SECRET`) as an alternative delivery path.
-- Logs only safe status codes on delivery failure — **never logs plaintext OTP, recipient email address, or secret values**.
-- Preserved all existing security controls: keyed-HMAC OTP hash, 10-minute TTL, single-use consumption, 5 attempts max, 60-second resend cooldown, 5/hour cap, generic zero-enumeration `200` response, confirmed-email match check (`403`), anonymous claim block (`403`), and atomic `claim_guest_order_atomic()` RPC.
+## 3. Fixes Applied in `guest-order-tracking/index.ts`
 
-## 3. Verification Status (Truth-in-Testing)
+- Replaced `awb_number, estimated_delivery_date` with `estimated_delivery_at` in `OrderRecord`, `buildMinimalTrackingSummary()`, `resolveOrderByReference()`, and `get_status`.
+- Normalized non-UUID `order_number` lookups with `.toUpperCase()` (so `ord-...` matches `ORD-...`).
+- Checked and logged `error.code` for `resolveOrderByReference`, `guest_order_tracking_otps` rate-limit read, and `guest_order_tracking_otps` insert.
+- Added safe structured JSON diagnostic logs (zero OTP, zero full email, zero API key, zero auth headers):
+  - `guest_otp_request_received`
+  - `guest_otp_order_lookup_completed` (`found`, `errorCode`)
+  - `guest_otp_recipient_resolved` (`matched`, `channel`)
+  - `guest_otp_rate_limited` (`reason`)
+  - `guest_otp_insert_failed` (`code`)
+  - `guest_otp_resend_attempt_started`
+  - `guest_otp_resend_response` (`status`, `providerEmailId`)
+  - `guest_otp_resend_failed` (`status`, `errorName`)
+- Preserved all existing security controls (HMAC-SHA256 OTP hash, 10-min TTL, single-use, 5 attempts, 60s cooldown, 5/hr cap, zero-enumeration `200`, confirmed-email match `403`, atomic `claim_guest_order_atomic()`).
 
-| Criterion | Status | Evidence |
-| :--- | :--- | :--- |
-| **Root cause identified** | **COMPLETE** | Verified via `supabase secrets list --remote`. |
-| **Edge Function updated & deployed** | **DEPLOYED & ACTIVE** | `guest-order-tracking` deployed to `oiagnrfirvhvvjzlnvbo`. |
-| **Unit / security regression checks** | **PASS (51/51)** | Includes Resend API integration & no-OTP-logging checks. |
-| **Real OTP delivered to test inbox** | **BLOCKED (External Secret Missing)** | Requires `RESEND_API_KEY` + `GUEST_OTP_FROM_EMAIL` (or `GUEST_OTP_DELIVERY_WEBHOOK_URL`). No fake delivery claimed. |
-| **Browser E2E OTP → verify → claim → My Orders** | **BLOCKED (External Secret + Netlify Redeploy)** | Pending secret setup above and Netlify frontend redeploy. |
+## 4. Test Results
 
-## 4. Exact Action Required to Unblock Live Email OTP
+- `node --test supabase/functions/_shared/*.test.mjs`: **51/51 PASS** (includes new regression assertions banning `awb_number` / `estimated_delivery_date`, verifying `estimated_delivery_at`, `.toUpperCase()`, `guest_otp_resend_response`, and no plaintext OTP logging).
+- Live probe after redeploy: `REQUEST_OTP:200` with generic zero-enumeration message.
 
-Set the Resend credentials in Supabase Edge Function secrets for `oiagnrfirvhvvjzlnvbo` (replace placeholders with your verified Resend API key and verified sender address):
+## 5. Next Step for Live Delivery Verification
 
-```powershell
-pnpm exec supabase secrets set RESEND_API_KEY="re_YOUR_REAL_KEY" GUEST_OTP_FROM_EMAIL="Elavin Fashion Hub <noreply@YOUR_VERIFIED_DOMAIN>" --remote
-```
-*(No redeployment of `guest-order-tracking` is required after setting the secrets.)*
+Trigger **Request OTP** again using a real controlled guest order reference (`ORD-XXXXXXXX`) and its matching checkout email:
+- Check **Resend Email Logs** for the new OTP email entry.
+- Check **Supabase Dashboard → Edge Functions → `guest-order-tracking` → Logs** for the new `guest_otp_order_lookup_completed`, `guest_otp_recipient_resolved`, and `guest_otp_resend_response` (or `guest_otp_resend_failed`) events.
+- Confirm inbox receipt, enter the OTP, verify, and claim into the matching confirmed account.

@@ -120,6 +120,14 @@ test('guest-order-tracking supports Resend API and webhook OTP delivery without 
     /console\.(log|warn|error)\([^)]*(,\s*otp\b|\$\{\s*otp\s*\})/,
     'Must never log plaintext otp variable'
   );
+  assert.doesNotMatch(
+    src,
+    /\bawb_number\b|\bestimated_delivery_date\b/,
+    'Must never select non-existent orders columns awb_number or estimated_delivery_date'
+  );
+  assert.match(src, /\bestimated_delivery_at\b/, 'Must select real orders.estimated_delivery_at column');
+  assert.match(src, /trimmed\.toUpperCase\(\)/, 'Must normalize order_number lookup case');
+  assert.match(src, /guest_otp_resend_response/, 'Must log safe Resend response status & provider ID');
 });
 
 test('Admin order detail uses canonical order_number and provides accessible clipboard copy with error handling', () => {

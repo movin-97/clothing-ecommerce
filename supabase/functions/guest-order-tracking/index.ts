@@ -91,8 +91,7 @@ interface OrderRecord {
   estimated_total?: number | null;
   courier_name?: string | null;
   tracking_number?: string | null;
-  awb_number?: string | null;
-  estimated_delivery_date?: string | null;
+  estimated_delivery_at?: string | null;
   is_guest_order?: boolean | null;
   guest_contact_email?: string | null;
   guest_contact_phone?: string | null;
@@ -122,8 +121,8 @@ function buildMinimalTrackingSummary(order: OrderRecord) {
     totalAmount: Number(order.estimated_total || 0),
     currency: 'INR',
     courierName: order.courier_name || null,
-    trackingNumber: order.tracking_number || order.awb_number || null,
-    estimatedDeliveryDate: order.estimated_delivery_date || null,
+    trackingNumber: order.tracking_number || null,
+    estimatedDeliveryDate: order.estimated_delivery_at || null,
     items,
   };
 }
@@ -154,21 +153,26 @@ function matchesOriginalContact(order: OrderRecord, contactRaw: string): {
 async function resolveOrderByReference(
   supabaseAdmin: ReturnType<typeof createClient>,
   orderRef: string
-): Promise<OrderRecord | null> {
+): Promise<{ order: OrderRecord | null; errorCode: string | null }> {
   const trimmed = orderRef.trim();
-  if (!trimmed) return null;
+  if (!trimmed) return { order: null, errorCode: null };
 
   const query = supabaseAdmin
     .from('orders')
     .select(
-      'id, order_number, created_at, payment_status, order_status, items, estimated_total, courier_name, tracking_number, awb_number, estimated_delivery_date, is_guest_order, guest_contact_email, guest_contact_phone, delivery_address'
+      'id, order_number, created_at, payment_status, order_status, items, estimated_total, courier_name, tracking_number, estimated_delivery_at, is_guest_order, guest_contact_email, guest_contact_phone, delivery_address'
     );
 
-  const { data } = isUuid(trimmed)
+  const { data, error } = isUuid(trimmed)
     ? await query.eq('id', trimmed).maybeSingle()
-    : await query.eq('order_number', trimmed).maybeSingle();
+    : await query.eq('order_number', trimmed.toUpperCase()).maybeSingle();
 
-  return (data as OrderRecord | null) ?? null;
+  if (error) {
+    console.error('[guest-order-tracking] order_lookup_error', { code: error.code });
+    return { order: null, errorCode: error.code || 'LOOKUP_ERROR' };
+  }
+
+  return { order: (data as OrderRecord | null) ?? null, errorCode: null };
 }
 
 Deno.serve(async (req: Request) => {
@@ -222,35 +226,59 @@ Deno.serve(async (req: Request) => {
         return json({ error: 'Order reference and checkout email or mobile number are required.' }, 400);
       }
 
+      console.info(JSON.stringify({ event: 'guest_otp_request_received', isUuid: isUuid(orderReference) }));
+
       const genericSuccess = {
         success: true,
         message: 'If the order reference matches our records, a one-time verification code has been sent to the original checkout contact.',
       };
 
-      const order = await resolveOrderByReference(supabaseAdmin, orderReference);
+      const { order, errorCode: lookupErrorCode } = await resolveOrderByReference(
+        supabaseAdmin,
+        orderReference
+      );
+      console.info(
+        JSON.stringify({
+          event: 'guest_otp_order_lookup_completed',
+          found: Boolean(order),
+          errorCode: lookupErrorCode,
+        })
+      );
       if (!order) {
         return json(genericSuccess, 200);
       }
 
       const match = matchesOriginalContact(order, contact);
+      console.info(
+        JSON.stringify({
+          event: 'guest_otp_recipient_resolved',
+          matched: match.matched,
+          channel: match.channel,
+        })
+      );
       if (!match.matched) {
         return json(genericSuccess, 200);
       }
 
       const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-      const { data: recentOtps } = await supabaseAdmin
+      const { data: recentOtps, error: recentErr } = await supabaseAdmin
         .from('guest_order_tracking_otps')
         .select('id, created_at')
         .eq('order_id', order.id)
         .gte('created_at', oneHourAgo)
         .order('created_at', { ascending: false });
 
+      if (recentErr) {
+        console.error(JSON.stringify({ event: 'guest_otp_rate_check_error', code: recentErr.code }));
+      }
       if (recentOtps && recentOtps.length >= OTP_MAX_PER_HOUR) {
+        console.info(JSON.stringify({ event: 'guest_otp_rate_limited', reason: 'hourly_cap' }));
         return json(genericSuccess, 200);
       }
       if (recentOtps && recentOtps[0]) {
         const lastSentMs = new Date(String(recentOtps[0].created_at)).getTime();
         if (Date.now() - lastSentMs < OTP_RESEND_COOLDOWN_SECONDS * 1000) {
+          console.info(JSON.stringify({ event: 'guest_otp_rate_limited', reason: 'resend_cooldown' }));
           return json(genericSuccess, 200);
         }
       }
@@ -259,7 +287,7 @@ Deno.serve(async (req: Request) => {
       const otpHash = await hmacSha256Hex(otpSecret, `${order.id}:${match.channel}:${otp}`);
       const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000).toISOString();
 
-      await supabaseAdmin.from('guest_order_tracking_otps').insert({
+      const { error: insertErr } = await supabaseAdmin.from('guest_order_tracking_otps').insert({
         order_id: order.id,
         channel: match.channel,
         destination_masked: maskDestination(match.channel, match.normalized),
@@ -269,6 +297,11 @@ Deno.serve(async (req: Request) => {
         expires_at: expiresAt,
       });
 
+      if (insertErr) {
+        console.error(JSON.stringify({ event: 'guest_otp_insert_failed', code: insertErr.code }));
+        return json(genericSuccess, 200);
+      }
+
       // Dispatch notification via configured email provider (Resend API) or webhook
       // without ever logging plaintext OTP, email address, or credentials.
       const resendApiKey = Deno.env.get('RESEND_API_KEY') || '';
@@ -277,6 +310,7 @@ Deno.serve(async (req: Request) => {
       const orderRefDisplay = String(order.order_number || order.id);
 
       if (match.channel === 'email' && resendApiKey && resendFromEmail) {
+        console.info(JSON.stringify({ event: 'guest_otp_resend_attempt_started' }));
         try {
           const emailRes = await fetch('https://api.resend.com/emails', {
             method: 'POST',
@@ -311,13 +345,36 @@ Deno.serve(async (req: Request) => {
               `,
             }),
           });
+          const emailPayload = (await emailRes.json().catch(() => ({}))) as {
+            id?: string;
+            name?: string;
+            statusCode?: number;
+          };
           if (!emailRes.ok) {
-            console.error('[guest-order-tracking] Resend API rejected OTP email.', {
-              status: emailRes.status,
-            });
+            console.error(
+              JSON.stringify({
+                event: 'guest_otp_resend_failed',
+                status: emailRes.status,
+                errorName: emailPayload.name || null,
+              })
+            );
+          } else {
+            console.info(
+              JSON.stringify({
+                event: 'guest_otp_resend_response',
+                status: emailRes.status,
+                providerEmailId: emailPayload.id || null,
+              })
+            );
           }
         } catch {
-          console.error('[guest-order-tracking] Resend API call failed.');
+          console.error(
+            JSON.stringify({
+              event: 'guest_otp_resend_failed',
+              status: null,
+              errorName: 'FETCH_EXCEPTION',
+            })
+          );
         }
       } else if (deliveryWebhook) {
         try {
@@ -338,15 +395,26 @@ Deno.serve(async (req: Request) => {
             }),
           });
           if (!webhookRes.ok) {
-            console.error('[guest-order-tracking] OTP delivery webhook rejected request.', {
-              status: webhookRes.status,
-            });
+            console.error(
+              JSON.stringify({
+                event: 'guest_otp_webhook_failed',
+                status: webhookRes.status,
+              })
+            );
           }
         } catch {
-          console.error('[guest-order-tracking] OTP delivery provider call failed.');
+          console.error(JSON.stringify({ event: 'guest_otp_webhook_failed', status: null }));
         }
       } else {
-        console.warn('[guest-order-tracking] No OTP email delivery provider configured (RESEND_API_KEY + GUEST_OTP_FROM_EMAIL or GUEST_OTP_DELIVERY_WEBHOOK_URL); OTP stored hashed only.');
+        console.warn(
+          JSON.stringify({
+            event: 'guest_otp_no_delivery_provider',
+            hasResendKey: Boolean(resendApiKey),
+            hasFromEmail: Boolean(resendFromEmail),
+            hasWebhook: Boolean(deliveryWebhook),
+            channel: match.channel,
+          })
+        );
       }
 
       return json(genericSuccess, 200);
@@ -369,7 +437,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: 'Order reference, checkout contact, and 6-digit code are required.' }, 400);
       }
 
-      const order = await resolveOrderByReference(supabaseAdmin, orderReference);
+      const { order } = await resolveOrderByReference(supabaseAdmin, orderReference);
       if (!order) {
         return json({ error: 'Invalid or expired verification code.' }, 401);
       }
@@ -469,7 +537,7 @@ Deno.serve(async (req: Request) => {
       const { data: order } = await supabaseAdmin
         .from('orders')
         .select(
-          'id, order_number, created_at, payment_status, order_status, items, estimated_total, courier_name, tracking_number, awb_number, estimated_delivery_date'
+          'id, order_number, created_at, payment_status, order_status, items, estimated_total, courier_name, tracking_number, estimated_delivery_at'
         )
         .eq('id', grant.order_id)
         .maybeSingle();
