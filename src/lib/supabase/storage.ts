@@ -84,14 +84,30 @@ export function validateStorageUpload(
     };
   }
 
-  if (file.type && !config.allowedMimeTypes.includes(file.type)) {
+  if (!file.type || !config.allowedMimeTypes.includes(file.type)) {
     return {
       valid: false,
-      error: `File type '${file.type}' is not permitted in ${bucket}. Allowed: ${config.allowedMimeTypes.join(', ')}`,
+      error: `File type '${file.type || 'unknown'}' is not permitted in ${bucket}. Allowed: ${config.allowedMimeTypes.join(', ')}`,
     };
   }
 
   return { valid: true };
+}
+
+/**
+ * Validates that a storage object path does not contain traversal segments or unsafe characters.
+ */
+function assertSafeStoragePath(path: string): void {
+  const trimmed = path.trim();
+  if (
+    !trimmed ||
+    trimmed.startsWith('/') ||
+    trimmed.includes('\\') ||
+    trimmed.includes('\0') ||
+    trimmed.split('/').some((seg) => seg === '..' || seg === '.')
+  ) {
+    throw new Error('Invalid storage object path.');
+  }
 }
 
 /**
@@ -119,6 +135,7 @@ export async function createStorageSignedUrl(
   path: string,
   expiresInSeconds = 3600
 ): Promise<string | null> {
+  assertSafeStoragePath(path);
   const supabase = getSupabaseBrowserClient();
   if (!supabase) return null;
 
@@ -143,6 +160,7 @@ export async function uploadStorageFile(
   file: File | Blob,
   options?: { contentType?: string; upsert?: boolean }
 ): Promise<{ path: string; publicUrl?: string } | null> {
+  assertSafeStoragePath(path);
   const validation = validateStorageUpload(bucket, file);
   if (!validation.valid) {
     throw new Error(validation.error);

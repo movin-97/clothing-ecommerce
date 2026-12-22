@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
 import { Skeleton, SkeletonText } from '@/components/shared';
+import { sanitizeInternalRedirectPath } from '@/lib/config/site-url';
 
 export interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -14,11 +15,7 @@ export interface ProtectedRouteProps {
  * Prevents open-redirect attacks.
  */
 export function getSafeReturnUrl(url: string | null | undefined, defaultUrl = '/account'): string {
-  if (!url) return defaultUrl;
-  if (url.startsWith('/') && !url.startsWith('//') && !url.includes('\\')) {
-    return url;
-  }
-  return defaultUrl;
+  return sanitizeInternalRedirectPath(url, defaultUrl);
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {

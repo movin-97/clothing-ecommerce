@@ -210,11 +210,25 @@ async function renderInvoicePdf(snapshot: CanonicalSnapshot): Promise<Uint8Array
     }
   };
 
-  // Optional Seller Logo (PNG/JPG only; ignore failures silently)
+  // Optional Seller Logo (HTTPS public hosts only; PNG/JPG only; ignore failures silently)
   let logoDrawn = false;
   if (snapshot.seller.logoUrl) {
     try {
-      const logoRes = await fetch(snapshot.seller.logoUrl);
+      const parsedLogoUrl = new URL(snapshot.seller.logoUrl);
+      const hostname = parsedLogoUrl.hostname.toLowerCase();
+      const isPrivateHost =
+        hostname === 'localhost' ||
+        hostname.endsWith('.local') ||
+        hostname.startsWith('127.') ||
+        hostname.startsWith('10.') ||
+        hostname.startsWith('169.254.') ||
+        hostname.startsWith('192.168.') ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(hostname) ||
+        hostname === '[::1]';
+      if (parsedLogoUrl.protocol !== 'https:' || isPrivateHost) {
+        throw new Error('Blocked unsafe logo URL');
+      }
+      const logoRes = await fetch(parsedLogoUrl.toString());
       if (logoRes.ok) {
         const bytes = new Uint8Array(await logoRes.arrayBuffer());
         const ct = (logoRes.headers.get('content-type') || '').toLowerCase();
@@ -633,15 +647,22 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    // Check staff role
+    // Check staff role & invoice access permission (least privilege)
     const { data: staffRow } = await supabaseAdmin
       .from('staff_roles')
-      .select('id, is_active')
+      .select('role, permissions, is_active')
       .eq('user_id', user.id)
       .eq('is_active', true)
       .maybeSingle();
 
-    const isStaff = Boolean(staffRow);
+    const staffRole = staffRow?.role ? String(staffRow.role) : '';
+    const staffPerms = Array.isArray(staffRow?.permissions) ? (staffRow.permissions as string[]) : [];
+    const isStaff =
+      Boolean(staffRow) &&
+      (['SuperAdmin', 'OrderManager', 'FinanceManager', 'CustomerSupport'].includes(staffRole) ||
+        staffPerms.includes('ORDER_VIEW') ||
+        staffPerms.includes('PAYMENT_VIEW') ||
+        staffPerms.includes('FINANCE_REPORT_VIEW'));
 
     // Fetch canonical issued invoice
     const { data: invoiceRow, error: invErr } = await supabaseAdmin

@@ -744,7 +744,12 @@ Deno.serve(async (req) => {
         const expectedPaise = rupeesToPaise(String(order.estimated_total));
         const captured = payments.find((p) => p.status === 'captured' || p.captured === true);
 
-        if (captured && isExactPaiseMatch(expectedPaise, Number(captured.amount))) {
+        if (
+          captured &&
+          captured.order_id === order.razorpay_order_id &&
+          String(captured.currency).toUpperCase() === 'INR' &&
+          isExactPaiseMatch(expectedPaise, Number(captured.amount))
+        ) {
           await supabaseAdmin
             .from('orders')
             .update({
@@ -779,9 +784,8 @@ Deno.serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal server error';
     console.error('[verifyRazorpayPayment] Unexpected error:', err);
-    return new Response(JSON.stringify({ error: message }), {
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

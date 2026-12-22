@@ -151,15 +151,63 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const assignedPermissions = Array.isArray(permissions) && permissions.length > 0
-      ? permissions
-      : (DEFAULT_ROLE_PERMISSIONS[role] || []);
+    // Prevent privilege escalation: only SuperAdmin may assign custom permissions.
+    // Non-SuperAdmin callers with STAFF_INVITE can only assign the default role permission set.
+    const knownPermissions = new Set(DEFAULT_ROLE_PERMISSIONS.SuperAdmin || []);
+    const assignedPermissions =
+      isSuperAdmin && Array.isArray(permissions) && permissions.length > 0
+        ? permissions.filter((p): p is string => typeof p === 'string' && knownPermissions.has(p))
+        : (DEFAULT_ROLE_PERMISSIONS[role] || []);
+
+    if (isSuperAdmin && Array.isArray(permissions) && permissions.length > 0 && assignedPermissions.length === 0) {
+      return new Response(
+        JSON.stringify({ error: 'No valid permissions were supplied.' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (password !== undefined && password !== null && password !== '') {
+      if (typeof password !== 'string' || password.length < 12) {
+        return new Response(
+          JSON.stringify({ error: 'Staff password must be at least 12 characters long.' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // Check if user already exists
-    const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
-    let targetUser = existingUsers?.users?.find((u) => u.email?.toLowerCase() === cleanEmail);
+    // Check if user already exists (paginated to avoid missing users beyond first page)
+    let targetUser: { id: string; email?: string } | undefined;
+    let page = 1;
+    const perPage = 100;
+    while (!targetUser && page <= 20) {
+      const { data: userPage, error: listError } = await supabaseAdmin.auth.admin.listUsers({
+        page,
+        perPage,
+      });
+      if (listError || !userPage?.users?.length) break;
+      targetUser = userPage.users.find((u) => u.email?.toLowerCase() === cleanEmail);
+      if (userPage.users.length < perPage) break;
+      page += 1;
+    }
+
+    // Protect existing SuperAdmin accounts from modification by non-SuperAdmin callers
+    if (targetUser && !isSuperAdmin) {
+      const { data: existingTargetRole } = await supabaseAdmin
+        .from('staff_roles')
+        .select('role')
+        .eq('user_id', targetUser.id)
+        .eq('role', 'SuperAdmin')
+        .maybeSingle();
+
+      if (existingTargetRole) {
+        return new Response(
+          JSON.stringify({ error: 'Forbidden: only a SuperAdmin can modify a SuperAdmin account.' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
 
     if (!targetUser) {
       // Create user with provided password or invite
@@ -247,9 +295,9 @@ Deno.serve(async (req: Request) => {
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal server error';
+    console.error('[invite-staff-member] Unhandled error:', err);
     return new Response(
-      JSON.stringify({ error: message }),
+      JSON.stringify({ error: 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

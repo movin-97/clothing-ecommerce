@@ -226,6 +226,17 @@ Deno.serve(async (req) => {
         const failedPayment = payments.find((p) => p.status === 'failed');
 
         if (capturedPayment) {
+          const orderAmountPaise = rupeesToPaise(String(order.estimated_total));
+          if (
+            capturedPayment.order_id !== order.razorpay_order_id ||
+            !isExactPaiseMatch(orderAmountPaise, capturedPayment.amount) ||
+            String(capturedPayment.currency).toUpperCase() !== 'INR'
+          ) {
+            return new Response(
+              JSON.stringify({ error: 'Captured payment does not match the order amount, currency, or order ID.' }),
+              { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
           reconciledStatus = 'PAID';
           reconciledOrderStatus = 'CONFIRMED';
           capturedPaymentId = capturedPayment.id;
@@ -280,6 +291,17 @@ Deno.serve(async (req) => {
       if (rzpRes.ok) {
         const payment = (await rzpRes.json()) as RazorpayPaymentEntity;
         if (payment.status === 'captured' || payment.captured === true) {
+          const orderAmountPaise = rupeesToPaise(String(order.estimated_total));
+          if (
+            (order.razorpay_order_id && payment.order_id !== order.razorpay_order_id) ||
+            !isExactPaiseMatch(orderAmountPaise, payment.amount) ||
+            String(payment.currency).toUpperCase() !== 'INR'
+          ) {
+            return new Response(
+              JSON.stringify({ error: 'Captured payment does not match the order amount, currency, or order ID.' }),
+              { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
           reconciledStatus = 'PAID';
           reconciledOrderStatus = 'CONFIRMED';
           capturedPaymentId = payment.id;
@@ -371,9 +393,8 @@ Deno.serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal server error';
     console.error('[syncRazorpayPayment] Unexpected error:', err);
-    return new Response(JSON.stringify({ error: message }), {
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

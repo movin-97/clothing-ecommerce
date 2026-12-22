@@ -95,18 +95,29 @@ Deno.serve(async (req) => {
     const eventId = headerEventId || String(event?.id || '').trim();
     const eventType = String(event?.event || '').trim();
 
-    if (!eventId || !eventType) {
-      return new Response('Missing event id or type', { status: 400 });
+    if (!eventId || !eventType || !/^[a-zA-Z0-9_.-]{1,128}$/.test(eventId)) {
+      return new Response('Missing or invalid event id or type', { status: 400 });
     }
 
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
-    // 2. Durable Idempotency Check via payment_events
-    const { data: existingEvent, error: existingEventError } = await supabaseAdmin
+    // 2. Durable Idempotency Check via payment_events (safe parameterized equality checks)
+    const { data: existingById, error: existingByIdError } = await supabaseAdmin
       .from('payment_events')
       .select('id, processing_status, processing_started_at')
-      .or(`id.eq.${eventId},razorpay_event_id.eq.${eventId}`)
+      .eq('id', eventId)
       .maybeSingle();
+
+    const { data: existingByRzpId, error: existingByRzpIdError } = existingById
+      ? { data: null, error: null }
+      : await supabaseAdmin
+          .from('payment_events')
+          .select('id, processing_status, processing_started_at')
+          .eq('razorpay_event_id', eventId)
+          .maybeSingle();
+
+    const existingEvent = existingById || existingByRzpId;
+    const existingEventError = existingByIdError || existingByRzpIdError;
 
     if (existingEventError) return new Response('Unable to check event ledger; retry delivery.', { status: 503 });
 
@@ -470,7 +481,8 @@ Deno.serve(async (req) => {
           ) {
             const expectedPaise = rupeesToPaise(String(order.estimated_total));
             const paidPaise = Number(paymentEntity?.amount ?? orderEntity?.amount_paid ?? 0);
-            if (isExactPaiseMatch(expectedPaise, paidPaise)) {
+            const paidCurrency = String(paymentEntity?.currency ?? orderEntity?.currency ?? '').toUpperCase();
+            if (isExactPaiseMatch(expectedPaise, paidPaise) && paidCurrency === 'INR') {
               await supabaseAdmin
                 .from('orders')
                 .update({

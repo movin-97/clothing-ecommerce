@@ -1,4 +1,4 @@
-﻿// ==============================================================================
+// ==============================================================================
 // ELAVIN FASHION HUB â€” Supabase Edge Function: process-razorpay-refund
 // Secure Server-side Razorpay Gateway Refund & Retry Processing
 // ==============================================================================
@@ -610,7 +610,7 @@ Deno.serve(async (req: Request) => {
       message: `Refund ${razorpayRefundId} status: ${orderRefundStatus}.`,
     });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Internal server error';
-    return jsonResponse({ error: msg }, 500);
+    console.error('[processRazorpayRefund] Unexpected error:', err);
+    return jsonResponse({ error: 'Internal server error' }, 500);
   }
 });
