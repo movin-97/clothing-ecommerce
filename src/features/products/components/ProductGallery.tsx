@@ -14,12 +14,20 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 });
 
-  const galleryImages =
-    images && images.length > 0
-      ? images
-      : [
-          'https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=1200&auto=format&fit=crop',
-        ];
+  const galleryImages = images && images.length > 0 ? images : [];
+
+  if (galleryImages.length === 0) {
+    return (
+      <div className="flex aspect-[4/5] sm:aspect-[3/4] max-h-[580px] lg:max-h-[640px] w-full items-center justify-center border border-[#E8E5DF] bg-[#F4F1EA] text-center p-6">
+        <div className="space-y-1">
+          <p className="font-serif text-base text-[#141413]">Image Unavailable</p>
+          <p className="text-xs text-[#706E6B]">
+            Photography for {productName} has not been uploaded yet.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
@@ -58,7 +66,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                 alt={`${productName} thumbnail ${idx + 1}`}
                 fill
                 sizes="80px"
-                className="object-cover object-center"
+                className="object-contain object-center bg-[#F4F1EA] p-0.5"
               />
             </button>
           ))}
@@ -79,8 +87,8 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
             fill
             priority
             sizes="(max-width: 1024px) 100vw, 55vw"
-            className={`object-cover object-top transition-transform duration-200 ease-out ${
-              isZoomed ? 'scale-150' : 'scale-100'
+            className={`object-contain object-center p-2 transition-transform duration-300 ease-out ${
+              isZoomed ? 'motion-safe:lg:scale-[1.08]' : 'scale-100'
             }`}
             style={
               isZoomed

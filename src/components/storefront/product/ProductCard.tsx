@@ -224,7 +224,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             priority={priority}
-            className="object-cover object-top transition-all duration-500 ease-out group-hover:scale-[1.03] group-hover:opacity-0"
+            className="object-contain object-center p-1.5 transition-opacity duration-500 ease-out group-hover:opacity-0"
           />
 
           <Image
@@ -232,7 +232,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
             alt={`${product.name} alternate view`}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover object-top opacity-0 transition-all duration-500 ease-out group-hover:scale-[1.03] group-hover:opacity-100"
+            className="object-contain object-center p-1.5 opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100"
           />
         </Link>
 

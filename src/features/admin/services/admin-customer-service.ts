@@ -5,6 +5,11 @@
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { writeAuditLog } from './admin-audit-helper';
+import {
+  buildPostgrestOrClause,
+  isUuid,
+  tokenizeSearchTerms,
+} from '../utils/admin-table-search';
 
 function getClient() {
   const client = getSupabaseBrowserClient();
@@ -130,9 +135,19 @@ export async function fetchAdminCustomers(filters: {
   }
 
   if (filters.search && filters.search.trim() !== '') {
-    const term = filters.search.trim();
-    query = query.or(`display_name.ilike.%${term}%,email.ilike.%${term}%,phone_number.ilike.%${term}%`);
+    const tokens = tokenizeSearchTerms(filters.search);
+    const textFields = ['display_name', 'email', 'phone_number', 'account_status'];
+    for (const token of tokens) {
+      if (isUuid(token)) {
+        query = query.or(`id.eq.${token},${buildPostgrestOrClause(textFields, token)}`);
+      } else {
+        const clause = buildPostgrestOrClause(textFields, token);
+        if (clause) query = query.or(clause);
+      }
+    }
   }
+
+  query = query.order('id', { ascending: false });
 
   const { data: profiles, count, error } = await query.range(from, to);
 

@@ -34,6 +34,7 @@ import {
   type DashboardMetrics,
   type RecentOrderSummary,
   type LowStockAlertItem,
+  PermissionGuard,
   useStaffAuth,
 } from '@/features/admin';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -74,6 +75,14 @@ export default function AdminOverviewPage() {
   const [error, setError] = useState<string | null>(null);
 
   const canViewFinancials = isSuperAdmin || hasPermission('FINANCE_REPORT_VIEW');
+  const canViewOrders = isSuperAdmin || hasPermission('ORDER_VIEW');
+  const canViewInventory = isSuperAdmin || hasPermission('INVENTORY_VIEW');
+  const canCreateProduct = isSuperAdmin || hasPermission('PRODUCT_CREATE');
+  const canCreatePO = isSuperAdmin || hasPermission('PROCUREMENT_CREATE');
+  const canCreateCoupon = isSuperAdmin || hasPermission('COUPON_CREATE');
+  const canViewReports = isSuperAdmin || hasPermission('REPORT_VIEW');
+  const hasQuickActions =
+    canCreateProduct || canViewInventory || canCreatePO || canCreateCoupon || canViewReports;
 
   const fetchData = useCallback(async (days: number) => {
     try {
@@ -176,6 +185,7 @@ export default function AdminOverviewPage() {
   }, [handleRefresh]);
 
   return (
+    <PermissionGuard permission="DASHBOARD_VIEW">
     <div className="space-y-8">
       {/* Page Header with Date Filter Controls */}
       <AdminPageHeader
@@ -308,8 +318,10 @@ export default function AdminOverviewPage() {
             </div>
           </div>
 
-          {/* Operational Pipeline Summary (4 Status Cards) */}
+          {/* Operational Pipeline Summary (Permission-Filtered Status Cards) */}
+          {(canViewOrders || canViewInventory) && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {canViewOrders && (
             <Link
               href="/admin/orders?status=CONFIRMED"
               className="p-3.5 bg-[#FBFBF9] border border-[#E8E5DF] hover:border-[#141413] transition group"
@@ -328,7 +340,9 @@ export default function AdminOverviewPage() {
                 <ArrowRight className="h-2.5 w-2.5" />
               </span>
             </Link>
+            )}
 
+            {canViewOrders && (
             <Link
               href="/admin/orders?status=SHIPPED"
               className="p-3.5 bg-[#FBFBF9] border border-[#E8E5DF] hover:border-[#141413] transition group"
@@ -347,7 +361,9 @@ export default function AdminOverviewPage() {
                 <ArrowRight className="h-2.5 w-2.5" />
               </span>
             </Link>
+            )}
 
+            {canViewInventory && (
             <Link
               href="/admin/inventory/low-stock"
               className="p-3.5 bg-[#FBFBF9] border border-[#E8E5DF] hover:border-[#141413] transition group"
@@ -366,7 +382,9 @@ export default function AdminOverviewPage() {
                 <ArrowRight className="h-2.5 w-2.5" />
               </span>
             </Link>
+            )}
 
+            {canViewOrders && (
             <Link
               href="/admin/orders"
               className="p-3.5 bg-[#FBFBF9] border border-[#E8E5DF] hover:border-[#141413] transition group"
@@ -385,11 +403,15 @@ export default function AdminOverviewPage() {
                 <ArrowRight className="h-2.5 w-2.5" />
               </span>
             </Link>
+            )}
           </div>
+          )}
 
-          {/* Side-by-Side Operational Panels */}
+          {/* Side-by-Side Operational Panels (Permission-Filtered) */}
+          {(canViewOrders || canViewInventory) && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Left: Recent Customer Orders */}
+            {canViewOrders && (
             <div className="bg-white border border-[#E8E5DF] overflow-hidden">
               <div className="px-5 py-4 border-b border-[#E8E5DF] flex items-center justify-between bg-[#FBFBF9]">
                 <div>
@@ -443,8 +465,10 @@ export default function AdminOverviewPage() {
                 </div>
               )}
             </div>
+            )}
 
             {/* Right: Low Stock & Inventory Critical Items */}
+            {canViewInventory && (
             <div className="bg-white border border-[#E8E5DF] overflow-hidden">
               <div className="px-5 py-4 border-b border-[#E8E5DF] flex items-center justify-between bg-[#FBFBF9]">
                 <div>
@@ -500,14 +524,18 @@ export default function AdminOverviewPage() {
                 </div>
               )}
             </div>
+            )}
           </div>
+          )}
 
-          {/* Quick Action Dock */}
+          {/* Quick Action Dock (Permission-Filtered) */}
+          {hasQuickActions && (
           <div className="border border-[#E8E5DF] bg-[#FBFBF9] p-5">
             <span className="text-[10px] uppercase font-semibold text-[#9E8975] tracking-widest block mb-3">
               Frequent Operational Actions
             </span>
             <div className="flex items-center gap-3 flex-wrap">
+              {canCreateProduct && (
               <Link href="/admin/products/new">
                 <Button
                   variant="primary"
@@ -517,30 +545,41 @@ export default function AdminOverviewPage() {
                   Create Product
                 </Button>
               </Link>
+              )}
+              {canViewInventory && (
               <Link href="/admin/inventory">
                 <Button variant="outline" size="sm">
                   Stock Overview
                 </Button>
               </Link>
+              )}
+              {canCreatePO && (
               <Link href="/admin/procurement/purchase-orders/new">
                 <Button variant="outline" size="sm">
                   New Purchase Order
                 </Button>
               </Link>
+              )}
+              {canCreateCoupon && (
               <Link href="/admin/coupons/new">
                 <Button variant="outline" size="sm">
                   Issue Promo Coupon
                 </Button>
               </Link>
+              )}
+              {canViewReports && (
               <Link href="/admin/reports/sales">
                 <Button variant="outline" size="sm">
                   Sales Reports
                 </Button>
               </Link>
+              )}
             </div>
           </div>
+          )}
         </>
       ) : null}
     </div>
+    </PermissionGuard>
   );
 }

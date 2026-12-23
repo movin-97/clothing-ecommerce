@@ -29,14 +29,19 @@ const inter = Inter({
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getPublicBusinessSettings();
-  const brand = settings.storeName || 'Elavin Fashion Hub';
+  const brand = settings.storeName.trim();
   return {
-    title: {
-      default: `${brand} | Contemporary Women's Fashion`,
-      template: `%s | ${brand}`,
-    },
+    title: brand
+      ? {
+          default: `${brand} | Contemporary Women's Fashion`,
+          template: `%s | ${brand}`,
+        }
+      : {
+          default: "Contemporary Women's Fashion",
+          template: '%s',
+        },
     description:
-      settings.tagline ||
+      settings.tagline.trim() ||
       'Contemporary women’s luxury fashion platform crafted for modern elegance across India.',
   };
 }

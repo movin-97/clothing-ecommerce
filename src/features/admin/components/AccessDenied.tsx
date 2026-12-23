@@ -2,12 +2,14 @@
 
 // ==============================================================================
 // ELAVIN FASHION HUB — Admin Access Denied View
+// Routes authorized staff to their first permitted module (never a redirect loop).
 // ==============================================================================
 
 import React from 'react';
 import Link from 'next/link';
-import { ShieldAlert, ArrowLeft } from 'lucide-react';
+import { ShieldAlert, ArrowLeft, LogOut } from 'lucide-react';
 import { Button } from '@/components/shared';
+import { useStaffAuth } from '../context/StaffAuthContext';
 
 interface AccessDeniedProps {
   requiredPermission?: string;
@@ -20,6 +22,11 @@ export function AccessDenied({
   title = 'Administrative Authorization Required',
   message = 'Your staff role does not possess the operational credentials required to access this resource.',
 }: AccessDeniedProps) {
+  const { firstPermittedRoute, logout } = useStaffAuth();
+  const hasPermittedDestination =
+    firstPermittedRoute !== '/admin/access-denied' &&
+    firstPermittedRoute !== '/admin/login';
+
   return (
     <div className="min-h-[60vh] flex items-center justify-center p-6">
       <div className="max-w-md w-full border border-[#E8E5DF] bg-white p-8 text-center space-y-5 shadow-xs">
@@ -40,16 +47,27 @@ export function AccessDenied({
           )}
         </div>
 
-        <div className="pt-2 flex items-center justify-center gap-3">
-          <Link href="/admin">
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+          {hasPermittedDestination ? (
+            <Link href={firstPermittedRoute}>
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
+              >
+                Return to Permitted Module
+              </Button>
+            </Link>
+          ) : (
             <Button
-              variant="primary"
+              variant="outline"
               size="sm"
-              leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
+              onClick={() => void logout()}
+              leftIcon={<LogOut className="h-3.5 w-3.5" />}
             >
-              Return to Cockpit
+              Sign Out
             </Button>
-          </Link>
+          )}
         </div>
       </div>
     </div>

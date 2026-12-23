@@ -20,7 +20,7 @@ import {
   Save,
 } from 'lucide-react';
 import { AdminPageHeader, ErrorState, StatusBadge, ConfirmationDialog } from '@/components/admin';
-import { Button, Input, Spinner } from '@/components/shared';
+import { Button, Input, Spinner, useToast } from '@/components/shared';
 import {
   PermissionGuard,
   SettingsSubnav,
@@ -28,11 +28,19 @@ import {
   updateStaffRoleAndPermissions,
   toggleStaffActiveStatus,
   ALL_ROLES_CATALOG,
+  useStaffAuth,
   type StaffAccountItem,
 } from '@/features/admin';
+import { KNOWN_PERMISSIONS } from '@/lib/rbac/admin-permissions';
 import type { StaffRole, Permission } from '@/types';
 
+const ALL_PERMISSION_LIST = Array.from(KNOWN_PERMISSIONS) as Permission[];
+
 export default function AdminStaffAccountsPage() {
+  const { toast } = useToast();
+  const { isSuperAdmin, hasPermission, staffUser, refreshStaffProfile } = useStaffAuth();
+  const canUpdateRole = isSuperAdmin || hasPermission('STAFF_UPDATE_ROLE');
+  const canManageStatus = isSuperAdmin || hasPermission('STAFF_MANAGE');
   const [staffList, setStaffList] = useState<StaffAccountItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -45,6 +53,7 @@ export default function AdminStaffAccountsPage() {
   // Inline Role Edit Panel state
   const [editingStaff, setEditingStaff] = useState<StaffAccountItem | null>(null);
   const [selectedRole, setSelectedRole] = useState<StaffRole>('ProductManager');
+  const [selectedPermissions, setSelectedPermissions] = useState<Permission[]>([]);
   const [isSavingRole, setIsSavingRole] = useState<boolean>(false);
 
   // Deactivation confirmation dialog
@@ -89,21 +98,48 @@ export default function AdminStaffAccountsPage() {
   const handleOpenEdit = (staff: StaffAccountItem) => {
     setEditingStaff(staff);
     setSelectedRole(staff.role);
+    setSelectedPermissions(Array.isArray(staff.permissions) ? [...staff.permissions] : []);
+  };
+
+  const handleSelectRolePreset = (role: StaffRole) => {
+    setSelectedRole(role);
+    const roleDef = ALL_ROLES_CATALOG.find((r) => r.role === role);
+    setSelectedPermissions(roleDef ? [...roleDef.permissions] : []);
+  };
+
+  const togglePermission = (perm: Permission) => {
+    setSelectedPermissions((prev) =>
+      prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm]
+    );
   };
 
   const handleSaveRole = async () => {
     if (!editingStaff) return;
+    if (!isSuperAdmin && selectedRole === 'SuperAdmin') {
+      toast.error('Only a Super Administrator can assign the SuperAdmin role.');
+      return;
+    }
     setIsSavingRole(true);
     try {
       const roleDef = ALL_ROLES_CATALOG.find((r) => r.role === selectedRole);
-      const defaultPerms = roleDef ? roleDef.permissions : [];
+      const permsToSave = isSuperAdmin
+        ? selectedPermissions
+        : roleDef
+          ? roleDef.permissions
+          : [];
 
-      await updateStaffRoleAndPermissions(editingStaff.id, selectedRole, defaultPerms);
+      await updateStaffRoleAndPermissions(editingStaff.id, selectedRole, permsToSave, staffUser?.id);
+      toast.success(`Permissions updated for ${editingStaff.name}.`);
       setEditingStaff(null);
       await loadStaff();
+      if (staffUser && editingStaff.userId === staffUser.id) {
+        await refreshStaffProfile();
+      }
     } catch (err) {
       console.error('[StaffPage] Failed to save staff role:', err);
-      setError('Failed to update staff role.');
+      const msg = err instanceof Error ? err.message : 'Failed to update staff role.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setIsSavingRole(false);
     }
@@ -111,12 +147,19 @@ export default function AdminStaffAccountsPage() {
 
   const handleToggleStatus = async (staff: StaffAccountItem) => {
     try {
-      await toggleStaffActiveStatus(staff.id, !staff.isActive);
+      await toggleStaffActiveStatus(staff.id, !staff.isActive, staffUser?.id);
+      toast.success(
+        staff.isActive
+          ? `${staff.name} has been deactivated.`
+          : `${staff.name} has been reactivated.`
+      );
       setDeactivatingStaff(null);
       await loadStaff();
     } catch (err) {
       console.error('[StaffPage] Failed to toggle staff active state:', err);
-      setError('Failed to update staff account state.');
+      const msg = err instanceof Error ? err.message : 'Failed to update staff account state.';
+      setError(msg);
+      toast.error(msg);
     }
   };
 
@@ -213,13 +256,13 @@ export default function AdminStaffAccountsPage() {
                 Select Enterprise Staff Role
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {ALL_ROLES_CATALOG.map((r) => {
+                {ALL_ROLES_CATALOG.filter((r) => isSuperAdmin || r.role !== 'SuperAdmin').map((r) => {
                   const isSelected = selectedRole === r.role;
                   return (
                     <button
                       key={r.role}
                       type="button"
-                      onClick={() => setSelectedRole(r.role)}
+                      onClick={() => handleSelectRolePreset(r.role)}
                       className={`p-3 text-left border rounded-xs transition-colors ${
                         isSelected
                           ? 'bg-[#262624] border-[#9E8975] text-white shadow-xs'
@@ -235,6 +278,46 @@ export default function AdminStaffAccountsPage() {
                   );
                 })}
               </div>
+
+              {isSuperAdmin && (
+                <div className="pt-4 border-t border-[#262624] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#D4CFCA] uppercase tracking-wider">
+                      Granular Module Permissions ({selectedPermissions.length} Selected)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPermissions([])}
+                      className="text-[10px] text-[#9E8975] hover:text-white underline"
+                    >
+                      Clear All (Default-Deny)
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-60 overflow-y-auto pr-1">
+                    {ALL_PERMISSION_LIST.map((perm) => {
+                      const checked = selectedPermissions.includes(perm);
+                      return (
+                        <label
+                          key={perm}
+                          className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xs border text-[11px] font-mono cursor-pointer transition-colors ${
+                            checked
+                              ? 'bg-[#262624] border-[#9E8975] text-white'
+                              : 'bg-[#1E1E1C] border-[#262624] text-[#A8A49D] hover:bg-[#262624]'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => togglePermission(perm)}
+                            className="rounded border-[#9E8975] text-[#9E8975] focus:ring-0"
+                          />
+                          <span className="truncate">{perm}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="pt-3 border-t border-[#262624] flex items-center justify-end gap-3">
@@ -321,6 +404,7 @@ export default function AdminStaffAccountsPage() {
 
                       <td className="px-5 py-3 text-right">
                         <div className="flex items-center justify-end gap-2">
+                          {canUpdateRole && (
                           <Button
                             variant="outline"
                             size="sm"
@@ -330,7 +414,9 @@ export default function AdminStaffAccountsPage() {
                             <Edit2 className="h-3 w-3 text-[#9E8975]" />
                             <span>Edit Role</span>
                           </Button>
+                          )}
 
+                          {canManageStatus && (
                           <Button
                             variant="outline"
                             size="sm"
@@ -345,6 +431,7 @@ export default function AdminStaffAccountsPage() {
                           >
                             {staff.isActive ? 'Deactivate' : 'Reactivate'}
                           </Button>
+                          )}
                         </div>
                       </td>
                     </tr>

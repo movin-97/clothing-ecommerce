@@ -42,6 +42,11 @@ import {
 } from '@/features/admin/services/admin-catalog-service';
 import { useToast } from '@/components/shared';
 import { APPROVED_FABRICS } from '@/features/products';
+import {
+  ColorWiseGalleryEditor,
+  type EditableProductColor,
+} from '@/features/admin/components/ColorWiseGalleryEditor';
+import { SectionErrorBoundary } from '@/components/admin/SectionErrorBoundary';
 
 const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
@@ -106,10 +111,11 @@ export default function AdminNewProductPage() {
   const [isUploadingPrimary, setIsUploadingPrimary] = useState(false);
   const [isUploadingGallery, setIsUploadingGallery] = useState(false);
 
-  // Colors
-  const [colors, setColors] = useState<Array<{ name: string; hex: string; inStock?: boolean }>>([
-    { name: 'Ivory Sand', hex: '#F4F1EA', inStock: true },
+  // Colors (each color owns its own independent ordered images[] gallery)
+  const [colors, setColors] = useState<EditableProductColor[]>([
+    { id: 'color-initial-1', name: 'Ivory Sand', hex: '#F4F1EA', inStock: true, images: [] },
   ]);
+  const [expandedColorKey, setExpandedColorKey] = useState<string | null>('color-initial-1');
   const [newColorName, setNewColorName] = useState('');
   const [newColorHex, setNewColorHex] = useState('#141413');
 
@@ -256,10 +262,12 @@ export default function AdminNewProductPage() {
   // Add Colorway
   const handleAddColor = () => {
     if (newColorName.trim()) {
+      const stableId = `color-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       setColors((prev) => [
         ...prev,
-        { name: newColorName.trim(), hex: newColorHex, inStock: true },
+        { id: stableId, name: newColorName.trim(), hex: newColorHex, inStock: true, images: [] },
       ]);
+      setExpandedColorKey(stableId);
       setNewColorName('');
       setNewColorHex('#141413');
     }
@@ -1044,159 +1052,7 @@ export default function AdminNewProductPage() {
             </div>
           </div>
 
-          {/* Primary Visual Asset */}
-          <div className="border border-[#E8E5DF] bg-white p-6 space-y-4">
-            <h3 className="font-serif text-base text-[#141413] pb-3 border-b border-[#E8E5DF] flex items-center justify-between">
-              <span>Primary Photography</span>
-              <span className="text-[10px] text-[#9E8975] uppercase">3:4 Ratio</span>
-            </h3>
-
-            {primaryImage && !primaryImageError ? (
-              <div className="relative aspect-3/4 w-full bg-[#F4F1EA] border border-[#E8E5DF] overflow-hidden group">
-                <Image
-                  src={primaryImage}
-                  alt="Primary product view"
-                  fill
-                  sizes="320px"
-                  className="object-cover"
-                  unoptimized={true}
-                  onError={() => setPrimaryImageError(true)}
-                />
-                <button
-                  type="button"
-                  onClick={() => { setPrimaryImage(''); setPrimaryImageError(false); }}
-                  className="absolute top-2 right-2 p-1.5 bg-white/90 text-[#141413] hover:bg-white shadow-xs cursor-pointer z-10"
-                  title="Remove image"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            ) : primaryImage && primaryImageError ? (
-              <div className="aspect-3/4 w-full border border-dashed border-[#E8E5DF] bg-[#FBFBF9] flex flex-col items-center justify-center p-4 text-center relative">
-                <p className="text-xs text-amber-700 font-medium">Image could not be loaded from URL</p>
-                <p className="text-[10px] text-[#706E6B] mt-0.5">Please check the image URL or upload a photo directly</p>
-                <button
-                  type="button"
-                  onClick={() => { setPrimaryImage(''); setPrimaryImageError(false); }}
-                  className="mt-2 text-xs text-red-600 underline cursor-pointer"
-                >
-                  Clear URL
-                </button>
-              </div>
-            ) : (
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className="aspect-3/4 w-full border-2 border-dashed border-[#E8E5DF] hover:border-[#9E8975] bg-[#FBFBF9] hover:bg-[#F4F1EA]/50 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-colors"
-              >
-                <UploadCloud className={`h-8 w-8 text-[#9E8975] mb-2 ${isUploadingPrimary ? 'animate-bounce' : ''}`} />
-                <p className="text-xs font-medium text-[#141413]">
-                  {isUploadingPrimary ? 'Uploading to Supabase Storage...' : 'Upload Primary Photo'}
-                </p>
-                <p className="text-[10px] text-[#706E6B] mt-1">JPEG, PNG, WebP up to 10MB</p>
-              </div>
-            )}
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              onChange={handlePrimaryImageUpload}
-              className="hidden"
-            />
-
-            <div>
-              <label htmlFor="product-primary-image" className="block text-[10px] uppercase font-semibold text-[#706E6B] mb-1">
-                Or Paste Image URL directly:
-              </label>
-              <input
-                id="product-primary-image"
-                name="primaryImage"
-                type="url"
-                value={primaryImage}
-                onChange={(e) => {
-                  setPrimaryImage(e.target.value);
-                  setPrimaryImageError(false);
-                }}
-                placeholder="https://..."
-                className="w-full text-xs border border-[#E8E5DF] bg-white px-2.5 py-1.5 text-[#141413]"
-              />
-            </div>
-          </div>
-
-          {/* Gallery Media */}
-          <div className="border border-[#E8E5DF] bg-white p-6 space-y-4">
-            <h3 className="font-serif text-base text-[#141413] pb-3 border-b border-[#E8E5DF] flex items-center justify-between">
-              <span>Editorial Gallery</span>
-              <span className="text-[10px] text-[#706E6B]">{galleryImages.length} images</span>
-            </h3>
-
-            <div className="grid grid-cols-3 gap-2">
-              {galleryImages.map((img, idx) => (
-                <div key={idx} className="relative aspect-3/4 bg-[#F4F1EA] border border-[#E8E5DF] overflow-hidden group">
-                  <Image
-                    src={img}
-                    alt={`Gallery ${idx + 1}`}
-                    fill
-                    sizes="120px"
-                    className="object-cover"
-                    unoptimized={true}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveGalleryImage(idx)}
-                    className="absolute top-1 right-1 p-1 bg-white/90 text-[#141413] hover:bg-white shadow-xs opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer z-10"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-
-              <div
-                onClick={() => galleryInputRef.current?.click()}
-                className="aspect-3/4 border-2 border-dashed border-[#E8E5DF] hover:border-[#9E8975] bg-[#FBFBF9] hover:bg-[#F4F1EA]/50 flex flex-col items-center justify-center cursor-pointer transition-colors"
-              >
-                <Plus className="h-5 w-5 text-[#9E8975]" />
-                <span className="text-[9px] uppercase font-medium text-[#706E6B] mt-1">
-                  {isUploadingGallery ? 'Uploading...' : 'Upload File'}
-                </span>
-              </div>
-            </div>
-
-            {/* Add Gallery Photo by URL */}
-            <div className="pt-2 border-t border-[#E8E5DF]/60">
-              <label className="block text-[10px] uppercase font-semibold text-[#706E6B] mb-1">
-                Add Gallery Photo via URL:
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  value={newGalleryUrl}
-                  onChange={(e) => setNewGalleryUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="flex-1 text-xs border border-[#E8E5DF] bg-white px-2.5 py-1.5 text-[#141413]"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddGalleryUrl}
-                  disabled={!newGalleryUrl.trim()}
-                  className="px-3 py-1.5 bg-[#141413] text-white text-[10px] uppercase tracking-wider font-medium hover:bg-[#9E8975] disabled:opacity-40 transition-colors cursor-pointer"
-                >
-                  Add
-                </button>
-              </div>
-            </div>
-
-            <input
-              ref={galleryInputRef}
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              onChange={handleGalleryUpload}
-              className="hidden"
-            />
-          </div>
-
-          {/* Colorways */}
+          {/* Colorways & Color-Based Product Photography */}
           <div className="border border-[#E8E5DF] bg-white p-6 space-y-4">
             <h3 className="font-serif text-base text-[#141413] pb-3 border-b border-[#E8E5DF]">
               Garment Colorways
@@ -1246,6 +1102,19 @@ export default function AdminNewProductPage() {
                   Add
                 </button>
               </div>
+            </div>
+
+            <div className="pt-3 border-t border-[#E8E5DF]">
+              <SectionErrorBoundary title="Product Photography – Color Galleries">
+                <ColorWiseGalleryEditor
+                  colors={colors}
+                  onColorsChange={setColors}
+                  onDefaultPrimaryImageChange={(url) => setPrimaryImage(url)}
+                  expandedColorKey={expandedColorKey}
+                  onExpandedColorKeyChange={setExpandedColorKey}
+                  legacyImagesCount={galleryImages.length + (primaryImage ? 1 : 0)}
+                />
+              </SectionErrorBoundary>
             </div>
           </div>
 

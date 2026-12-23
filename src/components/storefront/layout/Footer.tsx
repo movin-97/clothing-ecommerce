@@ -14,22 +14,28 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-12">
           {/* Brand Column (5 cols on lg) */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="flex items-center gap-3">
-              {logoUrl ? (
-                <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xs bg-white border border-[#E8E5DF]">
-                  <Image
-                    src={logoUrl}
-                    alt={storeName}
-                    fill
-                    sizes="36px"
-                    className="object-contain p-0.5"
-                  />
-                </div>
-              ) : null}
-              <span className="font-serif text-xl sm:text-2xl font-medium tracking-[0.14em] text-[#141413] uppercase">
-                {storeName.toUpperCase()}
-              </span>
-            </div>
+            {(logoUrl || storeName) && (
+              <div className="flex items-center gap-4">
+                {logoUrl ? (
+                  <div className="relative h-14 w-auto min-w-[56px] max-w-[200px] sm:h-16 sm:min-w-[64px] sm:max-w-[220px] shrink-0 overflow-hidden rounded-xs bg-white border border-[#E8E5DF] px-1.5 py-1">
+                    <Image
+                      src={logoUrl}
+                      alt={storeName || 'Store logo'}
+                      width={220}
+                      height={64}
+                      sizes="220px"
+                      unoptimized={logoUrl.toLowerCase().split('?')[0].endsWith('.svg')}
+                      className="h-full w-auto max-w-full object-contain object-center"
+                    />
+                  </div>
+                ) : null}
+                {storeName ? (
+                  <span className="font-serif text-2xl sm:text-[26px] font-medium tracking-[0.14em] text-[#141413] uppercase leading-tight">
+                    {storeName.toUpperCase()}
+                  </span>
+                ) : null}
+              </div>
+            )}
 
             <p className="max-w-md text-xs leading-relaxed text-[#55534E]">
               {tagline ||
@@ -155,7 +161,10 @@ export function Footer() {
         {/* Trust & Compliance Strip */}
         <div className="mt-10 border-t border-[#E8E5DF] pt-5 flex flex-col md:flex-row items-center justify-between gap-3 text-center md:text-left">
           <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 text-[11px] text-[#55534E]">
-            <span>&copy; {new Date().getFullYear()} {storeName}. All rights reserved.</span>
+            <span>
+              &copy; {new Date().getFullYear()}
+              {storeName ? ` ${storeName}.` : ''} All rights reserved.
+            </span>
             <span className="hidden sm:inline text-[#9E8975]/70" aria-hidden="true">•</span>
             <span>All prices in INR inclusive of GST</span>
           </div>

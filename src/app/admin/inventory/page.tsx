@@ -359,7 +359,7 @@ export default function AdminInventoryPage() {
           setSearch(val);
           setPage(1);
         }}
-        searchPlaceholder="Filter by SKU barcode..."
+        searchPlaceholder="Search by product name, SKU, size, category, quantity, or stock status..."
         filters={
           <select
             value={selectedStockStatus}

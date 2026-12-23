@@ -208,7 +208,18 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E5E2DC]">
-            {items.map((it) => (
+            {items.map((it) => {
+              // Ensure Unit Price visually reconciles with Discount & Line Total:
+              // If stored unitPrice is already net of discount (Qty * unitPrice ≈ totalAmount),
+              // compute grossUnitPrice = (totalAmount + discount) / qty without altering totals.
+              const isNetUnitPrice =
+                it.discount > 0 &&
+                it.quantity > 0 &&
+                Math.abs(it.unitPrice * it.quantity - it.totalAmount) < 0.05;
+              const displayUnitPrice = isNetUnitPrice
+                ? Number(((it.totalAmount + it.discount) / it.quantity).toFixed(2))
+                : it.unitPrice;
+              return (
               <tr key={it.serialNo} className="align-top">
                 <td className="py-2.5 px-2 text-center font-mono text-[#5C5A56]">
                   {it.serialNo}
@@ -224,13 +235,13 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
                   {it.hsnCode}
                 </td>
                 <td className="py-2.5 px-2 text-right font-mono tabular-nums">{it.quantity}</td>
-                <td className="py-2.5 px-2 text-right font-mono tabular-nums">
-                  {formatINR(it.unitPrice)}
+                <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                  {formatINR(displayUnitPrice)}
                 </td>
-                <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[#5C5A56]">
+                <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[#5C5A56] whitespace-nowrap">
                   {it.discount > 0 ? `-${formatINR(it.discount)}` : '₹0.00'}
                 </td>
-                <td className="py-2.5 px-2 text-right font-mono tabular-nums">
+                <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
                   {formatINR(it.taxableValue)}
                 </td>
                 <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[#3F3E3B]">
@@ -238,23 +249,24 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
                 </td>
                 {invoice.isIntraState ? (
                   <>
-                    <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[#3F3E3B]">
+                    <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[#3F3E3B] whitespace-nowrap">
                       {formatINR(it.cgstAmount ?? 0)}
                     </td>
-                    <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[#3F3E3B]">
+                    <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[#3F3E3B] whitespace-nowrap">
                       {formatINR(it.sgstAmount ?? 0)}
                     </td>
                   </>
                 ) : (
-                  <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[#3F3E3B]">
+                  <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[#3F3E3B] whitespace-nowrap">
                     {formatINR(it.igstAmount ?? 0)}
                   </td>
                 )}
-                <td className="py-2.5 px-2 text-right font-mono tabular-nums font-semibold text-[#141413]">
+                <td className="py-2.5 px-2 text-right font-mono tabular-nums font-semibold text-[#141413] whitespace-nowrap">
                   {formatINR(it.totalAmount)}
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </section>
@@ -283,7 +295,7 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
               <span className="text-[#5C5A56]">Status: </span>
               <span className="font-semibold text-[#141413]">{paymentDetails.paymentStatus}</span>
             </p>
-            <p>
+            <p className="break-all">
               <span className="text-[#5C5A56]">Reference ID: </span>
               <span className="font-mono text-[11px] text-[#141413]">
                 {paymentDetails.transactionReference}
@@ -351,22 +363,21 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
                     {formatINR(summary.sgstTotal)}
                   </span>
                 </div>
+                <div className="flex justify-between text-[#4A4946] font-medium">
+                  <span>Total GST</span>
+                  <span className="font-mono tabular-nums text-[#141413]">
+                    {formatINR(summary.totalTax)}
+                  </span>
+                </div>
               </>
             ) : (
-              <div className="flex justify-between text-[#4A4946]">
+              <div className="flex justify-between text-[#4A4946] font-medium">
                 <span>IGST</span>
                 <span className="font-mono tabular-nums text-[#141413]">
                   {formatINR(summary.igstTotal)}
                 </span>
               </div>
             )}
-
-            <div className="flex justify-between text-[#4A4946]">
-              <span>Total GST</span>
-              <span className="font-mono tabular-nums text-[#141413]">
-                {formatINR(summary.totalTax)}
-              </span>
-            </div>
           </div>
 
           <div className="pt-2.5 border-t-2 border-[#141413] flex justify-between items-baseline">
@@ -385,16 +396,22 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
             </span>
           </div>
 
-          {summary.outstandingAmount > 0 && (
-            <div className="flex justify-between text-amber-800 font-semibold">
-              <span>Outstanding Amount</span>
-              <span className="font-mono tabular-nums">{formatINR(summary.outstandingAmount)}</span>
-            </div>
-          )}
+          <div
+            className={`flex justify-between ${
+              summary.outstandingAmount > 0
+                ? 'text-amber-800 font-semibold'
+                : 'text-[#4A4946]'
+            }`}
+          >
+            <span>Balance Due</span>
+            <span className="font-mono tabular-nums">
+              {formatINR(Math.max(0, summary.outstandingAmount))}
+            </span>
+          </div>
         </div>
       </section>
 
-      {/* 6. Declaration & Authorized Signatory Footer */}
+      {/* 6. Declaration & Company Authorization Footer */}
       <footer className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pt-6 text-xs invoice-avoid-break">
         <div className="text-[11px] text-[#5C5A56] space-y-1 max-w-md">
           <p className="font-semibold text-[#141413]">Declaration:</p>
@@ -407,11 +424,11 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
           </p>
         </div>
 
-        <div className="sm:text-right space-y-4 shrink-0">
+        <div className="sm:text-right space-y-3 shrink-0">
           <p className="text-[11px] uppercase tracking-wider font-semibold text-[#141413]">
             For {seller.legalName}
           </p>
-          {seller.signatureImageUrl ? (
+          {seller.signatureImageUrl && (
             <div className="flex sm:justify-end">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -420,17 +437,12 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
                 className="h-10 w-auto object-contain"
               />
             </div>
-          ) : (
-            <div className="h-6" />
           )}
-          <div>
-            <div className="w-48 border-b border-[#141413] sm:ml-auto mb-1" />
+          {seller.authorizedSignatoryName && (
             <p className="text-[10px] text-[#5C5A56] uppercase tracking-wider">
-              {seller.authorizedSignatoryName
-                ? `Authorized Signatory — ${seller.authorizedSignatoryName}`
-                : 'Authorized Signatory'}
+              {seller.authorizedSignatoryName}
             </p>
-          </div>
+          )}
         </div>
       </footer>
     </article>

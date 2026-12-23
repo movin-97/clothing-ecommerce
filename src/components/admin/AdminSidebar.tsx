@@ -2,7 +2,10 @@
 
 // ==============================================================================
 // ELAVIN FASHION HUB — Administrative Console Sidebar Navigation
-// Modern Luxury Light Theme with Clear Hierarchy, Expand/Collapse & Strict Active Matching
+// Single Permission-Filtered Navigation Tree shared identically across:
+//   - Desktop Expanded Sidebar
+//   - Desktop Collapsed Icon Rail
+//   - Tablet & Mobile Navigation Drawer
 // ==============================================================================
 
 import React, { useState, useMemo } from 'react';
@@ -18,6 +21,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import { ADMIN_NAVIGATION, type AdminNavItem } from '@/config/admin-navigation';
+import { filterAdminNavigation } from '@/lib/rbac/admin-permissions';
 import { useStaffAuth } from '@/features/admin';
 import { useBusinessSettings } from '@/features/store-settings';
 
@@ -33,24 +37,16 @@ const GROUP_COLLAPSE_STORAGE_KEY = 'atelier_admin_collapsed_groups';
 
 /**
  * Deterministically resolves the single best-matching navigation item for the current URL path.
- * 1. Exact match (pathname === item.href) has highest priority.
- * 2. If no exact match, finds the longest matching prefix (item.href + '/')
- *    so nested detail routes (/admin/inventory/[sku]/adjust) cleanly map to their parent (/admin/inventory)
- *    without falsely activating parent routes on sibling paths (/admin/inventory/movements).
  */
 function resolveActiveHref(pathname: string, allItems: AdminNavItem[]): string | null {
-  // 1. Exact match check
   const exact = allItems.find((item) => item.href === pathname);
   if (exact) return exact.href;
 
-  // 2. Longest prefix match for nested routes
   let bestMatch: string | null = null;
   let longestPrefixLength = 0;
 
   for (const item of allItems) {
-    // Root '/admin' only matches exactly '/admin'
     if (item.href === '/admin') continue;
-
     const prefix = item.href + '/';
     if (pathname.startsWith(prefix) && item.href.length > longestPrefixLength) {
       bestMatch = item.href;
@@ -68,11 +64,11 @@ export function AdminSidebar({
   onToggleCollapse: controlledToggle,
 }: AdminSidebarProps) {
   const pathname = usePathname();
-  const { hasPermission, isSuperAdmin } = useStaffAuth();
-  const { storeName } = useBusinessSettings();
-  const monogram = (storeName || 'Elavin').trim().charAt(0).toUpperCase() || 'E';
+  const { staffIdentity, firstPermittedRoute } = useStaffAuth();
+  const { storeName, logoUrl } = useBusinessSettings();
+  const cleanStoreName = storeName.trim();
+  const cleanLogoUrl = logoUrl.trim();
 
-  // Internal collapse state with persistent fallback if not controlled externally (Default: EXPANDED)
   const [internalCollapsed, setInternalCollapsed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -87,7 +83,7 @@ export function AdminSidebar({
     if (typeof window === 'undefined') return {};
     try {
       const saved = localStorage.getItem(GROUP_COLLAPSE_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : {};
+      return saved ? (JSON.parse(saved) as Record<string, boolean>) : {};
     } catch {
       return {};
     }
@@ -120,22 +116,19 @@ export function AdminSidebar({
     });
   };
 
-  // Flatten all authorized items to compute the single active route
-  const allNavItems = useMemo(() => {
-    return ADMIN_NAVIGATION.flatMap((group) => {
-      if (group.permission && !hasPermission(group.permission) && !isSuperAdmin) {
-        return [];
-      }
-      return group.items.filter((item) => {
-        if (!item.permission) return true;
-        return isSuperAdmin || hasPermission(item.permission);
-      });
-    });
-  }, [hasPermission, isSuperAdmin]);
+  // SINGLE CANONICAL PERMISSION-FILTERED NAVIGATION TREE
+  // Both Expanded and Collapsed sidebars render strictly from `visibleNavigation`.
+  const visibleNavigation = useMemo(() => {
+    return filterAdminNavigation(ADMIN_NAVIGATION, staffIdentity);
+  }, [staffIdentity]);
+
+  const allVisibleItems = useMemo(() => {
+    return visibleNavigation.flatMap((group) => group.items);
+  }, [visibleNavigation]);
 
   const activeHref = useMemo(() => {
-    return resolveActiveHref(pathname, allNavItems);
-  }, [pathname, allNavItems]);
+    return resolveActiveHref(pathname, allVisibleItems);
+  }, [pathname, allVisibleItems]);
 
   return (
     <aside
@@ -143,26 +136,37 @@ export function AdminSidebar({
         isCollapsed ? 'w-18' : 'w-64'
       } ${className}`}
       aria-label="Admin Navigation Sidebar"
+      data-sidebar-state={isCollapsed ? 'collapsed' : 'expanded'}
+      data-visible-nav-count={allVisibleItems.length}
     >
       {/* Brand Header */}
       <div
-        className={`h-16 flex items-center border-b border-[#E8E5DF] shrink-0 bg-white ${
+        className={`h-[72px] flex items-center border-b border-[#E8E5DF] shrink-0 bg-white ${
           isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
         <Link
-          href="/admin"
+          href={firstPermittedRoute}
           className="flex items-center gap-2.5 overflow-hidden group"
-          title={`${storeName} Admin Overview`}
+          title={cleanStoreName ? `${cleanStoreName} Admin Console` : 'Admin Console'}
         >
-          <div className="h-8 w-8 bg-[#141413] text-white flex items-center justify-center rounded-xs font-serif font-bold text-sm shrink-0 shadow-xs group-hover:bg-[#2E2C29] transition-colors">
-            {monogram}
-          </div>
+          {cleanLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={cleanLogoUrl}
+              alt={cleanStoreName || 'Brand logo'}
+              className={`object-contain shrink-0 rounded-xs ${
+                isCollapsed ? 'h-10 w-10' : 'h-10 w-auto max-w-[110px]'
+              }`}
+            />
+          ) : null}
           {!isCollapsed && (
             <div className="min-w-0">
-              <span className="font-serif text-sm font-semibold tracking-wide text-[#141413] block leading-tight truncate">
-                {storeName}
-              </span>
+              {cleanStoreName ? (
+                <span className="font-serif text-sm font-semibold tracking-wide text-[#141413] block leading-tight truncate">
+                  {cleanStoreName}
+                </span>
+              ) : null}
               <span className="text-[9px] uppercase tracking-[0.2em] text-[#9E8975] font-semibold block truncate">
                 Admin Console
               </span>
@@ -202,31 +206,19 @@ export function AdminSidebar({
         )}
       </div>
 
-      {/* Navigation Group Items (Independent Scroll Region) */}
+      {/* Navigation Group Items — Strictly Rendered From Pre-Filtered `visibleNavigation` */}
       <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-4 scrollbar-thin scrollbar-thumb-[#E8E5DF]">
-        {ADMIN_NAVIGATION.map((group) => {
-          // If group requires a permission and user doesn't have it (and not SuperAdmin), skip
-          if (group.permission && !hasPermission(group.permission) && !isSuperAdmin) {
-            return null;
-          }
-
-          // Filter authorized items inside group
-          const visibleItems = group.items.filter((item) => {
-            if (!item.permission) return true;
-            return isSuperAdmin || hasPermission(item.permission);
-          });
-
-          if (visibleItems.length === 0) return null;
-
+        {visibleNavigation.map((group) => {
           const isGroupCollapsed = Boolean(collapsedGroups[group.id]);
           const GroupIcon = group.icon;
-          const containsActiveItem = visibleItems.some((item) => item.href === activeHref);
+          const containsActiveItem = group.items.some((item) => item.href === activeHref);
 
-          // Collapsed Icon Rail View
+          // Collapsed Icon Rail View (EXACT same permitted `group.items` as Expanded View)
           if (isCollapsed) {
             return (
               <div
                 key={group.id}
+                data-nav-group={group.id}
                 className={`space-y-1.5 py-1.5 border-b border-[#E8E5DF]/60 last:border-b-0 ${
                   containsActiveItem ? 'bg-[#FAF8F5]/60 rounded-xs' : ''
                 }`}
@@ -240,7 +232,7 @@ export function AdminSidebar({
                   <GroupIcon className="h-4 w-4 stroke-[1.75]" />
                 </div>
                 <div className="space-y-1">
-                  {visibleItems.map((item) => {
+                  {group.items.map((item) => {
                     const isActive = item.href === activeHref;
                     const ItemIcon = item.icon || GroupIcon;
 
@@ -248,8 +240,10 @@ export function AdminSidebar({
                       <Link
                         key={item.href}
                         href={item.href}
+                        data-nav-href={item.href}
                         onClick={onCloseMobile}
                         title={`${group.title}: ${item.title}`}
+                        aria-label={`${group.title}: ${item.title}`}
                         className={`flex items-center justify-center h-9 w-9 mx-auto rounded-xs transition-colors relative ${
                           isActive
                             ? 'bg-[#141413] text-white shadow-xs font-medium'
@@ -276,10 +270,9 @@ export function AdminSidebar({
             );
           }
 
-          // Full Expanded View
+          // Full Expanded View (EXACT same permitted `group.items` as Collapsed View)
           return (
-            <div key={group.id} className="space-y-1">
-              {/* Group Header / Expand-Collapse Trigger */}
+            <div key={group.id} data-nav-group={group.id} className="space-y-1">
               <button
                 type="button"
                 onClick={() => toggleGroup(group.id)}
@@ -308,10 +301,9 @@ export function AdminSidebar({
                 </span>
               </button>
 
-              {/* Submenu Children with Clear Left Guide Rail Indentation */}
               {!isGroupCollapsed && (
                 <div className="ml-3 pl-2.5 border-l border-[#E8E5DF] space-y-0.5 mt-0.5">
-                  {visibleItems.map((item) => {
+                  {group.items.map((item) => {
                     const isActive = item.href === activeHref;
                     const ItemIcon = item.icon;
 
@@ -319,6 +311,7 @@ export function AdminSidebar({
                       <Link
                         key={item.href}
                         href={item.href}
+                        data-nav-href={item.href}
                         onClick={onCloseMobile}
                         title={item.title}
                         className={`flex items-center justify-between px-2.5 py-1.5 text-xs rounded-xs transition-colors min-h-[34px] group ${

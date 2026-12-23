@@ -10,6 +10,10 @@ import { calculatePayablePaise, paiseToRupees, rupeesToPaise } from '../_shared/
 import { allocateCouponDiscountPaise, calculateInclusiveTaxPaise } from '../_shared/coupon-allocation.ts';
 import { hasInsufficientStock, validateCheckoutRequest } from '../_shared/checkout-request-validation.ts';
 import {
+  applyGlobalPriceAdjustment,
+  normalizeGlobalPriceAdjustment,
+} from '../_shared/global-price-adjustment.ts';
+import {
   obtainPersistedPaymentOrder,
   type CheckoutOrderClaim,
   type GatewayOrderRecord,
@@ -212,6 +216,37 @@ Deno.serve(async (req) => {
 
     const productMap = new Map(dbProducts.map((p) => [p.id, p]));
 
+    // Fetch centralized store 'general' settings once per checkout:
+    //   - globalPriceAdjustmentPercent (non-compounding pricing)
+    //   - maintenanceMode (block new checkout initiation during maintenance)
+    let globalPriceAdjustmentPercent = 0;
+    let isMaintenanceMode = false;
+    try {
+      const { data: generalSettingsRow } = await supabaseAdmin
+        .from('store_settings')
+        .select('value')
+        .eq('key', 'general')
+        .maybeSingle();
+      if (generalSettingsRow?.value && typeof generalSettingsRow.value === 'object') {
+        const val = generalSettingsRow.value as Record<string, unknown>;
+        isMaintenanceMode = Boolean(val.maintenanceMode === true);
+        globalPriceAdjustmentPercent = normalizeGlobalPriceAdjustment(
+          val.globalPriceAdjustmentPercent
+        );
+      }
+    } catch {
+      console.warn('[createRazorpayOrder] Unable to read general store_settings; defaulting safely.');
+    }
+
+    if (isMaintenanceMode) {
+      return new Response(
+        JSON.stringify({
+          error: 'Our store is temporarily under maintenance. Please check back soon.',
+        }),
+        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Query categories table for category-based GST rates
     const rawCategorySlugs = dbProducts.map((p) => p.category_slug).filter(Boolean);
     const categorySlugs = Array.from(new Set(rawCategorySlugs));
@@ -310,7 +345,11 @@ Deno.serve(async (req) => {
         );
       }
 
-      const authoritativePrice = Number(dbProduct.base_price);
+      const rawBasePrice = Number(dbProduct.base_price);
+      const authoritativePrice = applyGlobalPriceAdjustment(
+        rawBasePrice,
+        globalPriceAdjustmentPercent
+      );
       if (isNaN(authoritativePrice) || authoritativePrice <= 0) {
         return new Response(
           JSON.stringify({ error: `Authoritative price for "${dbProduct.name}" is invalid.` }),
@@ -318,7 +357,7 @@ Deno.serve(async (req) => {
         );
       }
 
-      // Read product or category GST rate (fallback 0.12); base_price already includes GST
+      // Read product or category GST rate (fallback 0.12); adjusted price already includes GST
       const categorySlug = dbProduct.category_slug;
       const rawProdGst = dbProduct.gst_rate != null ? Number(dbProduct.gst_rate) : null;
       const rawCatGst =
@@ -333,8 +372,8 @@ Deno.serve(async (req) => {
         );
       }
 
-      // GST-inclusive back-calculation: lineTotal equals base_price * quantity
-      const lineTotalPaise = rupeesToPaise(dbProduct.base_price) * item.quantity;
+      // GST-inclusive back-calculation: lineTotal equals authoritativePrice * quantity
+      const lineTotalPaise = rupeesToPaise(authoritativePrice) * item.quantity;
       const lineTotal = paiseToRupees(lineTotalPaise);
       const includedTax = calculateInclusiveTaxPaise(lineTotalPaise, categoryGstRate);
       const taxableAmount = paiseToRupees(includedTax.taxablePaise);
@@ -342,7 +381,9 @@ Deno.serve(async (req) => {
       const weightGrams = Math.max(100, Number(dbProduct.weight_grams || 450));
       totalWeightGrams += weightGrams * item.quantity;
 
-      const originalPrice = dbProduct.original_price ? Number(dbProduct.original_price) : undefined;
+      const originalPrice = dbProduct.original_price
+        ? applyGlobalPriceAdjustment(Number(dbProduct.original_price), globalPriceAdjustmentPercent)
+        : undefined;
       const maxStock = recordedStock !== undefined ? recordedStock : 5;
 
       orderItems.push({

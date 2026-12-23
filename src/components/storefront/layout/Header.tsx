@@ -39,7 +39,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#E8E5DF] bg-[#FBFBF9]/95 backdrop-blur-md transition-all">
       {/* ===================== MOBILE / TABLET (< lg) BALANCED 3-ZONE LAYOUT ===================== */}
-      <div className="flex lg:hidden h-[60px] sm:h-16 w-full max-w-7xl mx-auto items-center justify-between px-2.5 sm:px-6 relative gap-1">
+      <div className="flex lg:hidden h-[64px] sm:h-[72px] w-full max-w-7xl mx-auto items-center justify-between px-2.5 sm:px-6 relative gap-1">
         {/* MOBILE LEFT: Hamburger Menu */}
         <div className="flex items-center justify-start shrink-0 z-10">
           <MobileNavigation onOpenChange={(open) => { if (open) setIsSearchOpen(false); }} />
@@ -49,34 +49,38 @@ export function Header() {
         <div className="flex-1 flex items-center justify-center text-center px-1 min-w-0">
           <Link
             href="/"
-            className="group flex items-center gap-1.5 tracking-tight py-1 min-w-0 max-w-full"
-            aria-label={`${storeName} Homepage`}
+            className="group flex items-center gap-2 tracking-tight py-1 min-w-0 max-w-full"
+            aria-label={storeName ? `${storeName} Homepage` : 'Homepage'}
           >
             {logoUrl ? (
-              <div className="relative h-6 w-6 sm:h-8 sm:w-8 shrink-0 overflow-hidden rounded-xs">
+              <div className="relative h-9 w-auto min-w-[36px] max-w-[120px] sm:h-11 sm:min-w-[44px] sm:max-w-[150px] shrink-0 overflow-hidden rounded-xs">
                 <Image
                   src={logoUrl}
-                  alt={storeName}
-                  fill
-                  sizes="32px"
-                  className="object-contain"
+                  alt={storeName || 'Store logo'}
+                  width={150}
+                  height={44}
+                  sizes="(max-width: 640px) 120px, 150px"
+                  unoptimized={logoUrl.toLowerCase().split('?')[0].endsWith('.svg')}
+                  className="h-full w-auto max-w-full object-contain object-center"
                 />
               </div>
             ) : null}
-            <span className="font-serif text-[14px] min-[375px]:text-[15px] sm:text-lg font-medium tracking-[0.04em] sm:tracking-[0.08em] text-[#141413] leading-none transition-colors group-hover:text-[#9E8975] truncate">
-              {storeName.toLowerCase() === 'elavin fashion hub' ? (
-                <>
-                  <span className="min-[420px]:hidden font-semibold tracking-[0.14em]">EFH</span>
-                  <span className="hidden min-[420px]:inline">
-                    <span className="text-[16px] sm:text-xl font-semibold">E</span>lavin{' '}
-                    <span className="text-[16px] sm:text-xl font-semibold">F</span>ashion{' '}
-                    <span className="text-[16px] sm:text-xl font-semibold">H</span>ub
-                  </span>
-                </>
-              ) : (
-                storeName.toUpperCase()
-              )}
-            </span>
+            {storeName ? (
+              <span className="font-serif text-[13px] min-[375px]:text-[14px] sm:text-[17px] font-medium tracking-[0.04em] sm:tracking-[0.08em] text-[#141413] leading-none transition-colors group-hover:text-[#9E8975] truncate">
+                {storeName.toLowerCase() === 'elavin fashion hub' ? (
+                  <>
+                    <span className="min-[420px]:hidden font-semibold tracking-[0.14em]">EFH</span>
+                    <span className="hidden min-[420px]:inline">
+                      <span className="text-[15px] sm:text-[19px] font-semibold">E</span>lavin{' '}
+                      <span className="text-[15px] sm:text-[19px] font-semibold">F</span>ashion{' '}
+                      <span className="text-[15px] sm:text-[19px] font-semibold">H</span>ub
+                    </span>
+                  </>
+                ) : (
+                  storeName.toUpperCase()
+                )}
+              </span>
+            ) : null}
           </Link>
         </div>
 
@@ -131,28 +135,32 @@ export function Header() {
 
       {/* ===================== DESKTOP (>= lg) 3-REGION CSS GRID LAYOUT ===================== */}
       {/* Grid: Left (auto), Center (minmax(0, 1fr)), Right (auto) */}
-      <div className="hidden lg:grid w-full max-w-7xl mx-auto h-18 px-6 lg:px-8 grid-cols-[auto_minmax(0,1fr)_auto] items-center">
+      <div className="hidden lg:grid w-full max-w-7xl mx-auto h-[80px] xl:h-[84px] px-6 lg:px-8 grid-cols-[auto_minmax(0,1fr)_auto] items-center">
         {/* DESKTOP LEFT REGION: Brand Identity Wordmark */}
         <div className="flex items-center justify-start pr-6 xl:pr-10 shrink-0">
           <Link
             href="/"
-            className="group flex items-center gap-2.5 tracking-tight"
-            aria-label={`${storeName} Homepage`}
+            className="group flex items-center gap-3 tracking-tight"
+            aria-label={storeName ? `${storeName} Homepage` : 'Homepage'}
           >
             {logoUrl ? (
-              <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-xs">
+              <div className="relative h-12 w-auto min-w-[48px] max-w-[180px] xl:h-14 xl:min-w-[56px] xl:max-w-[200px] shrink-0 overflow-hidden rounded-xs">
                 <Image
                   src={logoUrl}
-                  alt={storeName}
-                  fill
-                  sizes="32px"
-                  className="object-contain"
+                  alt={storeName || 'Store logo'}
+                  width={200}
+                  height={56}
+                  sizes="(max-width: 1280px) 180px, 200px"
+                  unoptimized={logoUrl.toLowerCase().split('?')[0].endsWith('.svg')}
+                  className="h-full w-auto max-w-full object-contain object-left"
                 />
               </div>
             ) : null}
-            <span className="font-serif text-lg xl:text-xl font-medium tracking-[0.16em] text-[#141413] uppercase transition-colors group-hover:text-[#9E8975]">
-              {storeName.toUpperCase()}
-            </span>
+            {storeName ? (
+              <span className="font-serif text-[17px] xl:text-[19px] font-medium tracking-[0.14em] text-[#141413] uppercase transition-colors group-hover:text-[#9E8975] whitespace-nowrap">
+                {storeName.toUpperCase()}
+              </span>
+            ) : null}
           </Link>
         </div>
 

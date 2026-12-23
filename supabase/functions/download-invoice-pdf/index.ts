@@ -459,9 +459,17 @@ async function renderInvoicePdf(snapshot: CanonicalSnapshot): Promise<Uint8Array
     }
     drawText(metaLine, COL.desc, dy, { size: 7, color: MUTED });
 
+    const isNetUnitPrice =
+      item.discount > 0 &&
+      item.quantity > 0 &&
+      Math.abs(item.unitPrice * item.quantity - item.totalAmount) < 0.05;
+    const displayUnitPrice = isNetUnitPrice
+      ? Number(((item.totalAmount + item.discount) / item.quantity).toFixed(2))
+      : item.unitPrice;
+
     drawText(item.hsnCode, COL.hsn, rowTopY, { size: 7.5, color: MUTED });
     drawText(String(item.quantity), COL.qty, rowTopY, { size: 8, align: 'right' });
-    drawText(item.unitPrice.toFixed(2), COL.rate, rowTopY, { size: 8, align: 'right' });
+    drawText(displayUnitPrice.toFixed(2), COL.rate, rowTopY, { size: 8, align: 'right' });
     drawText(item.discount > 0 ? item.discount.toFixed(2) : '0.00', COL.disc, rowTopY, {
       size: 7.5,
       color: MUTED,
@@ -535,21 +543,23 @@ async function renderInvoicePdf(snapshot: CanonicalSnapshot): Promise<Uint8Array
   if (snapshot.isIntraState) {
     addSummaryRow('CGST', fmtRs(snapshot.summary.cgstTotal));
     addSummaryRow('SGST', fmtRs(snapshot.summary.sgstTotal));
+    addSummaryRow('Total GST', fmtRs(snapshot.summary.totalTax));
   } else {
     addSummaryRow('IGST', fmtRs(snapshot.summary.igstTotal));
   }
-  addSummaryRow('Total GST', fmtRs(snapshot.summary.totalTax));
   drawLine(sumRightX, sy + 5, PAGE_W - MARGIN, sy + 5, 1, BLACK);
   sy -= 4;
   addSummaryRow('Final Invoice Total', fmtRs(snapshot.summary.finalInvoiceTotal), true);
-  addSummaryRow('Amount Paid', fmtRs(snapshot.summary.amountPaid));
-  if (snapshot.summary.outstandingAmount > 0) {
-    addSummaryRow('Outstanding Balance', fmtRs(snapshot.summary.outstandingAmount), true);
-  }
+  addSummaryRow('Amount Paid', fmtRs(snapshot.paymentDetails.paidAmount));
+  addSummaryRow(
+    'Balance Due',
+    fmtRs(Math.max(0, snapshot.summary.outstandingAmount)),
+    snapshot.summary.outstandingAmount > 0
+  );
 
   y = Math.min(y, sy) - 12;
 
-  // 6. DECLARATION & AUTHORIZED SIGNATORY
+  // 6. DECLARATION & COMPANY IDENTITY FOOTER
   ensureSpace(64, false);
   drawLine(MARGIN, y, PAGE_W - MARGIN, y, 0.6, BORDER);
   y -= 12;
@@ -564,19 +574,18 @@ async function renderInvoicePdf(snapshot: CanonicalSnapshot): Promise<Uint8Array
     size: 8,
     align: 'right',
   });
-  y -= 28;
+  y -= 18;
   drawText('This is a computer-generated Tax Invoice and does not require a physical signature.', MARGIN, y, {
     size: 7.5,
     color: MUTED,
   });
-  drawText(
-    snapshot.seller.authorizedSignatoryName
-      ? `Authorized Signatory (${snapshot.seller.authorizedSignatoryName})`
-      : 'Authorized Signatory',
-    PAGE_W - MARGIN,
-    y,
-    { font: fontBold, size: 8, align: 'right' }
-  );
+  if (snapshot.seller.authorizedSignatoryName) {
+    drawText(snapshot.seller.authorizedSignatoryName, PAGE_W - MARGIN, y, {
+      font: fontBold,
+      size: 8,
+      align: 'right',
+    });
+  }
 
   // Page numbers across all pages
   const pages = pdfDoc.getPages();

@@ -650,7 +650,7 @@ export default function OrderDetailsPage() {
                         src={item.image}
                         alt={item.name}
                         fill
-                        className="object-cover object-top"
+                        className="object-contain object-center p-0.5"
                         sizes="80px"
                       />
                     </div>

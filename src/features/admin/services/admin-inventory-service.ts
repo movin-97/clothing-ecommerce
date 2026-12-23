@@ -5,6 +5,13 @@
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { writeAuditLog } from './admin-audit-helper';
+import {
+  classifyStockStatus,
+  matchesAllSearchTerms,
+  normalizePagination,
+  stockStatusSearchLabel,
+  tokenizeSearchTerms,
+} from '../utils/admin-table-search';
 
 function getClient() {
   const client = getSupabaseBrowserClient();
@@ -130,12 +137,12 @@ export async function fetchAdminInventory(
   filters: InventoryQueryFilters = {}
 ): Promise<InventoryQueryResult> {
   const supabase = getClient();
-  const page = Math.max(1, filters.page || 1);
-  const pageSize = Math.min(100, Math.max(1, filters.pageSize || 20));
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
 
-  let query = supabase
+  // Fetch the inventory vault with deterministic ordering (sku ASC, size ASC)
+  // so summary KPIs, multi-word search across joined product fields, category,
+  // and stockStatus filtering operate on the FULL authoritative vault rather
+  // than only the current page.
+  const { data, error } = await supabase
     .from('inventory')
     .select(
       `
@@ -151,20 +158,14 @@ export async function fetchAdminInventory(
         slug,
         primary_image,
         category_slug,
-        base_price
+        base_price,
+        status,
+        is_archived
       )
-      `,
-      { count: 'exact' }
-    );
-
-  if (filters.search && filters.search.trim() !== '') {
-    const term = filters.search.trim();
-    query = query.or(`sku.ilike.%${term}%`);
-  }
-
-  query = query.order('sku', { ascending: true }).range(from, to);
-
-  const { data, count, error } = await query;
+      `
+    )
+    .order('sku', { ascending: true })
+    .order('size', { ascending: true });
 
   if (error) {
     console.error('[AdminInventoryService] fetchAdminInventory error:', error);
@@ -172,30 +173,24 @@ export async function fetchAdminInventory(
   }
 
   const rawRows = (data || []) as unknown as RawInventoryJoinRow[];
-  const totalCount = count || 0;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   let totalUnits = 0;
   let totalValuation = 0;
   let lowStockCount = 0;
   let outOfStockCount = 0;
 
-  const items: InventoryVaultItem[] = rawRows.map((row) => {
+  const allItems: InventoryVaultItem[] = rawRows.map((row) => {
     const available = Number(row.available_stock) || 0;
     const reserved = Number(row.reserved_stock) || 0;
     const safety = Number(row.safety_stock) || 0;
     const basePrice = row.products ? Number(row.products.base_price) || 0 : 0;
-    const stockVal = available * basePrice;
+    const stockVal = Math.max(0, available) * basePrice;
 
     totalUnits += available;
     totalValuation += stockVal;
 
-    const status: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK' =
-      available <= 0
-        ? 'OUT_OF_STOCK'
-        : available <= safety
-        ? 'LOW_STOCK'
-        : 'IN_STOCK';
+    // Canonical classification: <= 0 (incl. negative) is ALWAYS OUT_OF_STOCK.
+    const status = classifyStockStatus(available, safety);
 
     if (status === 'LOW_STOCK') lowStockCount++;
     if (status === 'OUT_OF_STOCK') outOfStockCount++;
@@ -218,30 +213,71 @@ export async function fetchAdminInventory(
     };
   });
 
-  // Client-side status filtering if specified
-  const filteredItems =
-    filters.stockStatus && filters.stockStatus !== 'ALL'
-      ? items.filter((item) => {
-          if (filters.stockStatus === 'ALL_DEPLETED') {
-            return item.stockStatus === 'LOW_STOCK' || item.stockStatus === 'OUT_OF_STOCK';
-          }
-          return item.stockStatus === filters.stockStatus;
-        })
-      : items;
+  const searchTerms = tokenizeSearchTerms(filters.search);
+
+  // Apply ALL filters (search, category, stockStatus) BEFORE pagination & count.
+  const filteredItems = allItems.filter((item) => {
+    if (filters.category && filters.category !== 'ALL') {
+      if ((item.categorySlug || '').toLowerCase() !== filters.category.toLowerCase()) {
+        return false;
+      }
+    }
+
+    if (filters.stockStatus && filters.stockStatus !== 'ALL') {
+      if (filters.stockStatus === 'ALL_DEPLETED') {
+        if (item.stockStatus !== 'LOW_STOCK' && item.stockStatus !== 'OUT_OF_STOCK') {
+          return false;
+        }
+      } else if (item.stockStatus !== filters.stockStatus) {
+        return false;
+      }
+    }
+
+    if (searchTerms.length > 0) {
+      const searchable = [
+        item.sku,
+        item.size,
+        item.productName,
+        item.productSlug,
+        item.categorySlug,
+        item.basePrice,
+        item.availableStock,
+        item.reservedStock,
+        item.safetyStock,
+        item.stockStatus,
+        stockStatusSearchLabel(item.stockStatus),
+        item.updatedAt,
+      ];
+      if (!matchesAllSearchTerms(searchable, searchTerms)) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+
+  const pagination = normalizePagination(
+    filters.page,
+    filters.pageSize || 20,
+    filteredItems.length,
+    100
+  );
+
+  const pagedItems = filteredItems.slice(pagination.from, pagination.to + 1);
 
   return {
-    items: filteredItems,
+    items: pagedItems,
     summary: {
-      totalSkus: totalCount,
+      totalSkus: allItems.length,
       totalVaultUnits: totalUnits,
       totalVaultValuation: totalValuation,
       lowStockItemsCount: lowStockCount,
       outOfStockItemsCount: outOfStockCount,
     },
-    totalCount,
-    page,
-    pageSize,
-    totalPages,
+    totalCount: pagination.totalCount,
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+    totalPages: pagination.totalPages,
   };
 }
 

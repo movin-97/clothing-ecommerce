@@ -32,6 +32,8 @@ import {
 } from '@/features/admin/services/admin-order-service';
 import { toast } from '@/components/shared';
 
+const OTHERS_COURIER_OPTION = 'Others';
+
 const COURIER_PARTNERS = [
   { name: 'Blue Dart Express', trackingUrlTemplate: 'https://www.bluedart.com/tracking?trackNumber=' },
   { name: 'Delhivery Surface & Air', trackingUrlTemplate: 'https://www.delhivery.com/track/package/' },
@@ -40,7 +42,12 @@ const COURIER_PARTNERS = [
   { name: 'Expressbees Logistics', trackingUrlTemplate: 'https://www.xpressbees.com/track?tracking_id=' },
   { name: 'Shadowfax Luxury Deliveries', trackingUrlTemplate: 'https://tracker.shadowfax.in/#/' },
   { name: 'Elavin Express Hand Delivery (Mumbai Concierge)', trackingUrlTemplate: '' },
+  { name: OTHERS_COURIER_OPTION, trackingUrlTemplate: '' },
 ];
+
+const PREDEFINED_COURIER_NAMES = new Set(
+  COURIER_PARTNERS.filter((p) => p.name !== OTHERS_COURIER_OPTION).map((p) => p.name)
+);
 
 const INITIAL_ESTIMATED_DELIVERY = new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10);
 
@@ -58,6 +65,7 @@ export default function AdminOrderShipPage() {
 
   // Form State
   const [courierName, setCourierName] = useState<string>('Blue Dart Express');
+  const [customCourierName, setCustomCourierName] = useState<string>('');
   const [trackingNumber, setTrackingNumber] = useState<string>('');
   const [trackingUrl, setTrackingUrl] = useState<string>('');
   const [estimatedDeliveryAt, setEstimatedDeliveryAt] = useState<string>(INITIAL_ESTIMATED_DELIVERY);
@@ -80,7 +88,15 @@ export default function AdminOrderShipPage() {
           setLoadError('Order not found.');
         } else {
           setOrder(data);
-          if (data.courierName) setCourierName(data.courierName);
+          if (data.courierName) {
+            if (PREDEFINED_COURIER_NAMES.has(data.courierName)) {
+              setCourierName(data.courierName);
+              setCustomCourierName('');
+            } else {
+              setCourierName(OTHERS_COURIER_OPTION);
+              setCustomCourierName(data.courierName);
+            }
+          }
           if (data.trackingNumber) setTrackingNumber(data.trackingNumber);
           if (data.trackingUrl) setTrackingUrl(data.trackingUrl);
         }
@@ -147,8 +163,15 @@ export default function AdminOrderShipPage() {
     e.preventDefault();
     setFormError(null);
 
-    if (!courierName.trim()) {
-      setFormError('Please select a valid courier partner.');
+    const effectiveCourierName =
+      courierName === OTHERS_COURIER_OPTION ? customCourierName.trim() : courierName.trim();
+
+    if (!effectiveCourierName || effectiveCourierName.toLowerCase() === 'others') {
+      setFormError(
+        courierName === OTHERS_COURIER_OPTION
+          ? 'Please enter the actual delivery partner name.'
+          : 'Please select a valid courier partner.'
+      );
       return;
     }
 
@@ -166,7 +189,7 @@ export default function AdminOrderShipPage() {
 
     try {
       const payload: AdminManualDispatchPayload = {
-        courierName: courierName.trim(),
+        courierName: effectiveCourierName,
         trackingNumber: trackingNumber.trim(),
         trackingUrl: trackingUrl.trim() || undefined,
         estimatedDeliveryAt: estimatedDeliveryAt ? new Date(estimatedDeliveryAt).toISOString() : undefined,
@@ -177,7 +200,7 @@ export default function AdminOrderShipPage() {
       await recordManualDispatch(order.id, payload);
 
       toast.success('Courier Dispatch Logged', {
-        description: `Order ${order.orderNumber} dispatched via ${courierName} (AWB: ${trackingNumber}).`,
+        description: `Order ${order.orderNumber} dispatched via ${effectiveCourierName} (AWB: ${trackingNumber}).`,
       });
 
       router.push(`/admin/orders/${order.id}`);
@@ -284,6 +307,25 @@ export default function AdminOrderShipPage() {
                   </option>
                 ))}
               </select>
+              {courierName === OTHERS_COURIER_OPTION && (
+                <div className="mt-3">
+                  <label
+                    htmlFor="custom-delivery-partner-name"
+                    className="block text-xs uppercase tracking-wider font-medium text-[#706E6B] mb-1.5"
+                  >
+                    Enter Delivery Partner Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="custom-delivery-partner-name"
+                    type="text"
+                    required
+                    value={customCourierName}
+                    onChange={(e) => setCustomCourierName(e.target.value)}
+                    placeholder="e.g. Local Courier, Professional Courier, Regional Delivery Service"
+                    className="w-full text-sm border border-[#E8E5DF] bg-white px-3 py-2.5 text-[#141413] focus:border-[#141413] focus:outline-none"
+                  />
+                </div>
+              )}
             </div>
 
             <div>

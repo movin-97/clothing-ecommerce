@@ -2,20 +2,26 @@
 
 // ==============================================================================
 // ELAVIN FASHION HUB — Administrative Console Root Layout
-// Enterprise Staff RBAC Protection, Responsive Sidebar & Shared Shell
+// Enterprise Staff RBAC Protection (Centralized Route-Aware Guard),
+// Responsive Sidebar & Shared Shell
 // ==============================================================================
 
 import React, { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { StaffAuthProvider, useStaffAuth } from '@/features/admin';
+import { AccessDenied, StaffAuthProvider, useStaffAuth } from '@/features/admin';
 import { AdminSidebar, AdminTopbar } from '@/components/admin';
-import { Spinner } from '@/components/shared';
+import { ADMIN_EXEMPT_PATHS, normalizeAdminPathname } from '@/lib/rbac/admin-permissions';
+import { BrandedLoader } from '@/components/shared/feedback/BrandedLoader';
 
 function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { isStaff, isLoading } = useStaffAuth();
+  const { isStaff, isLoading, canAccessRoute } = useStaffAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  const normalizedPath = normalizeAdminPathname(pathname);
+  const isLoginRoute = normalizedPath === '/admin/login';
+  const isExemptRoute = ADMIN_EXEMPT_PATHS.includes(normalizedPath);
 
   // Lock body scroll and listen for Escape key when mobile drawer is open
   useEffect(() => {
@@ -53,29 +59,19 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
   // Declarative redirect on unauthorized / customer session (avoids setState during render)
   useEffect(() => {
-    if (!isLoading && !isStaff && pathname !== '/admin/login') {
+    if (!isLoading && !isStaff && !isLoginRoute) {
       router.replace('/admin/login');
     }
-  }, [isLoading, isStaff, pathname, router]);
+  }, [isLoading, isStaff, isLoginRoute, router]);
 
   // If on login route, bypass admin shell
-  if (pathname === '/admin/login') {
+  if (isLoginRoute) {
     return <>{children}</>;
   }
 
   // Loading state while verifying staff credentials
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#FBFBF9] flex flex-col items-center justify-center space-y-4">
-        <div className="h-10 w-10 bg-[#141413] text-white flex items-center justify-center font-serif text-lg font-bold">
-          E
-        </div>
-        <div className="flex items-center gap-2 text-xs text-[#706E6B]">
-          <Spinner size="sm" />
-          <span>Verifying Staff Credentials...</span>
-        </div>
-      </div>
-    );
+    return <BrandedLoader delayMs={150} label="Verifying Staff Credentials" />;
   }
 
   // Unauthorized / Customer session -> Show splash while redirecting
@@ -87,6 +83,9 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
+
+  // Centralized Default-Deny Route Guard covering ALL /admin/** pages
+  const routeDecision = isExemptRoute ? { allowed: true, requiredPermissions: [], label: '' } : canAccessRoute(normalizedPath);
 
   return (
     <div className="fixed inset-0 overflow-hidden flex bg-[#FBFBF9] admin-typography text-[#141413]">
@@ -116,7 +115,22 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <AdminTopbar onToggleMobileSidebar={() => setMobileSidebarOpen(true)} />
         <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
-          {children}
+          {routeDecision.allowed ? (
+            children
+          ) : (
+            <AccessDenied
+              title="Access Restricted"
+              message={
+                routeDecision.reason ||
+                'Your staff role does not possess the permissions required to access this module.'
+              }
+              requiredPermission={
+                routeDecision.requiredPermissions.length > 0
+                  ? routeDecision.requiredPermissions.join(' or ')
+                  : undefined
+              }
+            />
+          )}
         </main>
       </div>
     </div>

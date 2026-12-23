@@ -21,8 +21,8 @@ import {
   PermissionGuard,
   SettingsSubnav,
   ALL_ROLES_CATALOG,
-  type RoleDefinition,
 } from '@/features/admin';
+import { KNOWN_PERMISSIONS } from '@/lib/rbac/admin-permissions';
 import type { StaffRole, Permission } from '@/types';
 
 interface PermissionCategory {
@@ -117,6 +117,14 @@ const PERMISSION_TAXONOMY: PermissionCategory[] = [
       { name: 'CMS_VIEW', description: 'Browse storefront merchandising banners and carousel orders' },
       { name: 'CMS_EDIT', description: 'Upload and edit hero campaign banners and CTA routes' },
       { name: 'CMS_PUBLISH', description: 'Publish banner schedules to live storefront hero carousels' },
+    ],
+  },
+  {
+    category: 'Overview & Analytics Reports',
+    permissions: [
+      { name: 'DASHBOARD_VIEW', description: 'Access the Operations Cockpit overview metrics dashboard' },
+      { name: 'REPORT_VIEW', description: 'View sales, orders, product, inventory, customer, and procurement reports' },
+      { name: 'REPORT_EXPORT', description: 'Export analytical reports and sanitized CSV datasets' },
     ],
   },
   {
@@ -224,7 +232,7 @@ export default function AdminRolesMatrixPage() {
             <div className="flex items-center gap-2 text-xs bg-[#FBFBF9] border border-[#E8E5DF] px-3 py-2 rounded-xs">
               <span className="text-[#706E6B]">Granted Privileges:</span>
               <span className="font-bold font-sans text-[#141413]">
-                {activeRoleDef.permissions.length} of 58 Total
+                {activeRoleDef.permissions.length} of {KNOWN_PERMISSIONS.size} Total
               </span>
             </div>
           </div>

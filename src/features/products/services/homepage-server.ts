@@ -14,6 +14,7 @@ import {
   FALLBACK_PRODUCTS,
   mapDbRowToCatalogProduct,
 } from './product-service';
+import { getPublicBusinessSettings } from '@/features/store-settings/server';
 
 const STORAGE_BASE =
   'https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/catalog';
@@ -74,7 +75,7 @@ export async function getHomepageData(): Promise<HomepageDataBundle> {
   const nowIso = new Date().toISOString();
   const today = nowIso.slice(0, 10);
 
-  const [catRes, colRes, varRes, prodRes, banRes, campRes] = await Promise.all([
+  const [catRes, colRes, varRes, prodRes, banRes, campRes, businessSettings] = await Promise.all([
     supabase
       .from('categories')
       .select('id, slug, name, description, image, is_active, sort_order')
@@ -115,76 +116,80 @@ export async function getHomepageData(): Promise<HomepageDataBundle> {
       .eq('is_active', true)
       .order('updated_at', { ascending: false })
       .limit(3),
+    getPublicBusinessSettings(),
   ]);
+  const globalAdjPct = businessSettings.globalPriceAdjustmentPercent ?? 0;
 
   const categories: CatalogCategory[] =
     !catRes.error && Array.isArray(catRes.data) && catRes.data.length > 0
       ? catRes.data.map((c) => ({
-          id: String(c.id),
-          slug: String(c.slug) as ProductCategorySlug,
-          name: String(c.name),
-          headline: String(c.description || ''),
-          description: String(c.description || ''),
-          heroImage:
-            typeof c.image === 'string' && c.image.trim()
-              ? c.image
-              : `${STORAGE_BASE}/editorial/cat-kurtis.jpg`,
-          isActive: Boolean(c.is_active ?? true),
-          displayOrder: Number(c.sort_order ?? 0),
-        }))
+        id: String(c.id),
+        slug: String(c.slug) as ProductCategorySlug,
+        name: String(c.name),
+        headline: String(c.description || ''),
+        description: String(c.description || ''),
+        heroImage:
+          typeof c.image === 'string' && c.image.trim()
+            ? c.image
+            : `${STORAGE_BASE}/editorial/cat-kurtis.jpg`,
+        isActive: Boolean(c.is_active ?? true),
+        displayOrder: Number(c.sort_order ?? 0),
+      }))
       : FALLBACK_CATEGORIES;
 
   const collections: CatalogCollection[] =
     !colRes.error && Array.isArray(colRes.data) && colRes.data.length > 0
       ? colRes.data.map((c) => ({
-          id: String(c.id),
-          slug: String(c.slug),
-          title: String(c.title || 'Collection'),
-          subtitle: String(c.subtitle || c.season || 'Curated Capsule'),
-          season: String(c.accent_tag || c.season || 'Signature Edit'),
-          editorialNarrative: String(c.editorial_narrative || c.description || ''),
-          bannerImage:
-            typeof c.hero_image === 'string' && c.hero_image.trim()
-              ? c.hero_image
-              : `${STORAGE_BASE}/editorial/cat-kurtis.jpg`,
-          isActive: Boolean(c.is_active ?? true),
-          displayOrder: Number(c.sort_order ?? 0),
-        }))
+        id: String(c.id),
+        slug: String(c.slug),
+        title: String(c.title || 'Collection'),
+        subtitle: String(c.subtitle || c.season || 'Curated Capsule'),
+        season: String(c.accent_tag || c.season || 'Signature Edit'),
+        editorialNarrative: String(c.editorial_narrative || c.description || ''),
+        bannerImage:
+          typeof c.hero_image === 'string' && c.hero_image.trim()
+            ? c.hero_image
+            : `${STORAGE_BASE}/editorial/cat-kurtis.jpg`,
+        isActive: Boolean(c.is_active ?? true),
+        displayOrder: Number(c.sort_order ?? 0),
+      }))
       : FALLBACK_COLLECTIONS;
 
   const varieties: CatalogVariety[] =
     !varRes.error && Array.isArray(varRes.data)
       ? varRes.data.map((v) => ({
-          id: String(v.id),
-          slug: String(v.slug),
-          name: String(v.name),
-          categorySlug: String(v.category_slug),
-          fabric: String(v.primary_fabric || ''),
-          priceRangeLabel:
-            typeof v.recommended_price === 'number' ? `₹${v.recommended_price}` : undefined,
-          description: typeof v.description === 'string' ? v.description : undefined,
-          isActive: Boolean(v.is_active ?? true),
-          displayOrder: Number(v.sort_order ?? 0),
-        }))
+        id: String(v.id),
+        slug: String(v.slug),
+        name: String(v.name),
+        categorySlug: String(v.category_slug),
+        fabric: String(v.primary_fabric || ''),
+        priceRangeLabel:
+          typeof v.recommended_price === 'number' ? `₹${v.recommended_price}` : undefined,
+        description: typeof v.description === 'string' ? v.description : undefined,
+        isActive: Boolean(v.is_active ?? true),
+        displayOrder: Number(v.sort_order ?? 0),
+      }))
       : [];
 
   const products: CatalogProduct[] =
     !prodRes.error && Array.isArray(prodRes.data) && prodRes.data.length > 0
-      ? prodRes.data.map((row) => mapDbRowToCatalogProduct(row as Record<string, unknown>))
+      ? prodRes.data.map((row) =>
+          mapDbRowToCatalogProduct(row as Record<string, unknown>, globalAdjPct)
+        )
       : FALLBACK_PRODUCTS;
 
   const banner: HomepageBannerData =
     !banRes.error && banRes.data
       ? {
-          id: String(banRes.data.id),
-          title: String(banRes.data.title || DEFAULT_BANNER.title),
-          imageUrl:
-            typeof banRes.data.image_url === 'string' && banRes.data.image_url.trim()
-              ? banRes.data.image_url
-              : DEFAULT_BANNER.imageUrl,
-          altText: String(banRes.data.alt_text || banRes.data.title || DEFAULT_BANNER.altText),
-          destinationUrl: String(banRes.data.destination_url || '/collections/new-arrivals'),
-        }
+        id: String(banRes.data.id),
+        title: String(banRes.data.title || DEFAULT_BANNER.title),
+        imageUrl:
+          typeof banRes.data.image_url === 'string' && banRes.data.image_url.trim()
+            ? banRes.data.image_url
+            : DEFAULT_BANNER.imageUrl,
+        altText: String(banRes.data.alt_text || banRes.data.title || DEFAULT_BANNER.altText),
+        destinationUrl: String(banRes.data.destination_url || '/collections/new-arrivals'),
+      }
       : DEFAULT_BANNER;
 
   let campaign: HomepageCampaignData | null = null;

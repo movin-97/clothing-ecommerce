@@ -6,7 +6,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import {
   Building,
   Mail,
@@ -15,6 +14,7 @@ import {
   Save,
   AlertTriangle,
   Upload,
+  Trash2,
   Image as ImageIcon,
 } from 'lucide-react';
 import { AdminPageHeader, ErrorState, InlineAlert } from '@/components/admin';
@@ -27,8 +27,9 @@ import {
   DEFAULT_GENERAL_SETTINGS,
   type GeneralSettings,
 } from '@/features/admin';
-import { STORAGE_BUCKETS, uploadStorageFile } from '@/lib/supabase/storage';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { isValidWhatsappNumber, normalizeWhatsappNumber } from '@/lib/utils/whatsapp';
+import { GlobalPriceAdjustmentSection } from '@/features/admin/components/GlobalPriceAdjustmentSection';
 
 export default function AdminGeneralSettingsPage() {
   const router = useRouter();
@@ -75,17 +76,56 @@ export default function AdminGeneralSettingsPage() {
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const nameLower = file.name.toLowerCase();
+    const isSvg = file.type === 'image/svg+xml' || nameLower.endsWith('.svg');
+    const isRaster =
+      ['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ||
+      nameLower.endsWith('.png') ||
+      nameLower.endsWith('.jpg') ||
+      nameLower.endsWith('.jpeg') ||
+      nameLower.endsWith('.webp');
+
+    if (!isSvg && !isRaster) {
+      toast.error('Unsupported logo format. Allowed: SVG, PNG, JPG/JPEG, WebP.');
+      e.target.value = '';
+      return;
+    }
+
+    const maxBytes = isSvg ? 2 * 1024 * 1024 : 5 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      toast.error(isSvg ? 'SVG logo must be 2 MB or smaller.' : 'Logo image must be 5 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+
     setIsUploadingLogo(true);
     try {
-      const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
-      const path = `logos/brand-logo-${Date.now()}.${ext}`;
-      const result = await uploadStorageFile(STORAGE_BUCKETS.BRAND_ASSETS, path, file, {
-        upsert: true,
-      });
-      if (result?.publicUrl) {
-        handleFieldChange('logoUrl', result.publicUrl);
-        toast.success('Brand logo uploaded. Click Save Configuration to publish.');
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) {
+        throw new Error('Supabase client is not available.');
       }
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const { data, error: invokeError } = await supabase.functions.invoke('upload-brand-logo', {
+        body: formData,
+      });
+
+      if (invokeError) {
+        throw new Error(invokeError.message || 'Unable to upload brand logo.');
+      }
+      if (!data?.success || !data?.publicUrl) {
+        throw new Error(data?.error || 'Logo upload failed security validation.');
+      }
+
+      handleFieldChange('logoUrl', String(data.publicUrl));
+      toast.success(
+        isSvg
+          ? 'SVG logo sanitized and uploaded. Click Save Configuration to publish.'
+          : 'Brand logo uploaded. Click Save Configuration to publish.'
+      );
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Unable to upload brand logo.');
     } finally {
@@ -112,6 +152,9 @@ export default function AdminGeneralSettingsPage() {
         }
         const normalizedPayload: GeneralSettings = {
           ...settings,
+          storeName: typeof settings.storeName === 'string' ? settings.storeName.trim() : '',
+          tagline: typeof settings.tagline === 'string' ? settings.tagline.trim() : '',
+          logoUrl: typeof settings.logoUrl === 'string' ? settings.logoUrl.trim() : '',
           whatsappSupportNumber: rawWhatsapp ? normalizeWhatsappNumber(rawWhatsapp) : '',
         };
         await updateStoreSettings<GeneralSettings>('general', normalizedPayload);
@@ -232,22 +275,22 @@ export default function AdminGeneralSettingsPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Input
-                  label="Business / Store Name"
+                  label="Business / Store Name (Optional)"
+                  placeholder="Leave empty to hide brand name text"
                   value={settings.storeName}
                   onChange={(e) => handleFieldChange('storeName', e.target.value)}
-                  required
                 />
                 <Input
-                  label="Brand Tagline"
+                  label="Brand Tagline (Optional)"
+                  placeholder="Leave empty to hide tagline"
                   value={settings.tagline}
                   onChange={(e) => handleFieldChange('tagline', e.target.value)}
-                  required
                 />
               </div>
 
-              {/* Brand Logo Input + Upload */}
+              {/* Brand Logo Input + Upload + Remove */}
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end pt-2">
-                <div className="md:col-span-7">
+                <div className="md:col-span-6">
                   <Input
                     label="Brand Logo Image URL (Optional)"
                     placeholder="https://... or upload logo image"
@@ -255,30 +298,48 @@ export default function AdminGeneralSettingsPage() {
                     onChange={(e) => handleFieldChange('logoUrl', e.target.value)}
                   />
                 </div>
-                <div className="md:col-span-3">
-                  <label className="inline-flex w-full h-10 items-center justify-center gap-2 border border-[#E8E5DF] bg-[#FBFBF9] px-3 text-xs font-medium text-[#141413] hover:bg-[#F4F1EA] cursor-pointer transition-colors">
+                <div className="md:col-span-4 flex items-center gap-2">
+                  <label className="relative overflow-hidden inline-flex flex-1 h-10 items-center justify-center gap-2 border border-[#E8E5DF] bg-[#FBFBF9] px-3 text-xs font-medium text-[#141413] hover:bg-[#F4F1EA] cursor-pointer transition-colors">
                     {isUploadingLogo ? <Spinner size="sm" /> : <Upload className="h-3.5 w-3.5" />}
                     <span>{isUploadingLogo ? 'Uploading...' : 'Upload Logo'}</span>
                     <input
                       type="file"
-                      accept="image/png,image/webp,image/svg+xml"
+                      accept="image/svg+xml,image/png,image/jpeg,image/webp,.svg,.png,.jpg,.jpeg,.webp"
                       onChange={handleLogoUpload}
                       disabled={isUploadingLogo}
-                      className="sr-only"
+                      className="hidden"
                     />
                   </label>
+                  {Boolean(settings.logoUrl?.trim()) && (
+                    <button
+                      type="button"
+                      onClick={() => handleFieldChange('logoUrl', '')}
+                      className="inline-flex h-10 items-center justify-center gap-1.5 border border-rose-200 bg-rose-50 px-3 text-xs font-medium text-rose-700 hover:bg-rose-100 transition-colors shrink-0"
+                      title="Remove logo"
+                      aria-label="Remove brand logo"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  )}
                 </div>
-                <div className="md:col-span-2 flex items-center justify-center h-12 border border-[#E8E5DF] bg-[#FAF8F5] p-1">
+                <div
+                  className="md:col-span-2 flex items-center justify-center h-12 border border-[#E8E5DF] p-1"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(45deg, #f3f1ed 25%, transparent 25%), linear-gradient(-45deg, #f3f1ed 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f3f1ed 75%), linear-gradient(-45deg, transparent 75%, #f3f1ed 75%)',
+                    backgroundSize: '12px 12px',
+                    backgroundPosition: '0 0, 0 6px, 6px -6px, -6px 0px',
+                    backgroundColor: '#FFFFFF',
+                  }}
+                >
                   {isValidLogoPreview ? (
-                    <div className="relative h-10 w-10">
-                      <Image
-                        src={settings.logoUrl!}
-                        alt="Brand logo preview"
-                        fill
-                        sizes="40px"
-                        className="object-contain"
-                      />
-                    </div>
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={settings.logoUrl!}
+                      alt="Brand logo preview"
+                      className="max-h-10 w-auto max-w-full object-contain object-center"
+                    />
                   ) : (
                     <ImageIcon className="h-4 w-4 text-[#9E8975]" />
                   )}
@@ -391,6 +452,20 @@ export default function AdminGeneralSettingsPage() {
                 />
               </div>
             </div>
+
+            {/* Section 5: Global Product Price Adjustment */}
+            <GlobalPriceAdjustmentSection
+              currentAdjustmentPercent={settings.globalPriceAdjustmentPercent ?? 0}
+              onApplyAdjustment={async (newPercentage) => {
+                const updatedPayload: GeneralSettings = {
+                  ...settings,
+                  globalPriceAdjustmentPercent: newPercentage,
+                };
+                await updateStoreSettings<GeneralSettings>('general', updatedPayload);
+                setSettings(updatedPayload);
+                router.refresh();
+              }}
+            />
 
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E8E5DF]">
               <Button

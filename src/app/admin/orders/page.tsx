@@ -593,7 +593,7 @@ export default function AdminOrdersPage() {
           setSearch(val);
           setPage(1);
         }}
-        searchPlaceholder="Search by Order Reference (ORD-...), guest email, or Razorpay ID..."
+        searchPlaceholder="Search by ORD-..., customer, email, phone, city, tracking, or status..."
         filters={
           <div className="flex flex-wrap items-center gap-2">
             <select

@@ -56,6 +56,14 @@ const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     'DASHBOARD_VIEW', 'ORDER_VIEW', 'CUSTOMER_VIEW', 'CUSTOMER_NOTE_CREATE',
     'RETURN_VIEW', 'RETURN_REVIEW', 'EXCHANGE_MANAGE', 'REVIEW_VIEW', 'REVIEW_REPLY'
   ],
+  ProcurementManager: [
+    'DASHBOARD_VIEW', 'PROCUREMENT_VIEW', 'PROCUREMENT_CREATE', 'PROCUREMENT_APPROVE',
+    'PROCUREMENT_RECEIVE', 'SUPPLIER_PAYMENT_RECORD', 'INVENTORY_VIEW', 'REPORT_VIEW'
+  ],
+  Analyst: [
+    'DASHBOARD_VIEW', 'REPORT_VIEW', 'REPORT_EXPORT', 'PRODUCT_VIEW',
+    'INVENTORY_VIEW', 'ORDER_VIEW', 'CUSTOMER_VIEW'
+  ],
 };
 
 Deno.serve(async (req: Request) => {
@@ -136,7 +144,7 @@ Deno.serve(async (req: Request) => {
 
     const validRoles = [
       'SuperAdmin', 'ProductManager', 'InventoryManager', 'OrderManager',
-      'FinanceManager', 'MarketingManager', 'CustomerSupport'
+      'FinanceManager', 'MarketingManager', 'ProcurementManager', 'CustomerSupport', 'Analyst'
     ];
 
     if (!role || !validRoles.includes(role)) {

@@ -15,6 +15,7 @@ import {
   type StorefrontProductPageOptions,
 } from './product-service';
 import type { CatalogProduct, ProductFilterState } from '../types';
+import { getPublicBusinessSettings } from '@/features/store-settings/server';
 
 interface ProductReadResult {
   product: CatalogProduct | null;
@@ -79,8 +80,11 @@ async function fetchProductForRender(identifier: string): Promise<ProductReadRes
       return findFallbackProduct(identifier);
     }
 
+    const businessSettings = await getPublicBusinessSettings();
+    const globalAdjPct = businessSettings.globalPriceAdjustmentPercent ?? 0;
+
     return {
-      product: mapDbRowToCatalogProduct(row as Record<string, unknown>),
+      product: mapDbRowToCatalogProduct(row as Record<string, unknown>, globalAdjPct),
       source: 'database',
     };
   } catch {

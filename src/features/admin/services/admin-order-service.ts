@@ -10,6 +10,12 @@ import {
   type OrderDatePreset,
   type OrderDateSummaryKey,
 } from '../utils/order-date-range';
+import {
+  buildPostgrestOrClause,
+  isUuid,
+  normalizePagination,
+  tokenizeSearchTerms,
+} from '../utils/admin-table-search';
 
 export interface AdminOrderDateSummary {
   key: OrderDateSummaryKey;
@@ -593,18 +599,42 @@ export async function fetchAdminOrders(filters: {
   }
 
   if (filters.search && filters.search.trim() !== '') {
-    const term = filters.search.trim();
-    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(term);
-    if (isUUID) {
-      query = query.or(`id.eq.${term},razorpay_order_id.ilike.%${term}%`);
-    } else {
-      query = query.or(
-        `order_number.ilike.%${term}%,guest_contact_email.ilike.%${term}%,razorpay_order_id.ilike.%${term}%,checkout_session_id.ilike.%${term}%`
-      );
+    const tokens = tokenizeSearchTerms(filters.search);
+    const textFields = [
+      'order_number',
+      'guest_contact_email',
+      'guest_contact_phone',
+      'razorpay_order_id',
+      'razorpay_payment_id',
+      'checkout_session_id',
+      'courier_name',
+      'tracking_number',
+      'order_status',
+      'payment_status',
+      'delivery_address->>name',
+      'delivery_address->>phone',
+      'delivery_address->>city',
+      'delivery_address->>state',
+      'delivery_address->>pincode',
+    ];
+    for (const token of tokens) {
+      if (isUuid(token)) {
+        query = query.or(`id.eq.${token},${buildPostgrestOrClause(textFields, token)}`);
+      } else if (/^\d+(\.\d+)?$/.test(token)) {
+        query = query.or(`estimated_total.eq.${token},${buildPostgrestOrClause(textFields, token)}`);
+      } else {
+        const clause = buildPostgrestOrClause(textFields, token);
+        if (clause) query = query.or(clause);
+      }
     }
   }
 
+  query = query.order('id', { ascending: false });
+
   const { data, count, error } = await query.range(from, to);
+
+  const orderPagination = normalizePagination(page, pageSize, count || 0, 100);
+  void orderPagination;
 
   if (error) {
     console.error('[AdminOrderService] fetchAdminOrders error:', error);
@@ -1241,8 +1271,9 @@ export async function recordManualDispatch(
 ): Promise<{ success: boolean; trackingNumber: string }> {
   const supabase = getClient();
 
-  if (!payload.courierName.trim()) {
-    throw new Error('Courier name is required (e.g. Blue Dart, Delhivery, DTDC).');
+  const cleanCourierName = payload.courierName.trim();
+  if (!cleanCourierName || cleanCourierName.toLowerCase() === 'others') {
+    throw new Error('Please enter a valid delivery partner name (cannot be blank or "Others").');
   }
 
   if (!payload.trackingNumber.trim()) {

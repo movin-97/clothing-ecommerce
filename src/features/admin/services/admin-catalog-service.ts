@@ -5,6 +5,12 @@
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { writeAuditLog } from './admin-audit-helper';
+import {
+  buildPostgrestOrClause,
+  isUuid,
+  normalizePagination,
+  tokenizeSearchTerms,
+} from '../utils/admin-table-search';
 
 function getClient() {
   const client = getSupabaseBrowserClient();
@@ -262,8 +268,29 @@ export async function fetchAdminProducts(filters: ProductQueryFilters = {}): Pro
     );
 
   if (filters.search && filters.search.trim() !== '') {
-    const term = filters.search.trim();
-    query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%,slug.ilike.%${term}%`);
+    const tokens = tokenizeSearchTerms(filters.search);
+    const textFields = [
+      'name',
+      'sku',
+      'slug',
+      'description',
+      'category_slug',
+      'collection_slug',
+      'status',
+      'stock_status',
+    ];
+    for (const token of tokens) {
+      if (isUuid(token)) {
+        query = query.or(`id.eq.${token},${buildPostgrestOrClause(textFields, token)}`);
+      } else if (/^\d+(\.\d+)?$/.test(token)) {
+        query = query.or(
+          `base_price.eq.${token},total_stock.eq.${Math.floor(Number(token))},${buildPostgrestOrClause(textFields, token)}`
+        );
+      } else {
+        const clause = buildPostgrestOrClause(textFields, token);
+        if (clause) query = query.or(clause);
+      }
+    }
   }
 
   if (filters.category && filters.category !== 'ALL') {
@@ -278,7 +305,10 @@ export async function fetchAdminProducts(filters: ProductQueryFilters = {}): Pro
     query = query.eq('stock_status', filters.stockStatus);
   }
 
-  query = query.order('created_at', { ascending: false }).range(from, to);
+  query = query
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .range(from, to);
 
   const { data, count, error } = await query;
 
@@ -288,8 +318,9 @@ export async function fetchAdminProducts(filters: ProductQueryFilters = {}): Pro
   }
 
   const rawProducts = (data || []) as unknown as DbProductRow[];
-  const totalCount = count || 0;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const pagination = normalizePagination(page, pageSize, count || 0, 100);
+  const totalCount = pagination.totalCount;
+  const totalPages = pagination.totalPages;
 
   const products: AdminProductListItem[] = rawProducts.map((p) => ({
     id: p.id,
@@ -402,8 +433,8 @@ export async function fetchAdminProductById(idOrSlug: string): Promise<AdminProd
     collectionSlugs: Array.isArray(product.collection_slugs)
       ? product.collection_slugs
       : product.collection_slug
-      ? [product.collection_slug]
-      : [],
+        ? [product.collection_slug]
+        : [],
     tags: Array.isArray(product.tags) ? product.tags : [],
     isNew: Boolean(product.is_new),
     weightGrams: Number(product.weight_grams ?? 500),

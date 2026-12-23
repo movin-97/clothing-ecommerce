@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useMemo } from 'react';
+import { normalizeGlobalPriceAdjustment } from '@/lib/pricing/global-price-adjustment';
 import {
   DEFAULT_PUBLIC_BUSINESS_SETTINGS,
   type PublicBusinessSettings,
@@ -23,18 +24,38 @@ export function BusinessSettingsProvider({
     () => ({
       ...DEFAULT_PUBLIC_BUSINESS_SETTINGS,
       ...initialSettings,
+      // Preserve explicitly cleared empty strings ("") — only fall back when undefined/null
       storeName:
-        initialSettings?.storeName?.trim() || DEFAULT_PUBLIC_BUSINESS_SETTINGS.storeName,
+        typeof initialSettings?.storeName === 'string'
+          ? initialSettings.storeName.trim()
+          : DEFAULT_PUBLIC_BUSINESS_SETTINGS.storeName,
+      tagline:
+        typeof initialSettings?.tagline === 'string'
+          ? initialSettings.tagline.trim()
+          : DEFAULT_PUBLIC_BUSINESS_SETTINGS.tagline,
+      logoUrl:
+        typeof initialSettings?.logoUrl === 'string'
+          ? initialSettings.logoUrl.trim()
+          : '',
       supportEmail:
-        initialSettings?.supportEmail?.trim() ||
-        DEFAULT_PUBLIC_BUSINESS_SETTINGS.supportEmail,
+        typeof initialSettings?.supportEmail === 'string'
+          ? initialSettings.supportEmail.trim()
+          : DEFAULT_PUBLIC_BUSINESS_SETTINGS.supportEmail,
       supportPhone:
-        initialSettings?.supportPhone?.trim() ||
-        DEFAULT_PUBLIC_BUSINESS_SETTINGS.supportPhone,
-      address: initialSettings?.address?.trim() || DEFAULT_PUBLIC_BUSINESS_SETTINGS.address,
+        typeof initialSettings?.supportPhone === 'string'
+          ? initialSettings.supportPhone.trim()
+          : DEFAULT_PUBLIC_BUSINESS_SETTINGS.supportPhone,
+      address:
+        typeof initialSettings?.address === 'string'
+          ? initialSettings.address.trim()
+          : DEFAULT_PUBLIC_BUSINESS_SETTINGS.address,
       operatingHours:
-        initialSettings?.operatingHours?.trim() ||
-        DEFAULT_PUBLIC_BUSINESS_SETTINGS.operatingHours,
+        typeof initialSettings?.operatingHours === 'string'
+          ? initialSettings.operatingHours.trim()
+          : DEFAULT_PUBLIC_BUSINESS_SETTINGS.operatingHours,
+      globalPriceAdjustmentPercent: normalizeGlobalPriceAdjustment(
+        initialSettings?.globalPriceAdjustmentPercent
+      ),
     }),
     [initialSettings]
   );

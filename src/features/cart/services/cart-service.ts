@@ -5,6 +5,8 @@
 // ==============================================================================
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { applyGlobalPriceAdjustmentToPair } from '@/lib/pricing/global-price-adjustment';
+import { getActiveGlobalPriceAdjustmentPercent } from '@/features/products/services/product-service';
 import { FALLBACK_PRODUCTS } from '@/features/products/services/product-service';
 import type { CartItem, FirestoreCartDocument } from '../types';
 import type { ProductSize, ProductStockStatus } from '@/features/products/types';
@@ -262,7 +264,7 @@ export async function reconcileCartWithLiveDatabase(items: CartItem[]): Promise<
   if (supabase) {
     try {
       const productIds = Array.from(new Set(items.map((i) => i.productId).filter(Boolean)));
-      const [{ data, error }, { data: invData }] = await Promise.all([
+      const [{ data, error }, { data: invData }, globalAdjPct] = await Promise.all([
         supabase
           .from('products')
           .select('id, slug, base_price, original_price, total_stock, stock_status, status, is_archived')
@@ -271,6 +273,7 @@ export async function reconcileCartWithLiveDatabase(items: CartItem[]): Promise<
           .from('inventory')
           .select('product_id, sku, size, available_stock, reserved_stock')
           .in('product_id', productIds),
+        getActiveGlobalPriceAdjustmentPercent(),
       ]);
 
       if (!error && data && data.length > 0) {
@@ -301,7 +304,10 @@ export async function reconcileCartWithLiveDatabase(items: CartItem[]): Promise<
             };
           }
 
-          const price = Number(matched.base_price) || item.price;
+          const rawBase = Number(matched.base_price) || item.price;
+          const rawOrig = matched.original_price ? Number(matched.original_price) : item.originalPrice;
+          const adjusted = applyGlobalPriceAdjustmentToPair(rawBase, rawOrig, globalAdjPct);
+          const price = adjusted.basePrice;
           const sz = String(item.selectedSize || '').trim().toUpperCase();
           const skuKey = item.sku ? `${item.sku.trim()}_${sz}` : '';
           const prodKey = `${matched.id}_${sz}`;
@@ -318,7 +324,7 @@ export async function reconcileCartWithLiveDatabase(items: CartItem[]): Promise<
           return {
             ...item,
             price,
-            originalPrice: matched.original_price ? Number(matched.original_price) : item.originalPrice,
+            originalPrice: adjusted.originalPrice,
             maxStock: stock,
             stockStatus,
             quantity: stock > 0 ? Math.min(item.quantity, stock) : item.quantity,

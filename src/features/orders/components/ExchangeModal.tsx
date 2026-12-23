@@ -179,7 +179,7 @@ export function ExchangeModal({
                           src={item.image}
                           alt={item.name}
                           fill
-                          className="object-cover"
+                          className="object-contain object-center p-0.5"
                           sizes="40px"
                         />
                       </div>

@@ -385,7 +385,7 @@ export default function OrderConfirmationClientView() {
                     src={item.image}
                     alt={item.name}
                     fill
-                    className="object-cover object-top"
+                    className="object-contain object-center p-0.5"
                     sizes="64px"
                   />
                 </div>

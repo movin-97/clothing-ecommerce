@@ -53,7 +53,7 @@ export function CartItemRow({
           alt={item.name}
           fill
           sizes="96px"
-          className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+          className="object-contain object-center p-0.5"
         />
         {isOutOfStock && (
           <div className="absolute inset-0 bg-[#141413]/60 flex items-center justify-center p-1 text-center">

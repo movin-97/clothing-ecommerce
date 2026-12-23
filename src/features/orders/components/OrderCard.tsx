@@ -99,7 +99,7 @@ export function OrderCard({ order, issuedInvoiceNumber, eligibilityNow }: OrderC
                 src={firstItem.image}
                 alt={firstItem.name}
                 fill
-                className="object-cover object-top"
+                className="object-contain object-center p-0.5"
                 sizes="64px"
               />
             </div>

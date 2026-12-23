@@ -9,6 +9,7 @@ import {
   INDIA_STATES_AND_UTS,
   type IndiaStateShippingRate,
 } from '@/lib/shipping/india-shipping';
+import { validateGlobalPriceAdjustment } from '@/lib/pricing/global-price-adjustment';
 import { writeAuditLog } from './admin-audit-helper';
 
 function getClient() {
@@ -37,6 +38,7 @@ export interface GeneralSettings {
   maintenanceMode: boolean;
   dpoName: string;
   dpoEmail: string;
+  globalPriceAdjustmentPercent?: number;
 }
 
 export interface TaxSettings {
@@ -133,6 +135,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   maintenanceMode: false,
   dpoName: 'Priya V. Sharma, Head of Governance',
   dpoEmail: 'privacy@elavinfashionhub.com',
+  globalPriceAdjustmentPercent: 0,
 };
 
 export const DEFAULT_TAX_SETTINGS: TaxSettings = {
@@ -398,9 +401,21 @@ export async function updateStoreSettings<T>(
 ): Promise<void> {
   const supabase = getClient();
 
+  let sanitizedValue = value as Record<string, unknown>;
+  if (key === 'general' && 'globalPriceAdjustmentPercent' in sanitizedValue) {
+    const check = validateGlobalPriceAdjustment(sanitizedValue.globalPriceAdjustmentPercent);
+    if (!check.valid) {
+      throw new Error(check.error || 'Invalid global price adjustment percentage.');
+    }
+    sanitizedValue = {
+      ...sanitizedValue,
+      globalPriceAdjustmentPercent: check.value,
+    };
+  }
+
   const payload = {
     key,
-    value: value as Record<string, unknown>,
+    value: sanitizedValue,
     updated_at: new Date().toISOString(),
     updated_by: staffUserId || null,
   };
@@ -423,7 +438,13 @@ export async function updateStoreSettings<T>(
     `STORE_SETTINGS_UPDATE_${key.toUpperCase()}`,
     'store_settings',
     key,
-    { updatedKey: key, timestamp: new Date().toISOString() }
+    {
+      updatedKey: key,
+      ...(key === 'general' && 'globalPriceAdjustmentPercent' in sanitizedValue
+        ? { globalPriceAdjustmentPercent: sanitizedValue.globalPriceAdjustmentPercent }
+        : {}),
+      timestamp: new Date().toISOString(),
+    }
   );
 }
 

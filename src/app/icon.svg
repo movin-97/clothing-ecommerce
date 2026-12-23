@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" fill="#141413"/>
-  <text x="16" y="23" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="#FBFBF9">E</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#3E071E"/><path d="M611 239C608 172 586 120 547 83C534 70 515 59 488 49C462 39 440 34 421 34L234 31V334H356C405 334 443 290 443 209H474V486H443C443 445 435 414 420 393C406 376 385 368 356 368H234V658L405 656C532 653 578 599 587 486H618L616 689H51V658H145V31H51V0H632L643 239Z" transform="translate(165 875) scale(0.7900000 -0.7900000)" fill="#D8B46F"/></svg>

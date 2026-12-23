@@ -22,6 +22,7 @@ export interface PublicBusinessSettings {
   returnWindowDays: number;
   defaultGstRate: number;
   pricesIncludeTax: boolean;
+  globalPriceAdjustmentPercent: number;
 }
 
 export const DEFAULT_PUBLIC_BUSINESS_SETTINGS: PublicBusinessSettings = {
@@ -44,4 +45,5 @@ export const DEFAULT_PUBLIC_BUSINESS_SETTINGS: PublicBusinessSettings = {
   returnWindowDays: 7,
   defaultGstRate: 0.12,
   pricesIncludeTax: true,
+  globalPriceAdjustmentPercent: 0,
 };

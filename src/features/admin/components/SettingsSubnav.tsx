@@ -2,29 +2,46 @@
 
 // ==============================================================================
 // ENTERPRISE OWN-BRAND FASHION E-COMMERCE PLATFORM (Elavin Fashion Hub)
-// Settings & Administration Subnavigation Pill Bar
+// Settings & Administration Subnavigation Pill Bar (Permission-Filtered)
 // ==============================================================================
 
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Settings, Receipt, Truck, CreditCard, UserCheck, ShieldCheck, ScrollText } from 'lucide-react';
+import { Settings, Receipt, Truck, UserCheck, ShieldCheck, ScrollText } from 'lucide-react';
+import { hasStrictPermission } from '@/lib/rbac/admin-permissions';
+import { useStaffAuth } from '../context/StaffAuthContext';
+import type { Permission } from '@/types';
 
-const SETTINGS_TABS = [
-  { label: 'General Brand', href: '/admin/settings/general', icon: Settings },
-  { label: 'GST & Tax (Rule 46)', href: '/admin/settings/tax', icon: Receipt },
-  { label: 'Shipping Rules', href: '/admin/settings/shipping', icon: Truck },
-  { label: 'Staff Accounts', href: '/admin/staff', icon: UserCheck },
-  { label: 'Roles & Privileges', href: '/admin/roles', icon: ShieldCheck },
-  { label: 'Security Audit Logs', href: '/admin/audit-logs', icon: ScrollText },
+interface SettingsTab {
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  permission: Permission;
+}
+
+const SETTINGS_TABS: readonly SettingsTab[] = [
+  { label: 'General Brand', href: '/admin/settings/general', icon: Settings, permission: 'STORE_SETTINGS_VIEW' },
+  { label: 'GST & Tax (Rule 46)', href: '/admin/settings/tax', icon: Receipt, permission: 'STORE_SETTINGS_VIEW' },
+  { label: 'Shipping Rules', href: '/admin/settings/shipping', icon: Truck, permission: 'STORE_SETTINGS_VIEW' },
+  { label: 'Staff Accounts', href: '/admin/staff', icon: UserCheck, permission: 'STAFF_VIEW' },
+  { label: 'Roles & Privileges', href: '/admin/roles', icon: ShieldCheck, permission: 'ROLE_MANAGE' },
+  { label: 'Security Audit Logs', href: '/admin/audit-logs', icon: ScrollText, permission: 'AUDIT_LOG_VIEW' },
 ];
 
 export function SettingsSubnav() {
   const pathname = usePathname();
+  const { staffIdentity } = useStaffAuth();
+
+  const visibleTabs = SETTINGS_TABS.filter((tab) =>
+    hasStrictPermission(staffIdentity, tab.permission)
+  );
+
+  if (visibleTabs.length === 0) return null;
 
   return (
     <nav className="flex items-center gap-1 overflow-x-auto border-b border-[#E8E5DF] pb-2 scrollbar-none text-xs">
-      {SETTINGS_TABS.map((tab) => {
+      {visibleTabs.map((tab) => {
         const isActive = pathname === tab.href;
         const Icon = tab.icon;
 

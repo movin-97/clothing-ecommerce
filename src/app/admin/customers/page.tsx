@@ -354,7 +354,7 @@ export default function AdminCustomersPage() {
           setSearch(val);
           setPage(1);
         }}
-        searchPlaceholder="Search patrons by name, email, or phone number..."
+        searchPlaceholder="Search by name, email, phone, status, or customer ID..."
         filters={
           <select
             value={selectedStatus}

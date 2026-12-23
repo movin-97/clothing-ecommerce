@@ -85,9 +85,11 @@ test('src/proxy.ts enforces server-side session refresh and /admin + /account gu
   const src = read('src/proxy.ts');
   assert.match(src, /export async function proxy\(request: NextRequest\)/);
   assert.match(src, /supabase\.auth\.getUser\(\)/);
-  assert.match(src, /pathname\.startsWith\('\/admin'\) && pathname !== '\/admin\/login'/);
+  assert.match(src, /isAdminRoute = pathname === '\/admin' \|\| pathname\.startsWith\('\/admin\/'\)/);
+  assert.match(src, /ADMIN_EXEMPT_PATHS\.includes\(pathname\)/);
+  assert.match(src, /canAccessAdminRoute\(staff, pathname\)/);
   assert.match(src, /from\('staff_roles'\)/);
-  assert.match(src, /pathname\.startsWith\('\/account'\) && !user/);
+  assert.match(src, /needsAccountGuard = pathname === '\/account' \|\| pathname\.startsWith\('\/account\/'\)/);
 });
 
 test('authenticated Edge Functions use exact-origin buildCorsHeaders helper instead of wildcard', () => {

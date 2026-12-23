@@ -7,6 +7,10 @@ import { ProductPurchaseForm } from './ProductPurchaseForm';
 import { ProductDetailsAccordion } from './ProductDetailsAccordion';
 import { ProductReviewsSection } from './ProductReviewsSection';
 import { usePublicProduct } from '../hooks/use-storefront-product-page';
+import {
+  resolveColorGalleryImages,
+  resolveDefaultColor,
+} from '../utils/color-gallery';
 import type { CatalogProduct, ProductColorOption } from '../types';
 
 type PdpTab = 'description' | 'reviews';
@@ -39,14 +43,16 @@ export function ProductDetailInteractive({
         : [];
 
   const [selectedColor, setSelectedColor] = useState<ProductColorOption | null>(
-    colorOptions[0] ?? null
+    resolveDefaultColor(colorOptions)
   );
   const [activeTab, setActiveTab] = useState<PdpTab>('description');
 
-  const activeImages =
-    selectedColor?.images && selectedColor.images.length > 0
-      ? selectedColor.images
-      : currentProduct.images;
+  // Strict per-color isolation: never leak another color's photos when switching colors.
+  const activeImages = resolveColorGalleryImages(
+    selectedColor,
+    colorOptions,
+    currentProduct.images
+  );
 
   const activeColorName = selectedColor?.name || currentProduct.colorName;
   const activeColorHex = selectedColor?.hex || currentProduct.colorHex;

@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { getSupabaseAdminClient } from '@/lib/supabase/admin';
 import { getPublicServerClient } from '@/lib/supabase/public-server';
 import type { IndiaStateShippingRate } from '@/lib/shipping/india-shipping';
+import { normalizeGlobalPriceAdjustment } from '@/lib/pricing/global-price-adjustment';
 import {
   DEFAULT_PUBLIC_BUSINESS_SETTINGS,
   type PublicBusinessSettings,
@@ -18,6 +19,15 @@ function asString(value: unknown, fallback: string): string {
   if (typeof value !== 'string') return fallback;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : fallback;
+}
+
+/**
+ * Preserves an explicitly saved empty string ("") instead of substituting a fallback.
+ * Falls back ONLY when the key is missing/null/non-string (never initialized).
+ */
+function asPreservedString(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  return value.trim();
 }
 
 function asNumber(value: unknown, fallback: number): number {
@@ -121,8 +131,14 @@ export const getPublicBusinessSettings = cache(async function getPublicBusinessS
     const tax = byKey.get('tax') ?? {};
 
     return {
-      storeName: asString(general.storeName, DEFAULT_PUBLIC_BUSINESS_SETTINGS.storeName),
-      tagline: asString(general.tagline, DEFAULT_PUBLIC_BUSINESS_SETTINGS.tagline),
+      storeName: asPreservedString(
+        general.storeName,
+        DEFAULT_PUBLIC_BUSINESS_SETTINGS.storeName
+      ),
+      tagline: asPreservedString(
+        general.tagline,
+        DEFAULT_PUBLIC_BUSINESS_SETTINGS.tagline
+      ),
       logoUrl: typeof general.logoUrl === 'string' ? general.logoUrl.trim() : '',
       supportEmail: asString(
         general.supportEmail,
@@ -168,6 +184,9 @@ export const getPublicBusinessSettings = cache(async function getPublicBusinessS
       ),
       pricesIncludeTax:
         typeof tax.pricesIncludeTax === 'boolean' ? tax.pricesIncludeTax : true,
+      globalPriceAdjustmentPercent: normalizeGlobalPriceAdjustment(
+        general.globalPriceAdjustmentPercent
+      ),
     };
   } catch {
     return DEFAULT_PUBLIC_BUSINESS_SETTINGS;

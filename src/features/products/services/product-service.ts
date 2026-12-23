@@ -20,10 +20,78 @@ import type {
 } from '../types';
 import { getPageWindow, STOREFRONT_PAGE_SIZE } from '../utils/pagination';
 import {
+  applyGlobalPriceAdjustmentToPair,
+  normalizeGlobalPriceAdjustment,
+} from '@/lib/pricing/global-price-adjustment';
+import {
   matchesNewArrivals,
   matchesStorefrontCategories,
   matchesStorefrontCollection,
 } from '../utils/storefront-filtering';
+
+// Lightweight cached reader for globalPriceAdjustmentPercent from public store_settings.
+const GLOBAL_PRICE_CACHE_TTL_MS = 15_000;
+let cachedGlobalPricePct = 0;
+let cachedGlobalPriceExpiresAt = 0;
+
+export function invalidateGlobalPriceAdjustmentCache(): void {
+  cachedGlobalPriceExpiresAt = 0;
+}
+
+export async function getActiveGlobalPriceAdjustmentPercent(): Promise<number> {
+  const isBrowser = typeof window !== 'undefined';
+  if (isBrowser && Date.now() < cachedGlobalPriceExpiresAt) {
+    return cachedGlobalPricePct;
+  }
+  const supabase = getSupabaseBrowserClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('store_settings')
+        .select('value')
+        .eq('key', 'general')
+        .maybeSingle();
+      if (!error && data?.value && typeof data.value === 'object') {
+        const val = data.value as Record<string, unknown>;
+        const pct = normalizeGlobalPriceAdjustment(val.globalPriceAdjustmentPercent);
+        if (isBrowser) {
+          cachedGlobalPricePct = pct;
+          cachedGlobalPriceExpiresAt = Date.now() + GLOBAL_PRICE_CACHE_TTL_MS;
+        }
+        return pct;
+      }
+    } catch {
+      // Keep last known value if transient error occurs
+    }
+    return cachedGlobalPricePct;
+  }
+
+  // Server-side fallback (SSR / RSC / unstable_cache) where browser client is null
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !anonKey) return 0;
+  try {
+    const res = await fetch(
+      `${supabaseUrl}/rest/v1/store_settings?select=value&key=eq.general`,
+      {
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${anonKey}`,
+        },
+        cache: 'no-store',
+      }
+    );
+    if (!res.ok) return 0;
+    const rows = (await res.json()) as Array<{ value?: Record<string, unknown> }>;
+    const val = rows?.[0]?.value;
+    if (val && typeof val === 'object') {
+      return normalizeGlobalPriceAdjustment(val.globalPriceAdjustmentPercent);
+    }
+  } catch {
+    // Non-fatal; default to 0
+  }
+  return 0;
+}
 
 const STORAGE_BASE =
   'https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/catalog';
@@ -377,7 +445,10 @@ export function filterAndSortProducts(
 /**
  * Transform a Supabase `products` row into a strongly typed CatalogProduct
  */
-export function mapDbRowToCatalogProduct(row: Record<string, unknown>): CatalogProduct {
+export function mapDbRowToCatalogProduct(
+  row: Record<string, unknown>,
+  globalAdjustmentPercent = cachedGlobalPricePct
+): CatalogProduct {
   const colorsList: ProductColorOption[] = [];
   if (Array.isArray(row.colors) && row.colors.length > 0) {
     for (const c of row.colors) {
@@ -386,7 +457,7 @@ export function mapDbRowToCatalogProduct(row: Record<string, unknown>): CatalogP
         if (typeof obj.name === 'string' && obj.name.trim()) {
           const colImages = Array.isArray(obj.images)
             ? obj.images
-                .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+              .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
             : undefined;
           colorsList.push({
             name: obj.name.trim(),
@@ -421,8 +492,8 @@ export function mapDbRowToCatalogProduct(row: Record<string, unknown>): CatalogP
     rowImages.length > 0
       ? rowImages
       : firstColor?.images && firstColor.images.length > 0
-      ? firstColor.images
-      : [`${STORAGE_BASE}/editorial/cat-kurtis.jpg`];
+        ? firstColor.images
+        : [`${STORAGE_BASE}/editorial/cat-kurtis.jpg`];
 
   const sizes = parseSizesArray(
     Array.isArray(row.sizes) && row.sizes.length > 0 ? row.sizes : row.available_sizes
@@ -465,18 +536,18 @@ export function mapDbRowToCatalogProduct(row: Record<string, unknown>): CatalogP
 
   const categorySlug = String(
     row.category_slug ||
-      (typeof row.category_id === 'string' ? row.category_id.replace(/^cat-/, '') : '') ||
-      'others'
+    (typeof row.category_id === 'string' ? row.category_id.replace(/^cat-/, '') : '') ||
+    'others'
   );
 
   const categoryNameFormatted =
     typeof row.category_name === 'string' && row.category_name.trim()
       ? row.category_name.trim()
       : categorySlug === 'kurti-sets'
-      ? 'Kurti Sets'
-      : categorySlug === 'kurtis'
-      ? 'Kurtis'
-      : categorySlug.replace(/-/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
+        ? 'Kurti Sets'
+        : categorySlug === 'kurtis'
+          ? 'Kurtis'
+          : categorySlug.replace(/-/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
 
   const tags: string[] = Array.isArray(row.tags)
     ? row.tags.map((t: unknown) => String(t).toLowerCase().trim()).filter(Boolean)
@@ -503,16 +574,21 @@ export function mapDbRowToCatalogProduct(row: Record<string, unknown>): CatalogP
     detailsObj.fabric ||
     undefined;
 
-  const basePrice = Number(row.base_price) || 0;
+  const rawBasePrice = Number(row.base_price) || 0;
+  const rawOriginalPrice = row.original_price ? Number(row.original_price) : undefined;
+  const adjustedPricing = applyGlobalPriceAdjustmentToPair(
+    rawBasePrice,
+    rawOriginalPrice,
+    globalAdjustmentPercent
+  );
+  const basePrice = adjustedPricing.basePrice;
   const computedDefaultGst = basePrice > 1000 ? 12 : 5;
 
-  const originalPriceNum = row.original_price ? Number(row.original_price) : undefined;
+  const originalPriceNum = adjustedPricing.originalPrice;
   const computedDiscountBadge =
     typeof row.discount_badge === 'string' && row.discount_badge.trim()
       ? row.discount_badge.trim()
-      : originalPriceNum && originalPriceNum > basePrice && basePrice > 0
-      ? `-${Math.round(((originalPriceNum - basePrice) / originalPriceNum) * 100)}%`
-      : undefined;
+      : adjustedPricing.discountBadge;
 
   return {
     id: String(row.id),
@@ -596,11 +672,15 @@ export async function getCatalogProducts(
 
       query = query.order('created_at', { ascending: false }).limit(Math.max(pageLimit, 60));
 
-      const { data, error } = await withTimeout(query);
+      const [queryRes, globalAdjPct] = await Promise.all([
+        withTimeout(query),
+        getActiveGlobalPriceAdjustmentPercent(),
+      ]);
+      const { data, error } = queryRes;
 
       if (!error && Array.isArray(data)) {
         const liveProducts: CatalogProduct[] = data.map((row) =>
-          mapDbRowToCatalogProduct(row as Record<string, unknown>)
+          mapDbRowToCatalogProduct(row as Record<string, unknown>, globalAdjPct)
         );
         const filtered = filterAndSortProducts(liveProducts, filters).slice(0, pageLimit);
         return {
@@ -658,7 +738,10 @@ async function loadPublishedProductsForStorefrontFallback(): Promise<CatalogProd
     }
 
     const rows = Array.isArray(data) ? data : [];
-    products.push(...rows.map((row) => mapDbRowToCatalogProduct(row as Record<string, unknown>)));
+    const globalAdjPct = await getActiveGlobalPriceAdjustmentPercent();
+    products.push(
+      ...rows.map((row) => mapDbRowToCatalogProduct(row as Record<string, unknown>, globalAdjPct))
+    );
     if (rows.length < STOREFRONT_FALLBACK_BATCH_SIZE) break;
   }
 
@@ -695,8 +778,11 @@ export async function getStorefrontProductPage(
         if (page !== requestedPage && pageCount > 0) {
           return getStorefrontProductPage(filters, { ...options, page, pageSize });
         }
+        const globalAdjPct = await getActiveGlobalPriceAdjustmentPercent();
         return {
-          products: rawProducts.map((product) => mapDbRowToCatalogProduct(product as Record<string, unknown>)),
+          products: rawProducts.map((product) =>
+            mapDbRowToCatalogProduct(product as Record<string, unknown>, globalAdjPct)
+          ),
           totalCount,
           hasMore: page < pageCount,
           source: 'database',
@@ -712,7 +798,7 @@ export async function getStorefrontProductPage(
   const liveProducts = await loadPublishedProductsForStorefrontFallback();
   const matching = filterAndSortProducts(liveProducts, filters).filter((product) =>
     matchesStorefrontCollection(product, options.collectionSlug)
-      && (!options.newArrivals || matchesNewArrivals(product))
+    && (!options.newArrivals || matchesNewArrivals(product))
   );
   const totalCount = matching.length;
   const { page, pageCount, offset } = getPageWindow(requestedPage, totalCount, pageSize);
@@ -748,11 +834,15 @@ export async function getProductBySlugOrId(
 
       query = isUUID ? query.eq('id', identifier) : query.eq('slug', identifier);
 
-      const { data, error } = await withTimeout(query.maybeSingle());
+      const [detailRes, globalAdjPct] = await Promise.all([
+        withTimeout(query.maybeSingle()),
+        getActiveGlobalPriceAdjustmentPercent(),
+      ]);
+      const { data, error } = detailRes;
 
       if (!error && data) {
         return {
-          product: mapDbRowToCatalogProduct(data as Record<string, unknown>),
+          product: mapDbRowToCatalogProduct(data as Record<string, unknown>, globalAdjPct),
           source: 'database',
         };
       }

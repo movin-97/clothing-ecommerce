@@ -42,11 +42,17 @@ import {
 } from '@/features/admin/services/admin-catalog-service';
 import { useToast } from '@/components/shared';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
+import { useBusinessSettings } from '@/features/store-settings';
+import {
+  applyGlobalPriceAdjustment,
+  formatGlobalAdjustmentLabel,
+} from '@/lib/pricing/global-price-adjustment';
 
 export default function AdminProductsPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { hasPermission, isSuperAdmin } = useStaffAuth();
+  const { globalPriceAdjustmentPercent } = useBusinessSettings();
 
   const canCreate = isSuperAdmin || hasPermission('PRODUCT_CREATE');
   const canUpdate = isSuperAdmin || hasPermission('PRODUCT_UPDATE');
@@ -257,19 +263,35 @@ export default function AdminProductsPage() {
     },
     {
       header: 'Price (INR)',
-      className: 'w-[140px]',
-      cell: (row) => (
-        <div className="flex flex-col">
-          <span className="font-sans font-medium text-xs text-[#141413]">
-            ₹{row.basePrice.toLocaleString('en-IN')}
-          </span>
-          {row.originalPrice && row.originalPrice > row.basePrice && (
-            <span className="font-sans text-[10px] text-[#706E6B] line-through">
-              ₹{row.originalPrice.toLocaleString('en-IN')}
+      className: 'w-[170px]',
+      cell: (row) => {
+        const effectivePrice = applyGlobalPriceAdjustment(
+          row.basePrice,
+          globalPriceAdjustmentPercent
+        );
+        const hasGlobalAdj = globalPriceAdjustmentPercent !== 0;
+        const effectiveOriginal =
+          row.originalPrice && row.originalPrice > row.basePrice
+            ? applyGlobalPriceAdjustment(row.originalPrice, globalPriceAdjustmentPercent)
+            : null;
+        return (
+          <div className="flex flex-col">
+            <span className="font-sans font-semibold text-xs text-[#141413]">
+              ₹{effectivePrice.toLocaleString('en-IN')}
             </span>
-          )}
-        </div>
-      ),
+            {effectiveOriginal && (
+              <span className="font-sans text-[10px] text-[#706E6B] line-through">
+                ₹{effectiveOriginal.toLocaleString('en-IN')}
+              </span>
+            )}
+            {hasGlobalAdj && (
+              <span className="font-sans text-[10px] text-[#9E8975] mt-0.5">
+                Base: ₹{row.basePrice.toLocaleString('en-IN')} ({formatGlobalAdjustmentLabel(globalPriceAdjustmentPercent)})
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       header: 'Inventory Vault',
@@ -430,7 +452,7 @@ export default function AdminProductsPage() {
           setSearch(val);
           setPage(1);
         }}
-        searchPlaceholder="Search by garment title, SKU, or slug..."
+        searchPlaceholder="Search by name, SKU, slug, description, category, price, or status..."
         filters={
           <div className="flex items-center gap-2 flex-wrap">
             <select

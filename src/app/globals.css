@@ -16,6 +16,16 @@
   --border-subtle: #F0ECE4;
   --ring: #141413;
 
+  /* Official Elavin Fashion Hub Brand Kit Tokens */
+  --efh-burgundy: #5B0B2D;
+  --efh-burgundy-dark: #3E071E;
+  --efh-champagne: #D8B46F;
+  --efh-champagne-light: #E9D2A0;
+  --efh-ivory: #F8F1E8;
+  --efh-ivory-deep: #F1E5D8;
+  --efh-blush: #E9D9D5;
+  --efh-ink: #2B2024;
+
   /* Responsive Button Design Tokens (Mobile -> Tablet -> Desktop) */
   --btn-radius: 0px;
   --btn-h-sm: 34px;
@@ -150,6 +160,35 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Official Brand-Based Loading Animation (Burgundy + Champagne Gold) */
+@keyframes efh-logo-breathe {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(0.985);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes efh-hairline-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.efh-loader-logo {
+  animation: efh-logo-breathe 2.2s ease-in-out infinite;
+}
+
+.efh-loader-bar {
+  animation: efh-hairline-sweep 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 /* Maintain pristine white background on browser autofilled form inputs */

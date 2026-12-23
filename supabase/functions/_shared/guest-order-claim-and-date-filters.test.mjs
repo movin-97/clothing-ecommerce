@@ -133,8 +133,8 @@ test('guest-order-tracking supports Resend API and webhook OTP delivery without 
 test('Admin order detail uses canonical order_number and provides accessible clipboard copy with error handling', () => {
   const servicePath = path.join(ROOT, 'src/features/admin/services/admin-order-service.ts');
   const serviceSrc = fs.readFileSync(servicePath, 'utf8');
-  assert.match(serviceSrc, /order_number\.ilike/, 'Must allow searching orders by order_number');
-  assert.match(serviceSrc, /guest_contact_email\.ilike/, 'Must allow searching orders by guest_contact_email');
+  assert.match(serviceSrc, /'order_number'/, 'Must allow searching orders by order_number');
+  assert.match(serviceSrc, /'guest_contact_email'/, 'Must allow searching orders by guest_contact_email');
   assert.match(serviceSrc, /rawOrderNumber\s*=\s*\(row as unknown as Record<string, unknown>\)\.order_number/, 'Must read canonical DB order_number');
 
   const detailPath = path.join(ROOT, 'src/app/admin/orders/[id]/page.tsx');

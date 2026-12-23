@@ -33,7 +33,7 @@ export function AdminTopbar({ onToggleMobileSidebar }: AdminTopbarProps) {
         <div className="hidden sm:flex items-center gap-2 text-xs">
           <span className="h-2 w-2 rounded-full bg-[#059669] animate-pulse" />
           <span className="text-[11px] font-medium text-[#706E6B] uppercase tracking-wider">
-            {storeName} Operations
+            {storeName.trim() ? `${storeName.trim()} Operations` : 'Operations'}
           </span>
         </div>
       </div>
