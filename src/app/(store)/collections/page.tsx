@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { Breadcrumb } from '@/components/shared';
+import { EmptyCollectionState } from '@/components/storefront/common/EmptyCollectionState';
 import { getAllCollectionsForRender } from '@/features/products/services/product-server-service';
 
 export default async function CollectionsOverviewPage() {
@@ -26,44 +27,56 @@ export default async function CollectionsOverviewPage() {
             Curated Lookbooks
           </span>
           <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-[#141413]">
-            Seasonal Portfolios & Edits
+            Seasonal Portfolios &amp; Edits
           </h1>
           <p className="text-xs sm:text-sm font-light text-[#706E6B] leading-relaxed pt-1">
-            Each Elavin Fashion Hub capsule is developed as an intimate design narrative. Exploring ancestral handloom techniques, bespoke fabric developments, and architectural tailoring.
+            Explore curated collections as they are published from Elavin Fashion Hub.
           </p>
         </div>
 
-        {/* Collections Editorial Grid */}
-        <div className="space-y-16 lg:space-y-24">
-          {collections.map((collection, index) => {
-            const isReversed = index % 2 !== 0;
-            return (
-              <article
-                key={collection.id}
-                className={`grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-16 border-b border-[#E8E5DF] pb-16 lg:pb-24 last:border-b-0 ${
-                  isReversed ? 'lg:flex-row-reverse' : ''
-                }`}
-              >
-                {/* Visual Banner */}
-                <div
-                  className={`lg:col-span-7 overflow-hidden border border-[#E8E5DF] bg-[#141413] ${
-                    isReversed ? 'lg:order-2' : 'lg:order-1'
+        {collections.length === 0 ? (
+          <EmptyCollectionState
+            label="Collections"
+            secondaryHref="/categories"
+            secondaryLabel="Browse Categories"
+          />
+        ) : (
+          <div className="space-y-16 lg:space-y-24">
+            {collections.map((collection, index) => {
+              const isReversed = index % 2 !== 0;
+              return (
+                <article
+                  key={collection.id}
+                  className={`grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-16 border-b border-[#E8E5DF] pb-16 lg:pb-24 last:border-b-0 ${
+                    isReversed ? 'lg:flex-row-reverse' : ''
                   }`}
                 >
-                  <Link
-                    href={`/collections/${collection.slug}`}
-                    className="group relative block aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden"
+                  {/* Visual Banner */}
+                  <div
+                    className={`lg:col-span-7 overflow-hidden border border-[#E8E5DF] bg-[#141413] ${
+                      isReversed ? 'lg:order-2' : 'lg:order-1'
+                    }`}
                   >
-                    <Image
-                      src={collection.bannerImage}
-                      alt={collection.title}
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 58vw"
-                      className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105 opacity-90"
-                    />
-                    <div className="absolute inset-0 bg-[#141413]/20 group-hover:bg-transparent transition-colors duration-500" />
-                  </Link>
-                </div>
+                    <Link
+                      href={`/collections/${collection.slug}`}
+                      className="group relative block aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden"
+                    >
+                      {collection.bannerImage ? (
+                        <Image
+                          src={collection.bannerImage}
+                          alt={collection.title}
+                          fill
+                          sizes="(max-width: 1024px) 100vw, 58vw"
+                          className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105 opacity-90"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-[#F4F1EA] text-xs uppercase tracking-widest text-[#9E8975]">
+                          {collection.title}
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-[#141413]/20 group-hover:bg-transparent transition-colors duration-500" />
+                    </Link>
+                  </div>
 
                 {/* Narrative Details */}
                 <div
@@ -101,6 +114,7 @@ export default async function CollectionsOverviewPage() {
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );

@@ -25,13 +25,16 @@ import {
 } from 'lucide-react';
 import {
   AdminPageHeader,
+  AdminDateRangeFilter,
   DataTable,
   DataTableToolbar,
   Pagination,
   ErrorState,
   type Column,
 } from '@/components/admin';
+import { AdminExportMenu, type ExportFormat } from '@/features/admin/components/AdminExportMenu';
 import { useStaffAuth } from '@/features/admin/context/StaffAuthContext';
+import { useBusinessSettings } from '@/features/store-settings';
 import {
   fetchAdminOrders,
   fetchAdminOrderDateSummaries,
@@ -40,10 +43,24 @@ import {
   type AdminOrderCustomerTypeFilter,
 } from '@/features/admin/services/admin-order-service';
 import {
+  fetchCompleteOrdersExportBundle,
+  recordExportAuditLog,
+} from '@/features/admin/services/admin-export-service';
+import {
+  buildOrdersCsvString,
+  buildOrdersExcelBuffer,
+  buildOrdersPdfBytes,
+  createExportBlob,
+  triggerBrowserDownload,
+} from '@/features/admin/utils/export-serializers';
+import {
+  buildSafeExportFilename,
+  computeOrderDateBounds,
   validateCustomDateRange,
   type OrderDatePreset,
   type OrderDateSummaryKey,
 } from '@/features/admin/utils/order-date-range';
+import { toast } from '@/components/shared';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
 
 const DATE_SUMMARY_CARDS: Array<{ key: OrderDateSummaryKey; title: string }> = [
@@ -56,8 +73,10 @@ const DATE_SUMMARY_CARDS: Array<{ key: OrderDateSummaryKey; title: string }> = [
 export default function AdminOrdersPage() {
   const router = useRouter();
   const { hasPermission, isSuperAdmin } = useStaffAuth();
+  const { storeName } = useBusinessSettings();
 
   const canDispatch = isSuperAdmin || hasPermission('ORDER_DISPATCH');
+  const canExport = isSuperAdmin || hasPermission('REPORT_EXPORT');
 
   const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -226,6 +245,68 @@ export default function AdminOrdersPage() {
     selectedPaymentStatus !== 'ALL' ||
     selectedCustomerType !== 'ALL' ||
     datePreset !== 'ALL';
+
+  const activeDateBounds = computeOrderDateBounds(datePreset, {
+    startDate: customStartDate,
+    endDate: customEndDate,
+  });
+  const activeFilterSummary: string[] = [];
+  if (selectedCustomerType !== 'ALL') activeFilterSummary.push(`Customer: ${selectedCustomerType}`);
+  if (selectedStatus !== 'ALL') activeFilterSummary.push(`Order: ${selectedStatus}`);
+  if (selectedPaymentStatus !== 'ALL') activeFilterSummary.push(`Payment: ${selectedPaymentStatus}`);
+  if (search.trim()) activeFilterSummary.push(`Search: ${search.trim()}`);
+
+  const handleExportOrders = async (format: ExportFormat) => {
+    try {
+      const effectivePreset: OrderDatePreset = isCustomDateIncompleteOrInvalid ? 'ALL' : datePreset;
+      const bundle = await fetchCompleteOrdersExportBundle({
+        datePreset: effectivePreset,
+        startDate: customStartDate,
+        endDate: customEndDate,
+        search,
+        status: selectedStatus,
+        paymentStatus: selectedPaymentStatus,
+        customerType: selectedCustomerType,
+        storeName,
+      });
+      const bounds = computeOrderDateBounds(effectivePreset, {
+        startDate: customStartDate,
+        endDate: customEndDate,
+      });
+      const filename = buildSafeExportFilename('Orders', bounds, format);
+
+      if (format === 'csv') {
+        const csv = buildOrdersCsvString(bundle);
+        triggerBrowserDownload(createExportBlob('csv', csv), filename);
+      } else if (format === 'xlsx') {
+        const buffer = await buildOrdersExcelBuffer(bundle);
+        triggerBrowserDownload(createExportBlob('xlsx', buffer), filename);
+      } else {
+        const pdfBytes = await buildOrdersPdfBytes(bundle);
+        triggerBrowserDownload(createExportBlob('pdf', pdfBytes), filename);
+      }
+
+      await recordExportAuditLog({
+        resource: 'orders',
+        format,
+        dateRangeLabel: bundle.metadata.dateRangeLabel,
+        filterCategories: bundle.metadata.appliedFilters,
+        recordCount: bundle.orders.length,
+        status: 'COMPLETED',
+      });
+      toast.success(`Exported ${bundle.orders.length} orders as ${format.toUpperCase()}.`);
+    } catch (err) {
+      await recordExportAuditLog({
+        resource: 'orders',
+        format,
+        dateRangeLabel: activeDateBounds ? activeDateBounds.label : 'All Dates',
+        filterCategories: activeFilterSummary,
+        recordCount: totalCount,
+        status: 'FAILED',
+      }).catch(() => {});
+      toast.error(err instanceof Error ? err.message : 'Failed to export orders.');
+    }
+  };
 
   const columns: Column<AdminOrderListItem>[] = [
     {
@@ -450,15 +531,28 @@ export default function AdminOrdersPage() {
           { label: 'All Orders' },
         ]}
         actions={
-          <button
-            type="button"
-            onClick={() => loadOrders(page, true)}
-            disabled={isLoading || isRefreshing}
-            className="inline-flex items-center justify-center p-2 border border-[#E8E5DF] bg-white text-[#706E6B] hover:text-[#141413] hover:bg-[#F4F1EA] transition-colors"
-            title="Refresh orders ledger"
-          >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-          </button>
+          <div className="flex items-center gap-2">
+            {canExport && (
+              <AdminExportMenu
+                datasetLabel="Orders"
+                recordCount={totalCount}
+                dateRangeLabel={activeDateBounds ? activeDateBounds.label : 'All Dates'}
+                dateBasisLabel="Order Date"
+                activeFilterSummary={activeFilterSummary}
+                disabled={isLoading}
+                onExport={handleExportOrders}
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => loadOrders(page, true)}
+              disabled={isLoading || isRefreshing}
+              className="inline-flex items-center justify-center p-2 border border-[#E8E5DF] bg-white text-[#706E6B] hover:text-[#141413] hover:bg-[#F4F1EA] transition-colors"
+              title="Refresh orders ledger"
+            >
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
         }
       />
 
@@ -596,53 +690,19 @@ export default function AdminOrdersPage() {
         searchPlaceholder="Search by ORD-..., customer, email, phone, city, tracking, or status..."
         filters={
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Order date filter"
-              value={datePreset}
-              onChange={(e) => {
-                const next = e.target.value as OrderDatePreset;
-                setDatePreset(next);
-                if (next !== 'CUSTOM') {
-                  setCustomStartDate('');
-                  setCustomEndDate('');
-                }
+            <AdminDateRangeFilter
+              preset={datePreset}
+              startDate={customStartDate}
+              endDate={customEndDate}
+              dateBasisLabel="Order Date"
+              isLoading={isLoading}
+              onChange={({ preset, startDate, endDate }) => {
+                setDatePreset(preset);
+                setCustomStartDate(startDate);
+                setCustomEndDate(endDate);
                 setPage(1);
               }}
-              className="text-xs border border-[#E8E5DF] bg-white px-3 py-2 text-[#141413] focus:border-[#141413] focus:outline-none"
-            >
-              <option value="ALL">All Dates</option>
-              <option value="TODAY">Today</option>
-              <option value="YESTERDAY">Yesterday</option>
-              <option value="THIS_WEEK">This Week (Mon–Sun)</option>
-              <option value="THIS_MONTH">This Month</option>
-              <option value="CUSTOM">Custom Date Range</option>
-            </select>
-
-            {datePreset === 'CUSTOM' && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <input
-                  type="date"
-                  aria-label="Start date"
-                  value={customStartDate}
-                  onChange={(e) => {
-                    setCustomStartDate(e.target.value);
-                    setPage(1);
-                  }}
-                  className="text-xs border border-[#E8E5DF] bg-white px-2.5 py-2 text-[#141413] focus:border-[#141413] focus:outline-none"
-                />
-                <span className="text-[11px] text-[#706E6B]">to</span>
-                <input
-                  type="date"
-                  aria-label="End date"
-                  value={customEndDate}
-                  onChange={(e) => {
-                    setCustomEndDate(e.target.value);
-                    setPage(1);
-                  }}
-                  className="text-xs border border-[#E8E5DF] bg-white px-2.5 py-2 text-[#141413] focus:border-[#141413] focus:outline-none"
-                />
-              </div>
-            )}
+            />
 
             <select
               aria-label="Customer type filter"

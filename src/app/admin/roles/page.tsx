@@ -5,24 +5,38 @@
 // Admin Roles: Enterprise Roles & Granular Privileges Matrix (RBAC)
 // ==============================================================================
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import {
   ShieldCheck,
   CheckCircle2,
   XCircle,
   Lock,
-  Layers,
   ArrowRight,
-  Info,
+  Plus,
+  Edit2,
+  Trash2,
+  Search,
+  Save,
+  X,
 } from 'lucide-react';
-import { AdminPageHeader } from '@/components/admin';
+import { AdminPageHeader, ConfirmationDialog } from '@/components/admin';
+import { Button, Input, Spinner, toast } from '@/components/shared';
 import {
   PermissionGuard,
   SettingsSubnav,
   ALL_ROLES_CATALOG,
+  fetchCustomRoles,
+  createCustomRole,
+  updateCustomRole,
+  deleteCustomRole,
+  useStaffAuth,
+  type CustomRoleRecord,
 } from '@/features/admin';
-import { KNOWN_PERMISSIONS } from '@/lib/rbac/admin-permissions';
+import {
+  KNOWN_PERMISSIONS,
+  PROTECTED_CUSTOM_ROLE_PERMISSIONS,
+} from '@/lib/rbac/admin-permissions';
 import type { StaffRole, Permission } from '@/types';
 
 interface PermissionCategory {
@@ -143,7 +157,153 @@ const PERMISSION_TAXONOMY: PermissionCategory[] = [
 ];
 
 export default function AdminRolesMatrixPage() {
+  const { isSuperAdmin, staffUser } = useStaffAuth();
   const [selectedRole, setSelectedRole] = useState<StaffRole>('SuperAdmin');
+
+  // Dynamic Custom Roles State
+  const [customRoles, setCustomRoles] = useState<CustomRoleRecord[]>([]);
+  const [isLoadingCustom, setIsLoadingCustom] = useState<boolean>(true);
+  const [customError, setCustomError] = useState<string | null>(null);
+  const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
+  const [editingRoleId, setEditingRoleId] = useState<string | null>(null);
+  const [roleName, setRoleName] = useState<string>('');
+  const [roleDescription, setRoleDescription] = useState<string>('');
+  const [roleIsActive, setRoleIsActive] = useState<boolean>(true);
+  const [selectedPerms, setSelectedPerms] = useState<Permission[]>([]);
+  const [permSearch, setPermSearch] = useState<string>('');
+  const [isSavingRole, setIsSavingRole] = useState<boolean>(false);
+  const [deletingRole, setDeletingRole] = useState<CustomRoleRecord | null>(null);
+
+  const loadCustomRoles = useCallback(async () => {
+    setIsLoadingCustom(true);
+    try {
+      const list = await fetchCustomRoles();
+      setCustomRoles(list);
+      setCustomError(null);
+    } catch (err) {
+      setCustomError(err instanceof Error ? err.message : 'Unable to load custom roles.');
+    } finally {
+      setIsLoadingCustom(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchCustomRoles()
+      .then((list) => {
+        if (!active) return;
+        setCustomRoles(list);
+        setCustomError(null);
+        setIsLoadingCustom(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setCustomError(err instanceof Error ? err.message : 'Unable to load custom roles.');
+        setIsLoadingCustom(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const openCreateEditor = () => {
+    setEditingRoleId(null);
+    setRoleName('');
+    setRoleDescription('');
+    setRoleIsActive(true);
+    setSelectedPerms(['DASHBOARD_VIEW']);
+    setPermSearch('');
+    setIsEditorOpen(true);
+  };
+
+  const openEditEditor = (cr: CustomRoleRecord) => {
+    setEditingRoleId(cr.id);
+    setRoleName(cr.name);
+    setRoleDescription(cr.description);
+    setRoleIsActive(cr.isActive);
+    setSelectedPerms([...cr.permissions]);
+    setPermSearch('');
+    setIsEditorOpen(true);
+  };
+
+  const togglePerm = (perm: Permission) => {
+    if (PROTECTED_CUSTOM_ROLE_PERMISSIONS.has(perm)) return;
+    setSelectedPerms((prev) =>
+      prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm]
+    );
+  };
+
+  const selectModuleAll = (perms: { name: Permission }[]) => {
+    const assignable = perms
+      .map((p) => p.name)
+      .filter((p) => !PROTECTED_CUSTOM_ROLE_PERMISSIONS.has(p));
+    setSelectedPerms((prev) => Array.from(new Set([...prev, ...assignable])));
+  };
+
+  const clearModuleAll = (perms: { name: Permission }[]) => {
+    const removeSet = new Set(perms.map((p) => p.name));
+    setSelectedPerms((prev) => prev.filter((p) => !removeSet.has(p)));
+  };
+
+  const handleSaveCustomRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingRole(true);
+    try {
+      if (editingRoleId) {
+        await updateCustomRole(editingRoleId, {
+          name: roleName,
+          description: roleDescription,
+          permissions: selectedPerms,
+          isActive: roleIsActive,
+        });
+        toast.success(`Custom role "${roleName.trim()}" updated.`);
+      } else {
+        await createCustomRole(
+          {
+            name: roleName,
+            description: roleDescription,
+            permissions: selectedPerms,
+            isActive: roleIsActive,
+          },
+          staffUser?.id
+        );
+        toast.success(`Custom role "${roleName.trim()}" created.`);
+      }
+      setIsEditorOpen(false);
+      await loadCustomRoles();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save custom role.');
+    } finally {
+      setIsSavingRole(false);
+    }
+  };
+
+  const handleDeleteCustomRole = async () => {
+    if (!deletingRole) return;
+    try {
+      await deleteCustomRole(deletingRole.id);
+      toast.success(`Custom role "${deletingRole.name}" deleted.`);
+      setDeletingRole(null);
+      await loadCustomRoles();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to delete custom role.');
+      setDeletingRole(null);
+    }
+  };
+
+  const filteredTaxonomy = useMemo(() => {
+    const q = permSearch.trim().toLowerCase();
+    if (!q) return PERMISSION_TAXONOMY;
+    return PERMISSION_TAXONOMY.map((cat) => ({
+      ...cat,
+      permissions: cat.permissions.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          cat.category.toLowerCase().includes(q)
+      ),
+    })).filter((cat) => cat.permissions.length > 0);
+  }, [permSearch]);
 
   const activeRoleDef = ALL_ROLES_CATALOG.find((r) => r.role === selectedRole) || ALL_ROLES_CATALOG[0];
 
@@ -158,20 +318,300 @@ export default function AdminRolesMatrixPage() {
       <div className="space-y-6">
         <AdminPageHeader
           title="Enterprise Roles & Privileges Matrix"
-          subtitle="Role-based access control (RBAC) governance, 9 distinct operational roles, and granular privilege boundaries."
+          subtitle="Role-based access control (RBAC) governance, 9 built-in roles, dynamic custom roles, and granular privilege boundaries."
           breadcrumbs={breadcrumbs}
           actions={
-            <Link
-              href="/admin/staff"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#141413] text-white hover:bg-[#262624] text-xs rounded-xs font-medium transition-colors"
-            >
-              <span>Manage Staff Directory</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <div className="flex items-center gap-2">
+              {isSuperAdmin && (
+                <Button
+                  type="button"
+                  onClick={openCreateEditor}
+                  className="bg-[#141413] text-white hover:bg-[#262624] text-xs h-9 px-3.5 flex items-center gap-1.5"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Create Custom Role</span>
+                </Button>
+              )}
+              <Link
+                href="/admin/staff"
+                className="inline-flex items-center gap-1.5 px-3 h-9 border border-[#E8E5DF] bg-white text-[#141413] hover:bg-[#F4F1EA] text-xs rounded-xs font-medium transition-colors"
+              >
+                <span>Manage Staff Directory</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           }
         />
 
         <SettingsSubnav />
+
+        {/* Dynamic Custom Roles Manager */}
+        <div className="bg-white border border-[#E8E5DF] p-6 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E8E5DF]">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-[#9E8975]" />
+              <div>
+                <h2 className="font-serif text-lg text-[#141413]">Custom Staff Roles</h2>
+                <p className="text-xs text-[#706E6B]">
+                  Create tailored page-permission roles without modifying built-in system roles. Governance keys (<span className="font-mono">ROLE_MANAGE</span>, <span className="font-mono">STAFF_UPDATE_ROLE</span>) are protected.
+                </p>
+              </div>
+            </div>
+            <span className="text-xs text-[#706E6B] font-mono shrink-0">
+              {customRoles.length} Custom {customRoles.length === 1 ? 'Role' : 'Roles'}
+            </span>
+          </div>
+
+          {isEditorOpen && isSuperAdmin && (
+            <form
+              onSubmit={handleSaveCustomRole}
+              className="border border-[#141413] bg-[#FBFBF9] p-5 space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-[#E8E5DF] pb-3">
+                <h3 className="font-serif text-base font-semibold text-[#141413]">
+                  {editingRoleId ? 'Edit Custom Role' : 'Create New Custom Role'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsEditorOpen(false)}
+                  className="text-[#706E6B] hover:text-[#141413] p-1"
+                  aria-label="Close custom role editor"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Input
+                  label="Role Name"
+                  placeholder="e.g. Catalog Editor"
+                  value={roleName}
+                  onChange={(e) => setRoleName(e.target.value)}
+                  required
+                />
+                <Input
+                  label="Description (Optional)"
+                  placeholder="Brief summary of responsibilities"
+                  value={roleDescription}
+                  onChange={(e) => setRoleDescription(e.target.value)}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <label className="inline-flex items-center gap-2 text-xs text-[#141413] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={roleIsActive}
+                    onChange={(e) => setRoleIsActive(e.target.checked)}
+                    className="rounded border-[#E8E5DF]"
+                  />
+                  <span>Active (assigned staff immediately lose access when unchecked)</span>
+                </label>
+                <span className="text-xs font-mono text-[#706E6B]">
+                  {selectedPerms.length} permission(s) selected
+                </span>
+              </div>
+
+              <div className="relative max-w-sm">
+                <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-[#706E6B]" />
+                <input
+                  type="text"
+                  placeholder="Filter permissions by module or key..."
+                  value={permSearch}
+                  onChange={(e) => setPermSearch(e.target.value)}
+                  className="w-full h-9 pl-8 pr-3 text-xs bg-white border border-[#E8E5DF] rounded-xs text-[#141413] focus:outline-hidden focus:border-[#141413]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
+                {filteredTaxonomy.map((cat) => {
+                  const selectedInCat = cat.permissions.filter((p) =>
+                    selectedPerms.includes(p.name)
+                  ).length;
+                  return (
+                    <div key={cat.category} className="bg-white border border-[#E8E5DF] rounded-xs overflow-hidden">
+                      <div className="bg-[#F4F1EA] px-3 py-2 border-b border-[#E8E5DF] flex items-center justify-between gap-2">
+                        <span className="font-serif text-xs font-semibold text-[#141413]">
+                          {cat.category} ({selectedInCat}/{cat.permissions.length})
+                        </span>
+                        <div className="flex items-center gap-2 text-[10px]">
+                          <button
+                            type="button"
+                            onClick={() => selectModuleAll(cat.permissions)}
+                            className="text-[#141413] hover:underline font-medium"
+                          >
+                            All
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => clearModuleAll(cat.permissions)}
+                            className="text-[#706E6B] hover:text-[#141413] hover:underline"
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      </div>
+                      <div className="divide-y divide-[#F4F1EA] p-2 space-y-1">
+                        {cat.permissions.map((p) => {
+                          const isProtected = PROTECTED_CUSTOM_ROLE_PERMISSIONS.has(p.name);
+                          const isChecked = selectedPerms.includes(p.name);
+                          return (
+                            <label
+                              key={p.name}
+                              className={`flex items-start gap-2 p-1.5 rounded-xs text-[11px] ${
+                                isProtected
+                                  ? 'opacity-55 cursor-not-allowed'
+                                  : 'cursor-pointer hover:bg-[#FBFBF9]'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={!isProtected && isChecked}
+                                disabled={isProtected}
+                                onChange={() => togglePerm(p.name)}
+                                className="mt-0.5 rounded border-[#E8E5DF]"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 font-mono font-medium text-[#141413]">
+                                  <span>{p.name}</span>
+                                  {isProtected && (
+                                    <span className="inline-flex items-center gap-0.5 px-1 py-0.5 bg-amber-50 border border-amber-200 text-amber-800 text-[9px] rounded-xs">
+                                      <Lock className="h-2.5 w-2.5" />
+                                      Protected
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[10px] text-[#706E6B] font-sans leading-tight mt-0.5">
+                                  {p.description}
+                                </p>
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E8E5DF]">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditorOpen(false)}
+                  className="border-[#E8E5DF] text-xs h-8"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isSavingRole}
+                  className="bg-[#141413] text-white hover:bg-[#262624] text-xs h-8 px-4 flex items-center gap-1.5"
+                >
+                  {isSavingRole ? <Spinner size="sm" className="text-white" /> : <Save className="h-3.5 w-3.5" />}
+                  <span>{editingRoleId ? 'Save Changes' : 'Create Custom Role'}</span>
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {isLoadingCustom ? (
+            <div className="py-6 text-center text-xs text-[#706E6B] flex items-center justify-center gap-2">
+              <Spinner size="sm" />
+              <span>Loading custom roles...</span>
+            </div>
+          ) : customError ? (
+            <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2">
+              {customError}
+            </p>
+          ) : customRoles.length === 0 ? (
+            <div className="py-6 text-center text-xs text-[#706E6B] border border-dashed border-[#E8E5DF] bg-[#FBFBF9]">
+              No custom roles created yet. Click <strong>Create Custom Role</strong> to define granular permissions.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {customRoles.map((cr) => (
+                <div
+                  key={cr.id}
+                  className="border border-[#E8E5DF] bg-[#FBFBF9] p-4 space-y-3 flex flex-col justify-between"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-serif text-base font-semibold text-[#141413]">
+                          {cr.name}
+                        </h3>
+                        <span className="text-[10px] font-mono text-[#706E6B]">
+                          {cr.roleKey}
+                        </span>
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded-xs uppercase ${
+                          cr.isActive
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                            : 'bg-zinc-100 text-zinc-600 border border-zinc-200'
+                        }`}
+                      >
+                        {cr.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                    {cr.description && (
+                      <p className="text-xs text-[#706E6B] line-clamp-2">{cr.description}</p>
+                    )}
+                    <div className="flex items-center gap-3 text-[11px] text-[#55534E] pt-1">
+                      <span>{cr.permissions.length} perms</span>
+                      <span>•</span>
+                      <span>{cr.assignedStaffCount} assigned</span>
+                    </div>
+                  </div>
+
+                  {isSuperAdmin && (
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E8E5DF]">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openEditEditor(cr)}
+                        className="border-[#E8E5DF] text-xs h-7 px-2.5 flex items-center gap-1"
+                      >
+                        <Edit2 className="h-3 w-3 text-[#9E8975]" />
+                        <span>Edit</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setDeletingRole(cr)}
+                        disabled={cr.assignedStaffCount > 0}
+                        title={
+                          cr.assignedStaffCount > 0
+                            ? 'Reassign staff accounts before deleting this role'
+                            : 'Delete custom role'
+                        }
+                        className="border-rose-200 text-rose-700 hover:bg-rose-50 text-xs h-7 px-2.5 flex items-center gap-1 disabled:opacity-40"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Delete</span>
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <ConfirmationDialog
+          isOpen={deletingRole !== null}
+          onClose={() => setDeletingRole(null)}
+          onConfirm={handleDeleteCustomRole}
+          title="Delete Custom Role?"
+          message={`Permanently delete "${deletingRole?.name}"? This action cannot be undone.`}
+          confirmLabel="Delete Role"
+          isDestructive
+        />
 
         {/* Roles Selector Matrix */}
         <div className="bg-white border border-[#E8E5DF] p-6 shadow-xs space-y-4">

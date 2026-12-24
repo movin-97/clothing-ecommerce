@@ -415,11 +415,10 @@ export default function AdminOrderDetailPage() {
           role="tab"
           aria-selected={activeTab === 'order'}
           onClick={() => setActiveTab('order')}
-          className={`px-4 py-2.5 text-xs font-medium uppercase tracking-wider border-b-2 transition-colors cursor-pointer ${
-            activeTab === 'order'
-              ? 'border-[#141413] text-[#141413]'
-              : 'border-transparent text-[#706E6B] hover:text-[#141413]'
-          }`}
+          className={`px-4 py-2.5 text-xs font-medium uppercase tracking-wider border-b-2 transition-colors cursor-pointer ${activeTab === 'order'
+            ? 'border-[#141413] text-[#141413]'
+            : 'border-transparent text-[#706E6B] hover:text-[#141413]'
+            }`}
         >
           Order
         </button>
@@ -428,11 +427,10 @@ export default function AdminOrderDetailPage() {
           role="tab"
           aria-selected={activeTab === 'requests'}
           onClick={() => setActiveTab('requests')}
-          className={`px-4 py-2.5 text-xs font-medium uppercase tracking-wider border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
-            activeTab === 'requests'
-              ? 'border-[#141413] text-[#141413]'
-              : 'border-transparent text-[#706E6B] hover:text-[#141413]'
-          }`}
+          className={`px-4 py-2.5 text-xs font-medium uppercase tracking-wider border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${activeTab === 'requests'
+            ? 'border-[#141413] text-[#141413]'
+            : 'border-transparent text-[#706E6B] hover:text-[#141413]'
+            }`}
         >
           <span>Requests</span>
           {(order.orderRequests?.length ?? 0) > 0 && (
@@ -446,11 +444,10 @@ export default function AdminOrderDetailPage() {
           role="tab"
           aria-selected={activeTab === 'payments'}
           onClick={() => setActiveTab('payments')}
-          className={`px-4 py-2.5 text-xs font-medium uppercase tracking-wider border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
-            activeTab === 'payments'
-              ? 'border-[#141413] text-[#141413]'
-              : 'border-transparent text-[#706E6B] hover:text-[#141413]'
-          }`}
+          className={`px-4 py-2.5 text-xs font-medium uppercase tracking-wider border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${activeTab === 'payments'
+            ? 'border-[#141413] text-[#141413]'
+            : 'border-transparent text-[#706E6B] hover:text-[#141413]'
+            }`}
         >
           <span>Payments &amp; Refunds</span>
           {(order.refundTransactions?.length ?? 0) > 0 && (
@@ -482,419 +479,418 @@ export default function AdminOrderDetailPage() {
       {activeTab === 'order' && (
         <>
 
-      {actionError && (
-        <InlineAlert variant="error" title="Fulfillment Error">
-          {actionError}
-        </InlineAlert>
-      )}
+          {actionError && (
+            <InlineAlert variant="error" title="Fulfillment Error">
+              {actionError}
+            </InlineAlert>
+          )}
 
-      {/* Cancellation & Separate Refund Banner */}
-      {order.orderStatus === 'CANCELLED' && (
-        <div className="bg-[#FEF2F2] border border-[#FECACA] p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#991B1B]">
-                <Ban className="h-4 w-4" />
-                <span>Order Cancelled Prior to Dispatch</span>
-              </div>
-              {order.cancellationReason && (
-                <p className="text-xs text-[#141413]">
-                  <strong>Reason:</strong> {order.cancellationReason}
-                </p>
-              )}
-              {order.cancelledAt && (
-                <p className="text-[11px] text-[#706E6B]">
-                  Cancelled on {new Date(order.cancelledAt).toLocaleString('en-IN')}
-                  {order.refundNotes ? ` • ${order.refundNotes}` : ''}
-                </p>
-              )}
-              {order.razorpayRefundId && (
-                <p className="text-[11px] font-mono text-[#141413]">
-                  Razorpay Refund ID: {order.razorpayRefundId}
-                </p>
-              )}
-            </div>
-
-            {order.paymentStatus === 'PAID' && (
-              <div className="flex flex-col sm:items-end gap-2 shrink-0">
-                <span className="inline-flex items-center px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider border border-[#FECACA] bg-white text-[#991B1B]">
-                  Refund Status: {order.refundStatus}
-                  {order.refundAmount > 0 ? ` (₹${order.refundAmount.toLocaleString('en-IN')})` : ''}
-                </span>
-                {canRefund && order.refundStatus !== 'COMPLETED' && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="primary"
-                    onClick={handleInitiateOrderRefund}
-                    disabled={isInitiatingRefund}
-                  >
-                    {isInitiatingRefund
-                      ? 'Contacting Razorpay...'
-                      : order.refundStatus === 'FAILED'
-                        ? 'Retry Razorpay Refund'
-                        : 'Initiate Razorpay Refund'}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Status Transition Toolbar */}
-      {canUpdate && allowedTransitions.filter((s) => s !== 'CANCELLED').length > 0 && (
-        <div className="bg-[#F4F1EA] border border-[#E8E5DF] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold uppercase tracking-wider text-[10px] text-[#706E6B]">
-              Quick Pipeline Progression:
-            </span>
-            <span className="text-[#141413]">
-              Current status is <strong>{order.orderStatus.replace(/_/g, ' ')}</strong>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {allowedTransitions
-              .filter((s) => s !== 'CANCELLED')
-              .map((target) => (
-                <button
-                  key={target}
-                  type="button"
-                  onClick={() => handleStatusTransition(target)}
-                  disabled={isUpdatingStatus}
-                  className="px-3 py-1.5 bg-white border border-[#E8E5DF] text-xs uppercase tracking-wider font-medium text-[#141413] hover:border-[#141413] disabled:opacity-50 transition-colors"
-                >
-                  Mark as {target.replace(/_/g, ' ')}
-                </button>
-              ))}
-          </div>
-        </div>
-      )}
-
-      {/* Dossier Information Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Customer & Delivery */}
-        <div className="bg-white border border-[#E8E5DF] p-6 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E8E5DF]">
-            <span className="text-xs uppercase tracking-wider font-semibold text-[#706E6B]">
-              Client & Destination
-            </span>
-            <MapPin className="h-4 w-4 text-[#9E8975]" />
-          </div>
-
-          <div className="space-y-2 text-xs">
-            <div>
-              <p className="font-semibold text-sm text-[#141413]">
-                {order.deliveryAddress.name}
-              </p>
-              <div className="flex items-center gap-1.5 text-[#706E6B] mt-1">
-                <Phone className="h-3 w-3 text-[#9E8975]" />
-                <span className="font-mono">{order.deliveryAddress.phone || 'No phone'}</span>
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-[#E8E5DF] text-[#141413] leading-relaxed">
-              <p>{order.deliveryAddress.addressLine1}</p>
-              {order.deliveryAddress.addressLine2 && (
-                <p>{order.deliveryAddress.addressLine2}</p>
-              )}
-              {order.deliveryAddress.landmark && (
-                <p className="text-[#706E6B]">Landmark: {order.deliveryAddress.landmark}</p>
-              )}
-              <p className="font-medium mt-1">
-                {order.deliveryAddress.city}, {order.deliveryAddress.state} —{' '}
-                <span className="font-mono">{order.deliveryAddress.pincode}</span>
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Courier & Dispatch Tracking */}
-        <div className="bg-white border border-[#E8E5DF] p-6 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E8E5DF]">
-            <span className="text-xs uppercase tracking-wider font-semibold text-[#706E6B]">
-              Courier Logistics
-            </span>
-            <Truck className="h-4 w-4 text-[#9E8975]" />
-          </div>
-
-          <div className="space-y-2.5 text-xs">
-            <div>
-              <span className="text-[#706E6B] text-[10px] uppercase tracking-wider block">
-                Assigned Courier
-              </span>
-              <p className="font-semibold text-sm text-[#141413] mt-0.5">
-                {order.courierName || 'Pending Courier Handover'}
-              </p>
-            </div>
-
-            {order.trackingNumber ? (
-              <div className="pt-2 border-t border-[#E8E5DF]">
-                <span className="text-[#706E6B] text-[10px] uppercase tracking-wider block">
-                  AWB Tracking Number
-                </span>
-                <div className="flex items-center justify-between mt-0.5">
-                  <span className="font-mono font-bold text-sm text-[#141413]">
-                    {order.trackingNumber}
-                  </span>
-                  {order.trackingUrl && (
-                    <a
-                      href={order.trackingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] text-[#9E8975] hover:underline"
-                    >
-                      <span>Track</span>
-                      <ExternalLink className="h-2.5 w-2.5" />
-                    </a>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="pt-2 border-t border-[#E8E5DF] text-[#706E6B]">
-                <p>No AWB tracking logged yet.</p>
-                {canDispatch && isShippable && (
-                  <Link
-                    href={`/admin/orders/${order.id}/ship`}
-                    className="inline-flex items-center gap-1 text-xs text-[#141413] hover:text-[#9E8975] font-medium mt-1"
-                  >
-                    <span>Record Courier Dispatch &rarr;</span>
-                  </Link>
-                )}
-              </div>
-            )}
-
-            {order.dispatchedAt && (
-              <div className="text-[10px] text-[#706E6B]">
-                Dispatched:{' '}
-                {new Date(order.dispatchedAt).toLocaleDateString('en-IN', {
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric',
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Payment & Financial State */}
-        <div className="bg-white border border-[#E8E5DF] p-6 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E8E5DF]">
-            <span className="text-xs uppercase tracking-wider font-semibold text-[#706E6B]">
-              Payment Coordinates
-            </span>
-            <span
-              className={`inline-flex items-center px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase border ${
-                order.paymentStatus === 'PAID'
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : 'bg-zinc-100 text-zinc-600 border-zinc-200'
-              }`}
-            >
-              {order.paymentStatus}
-            </span>
-          </div>
-
-          <div className="space-y-2 text-xs">
-            <div>
-              <span className="text-[#706E6B] text-[10px] uppercase tracking-wider block">
-                Razorpay Order ID
-              </span>
-              <p className="font-mono text-[11px] text-[#141413] truncate mt-0.5">
-                {order.razorpayOrderId}
-              </p>
-            </div>
-
-            {order.razorpayPaymentId && (
-              <div>
-                <span className="text-[#706E6B] text-[10px] uppercase tracking-wider block">
-                  Razorpay Payment ID
-                </span>
-                <p className="font-mono text-[11px] text-emerald-800 font-semibold truncate mt-0.5">
-                  {order.razorpayPaymentId}
-                </p>
-              </div>
-            )}
-
-            <div className="pt-2 border-t border-[#E8E5DF] flex justify-between items-baseline">
-              <span className="font-semibold text-xs text-[#141413]">Total Amount:</span>
-              <span className="font-mono text-base font-bold text-[#141413]">
-                ₹{order.estimatedTotal.toLocaleString('en-IN')}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Ordered Garment Items Table */}
-      <div className="bg-white border border-[#E8E5DF]">
-        <div className="p-4 border-b border-[#E8E5DF] flex items-center justify-between">
-          <h3 className="text-xs uppercase tracking-wider font-semibold text-[#141413]">
-            Ordered Garment Lines ({order.items.length})
-          </h3>
-          <span className="text-xs text-[#706E6B]">
-            All prices in Indian Rupees (INR)
-          </span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-[#E8E5DF] bg-[#F4F1EA]/50 text-[#706E6B] uppercase tracking-wider text-[10px]">
-                <th className="py-2.5 px-4 font-semibold w-12">Preview</th>
-                <th className="py-2.5 px-4 font-semibold">Garment / Description</th>
-                <th className="py-2.5 px-4 font-semibold">SKU</th>
-                <th className="py-2.5 px-4 font-semibold text-center">Size</th>
-                <th className="py-2.5 px-4 font-semibold text-right">Unit Price</th>
-                <th className="py-2.5 px-4 font-semibold text-right">Qty</th>
-                <th className="py-2.5 px-4 font-semibold text-right">GST Rate</th>
-                <th className="py-2.5 px-4 font-semibold text-right">Line Total (INR)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E8E5DF]">
-              {order.items.map((it, idx) => (
-                <tr key={idx} className="hover:bg-[#F4F1EA]/30 transition-colors">
-                  <td className="py-3 px-4">
-                    <div className="relative h-12 w-9 border border-[#E8E5DF] bg-[#F4F1EA] shrink-0">
-                      <Image
-                        src={it.image}
-                        alt={it.name}
-                        fill
-                        sizes="36px"
-                        className="object-cover"
-                      />
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 font-medium text-[#141413]">
-                    {it.name}
-                    {it.selectedColor && (
-                      <span className="text-[11px] text-[#706E6B] block mt-0.5">
-                        Color: {it.selectedColor}
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-3 px-4 font-mono text-[#706E6B]">{it.sku}</td>
-                  <td className="py-3 px-4 text-center">
-                    <span className="inline-block px-2 py-0.5 text-[10px] bg-[#F4F1EA] text-[#141413] border border-[#E8E5DF] font-mono">
-                      {it.selectedSize}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 font-mono text-right text-[#141413]">
-                    ₹{it.price.toLocaleString('en-IN')}
-                  </td>
-                  <td className="py-3 px-4 font-mono text-right text-[#141413]">
-                    {it.quantity}
-                  </td>
-                  <td className="py-3 px-4 font-mono text-right text-[#706E6B]">
-                    {Math.round(it.gstRate * 100)}%
-                  </td>
-                  <td className="py-3 px-4 font-mono font-semibold text-right text-[#141413]">
-                    ₹{it.lineTotal.toLocaleString('en-IN')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Financial Valuation & Order Timeline */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Order Status History Timeline */}
-        <div className="md:col-span-2 bg-white border border-[#E8E5DF] p-6 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E8E5DF]">
-            <h3 className="text-xs uppercase tracking-wider font-semibold text-[#141413]">
-              Chronological Fulfillment History ({order.statusHistory.length})
-            </h3>
-            <Clock className="h-4 w-4 text-[#9E8975]" />
-          </div>
-
-          {order.statusHistory.length === 0 ? (
-            <p className="text-xs text-[#706E6B] py-4">
-              No status transitions recorded yet.
-            </p>
-          ) : (
-            <div className="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#E8E5DF]">
-              {order.statusHistory.map((h, idx) => (
-                <div key={h.id || idx} className="relative space-y-1">
-                  <div className="absolute -left-[27px] top-1.5 h-3 w-3 rounded-full bg-[#141413] border-2 border-white ring-1 ring-[#E8E5DF]" />
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#141413]">{h.title}</span>
-                    <span className="text-[10px] text-[#706E6B]">
-                      {new Date(h.createdAt).toLocaleDateString('en-IN', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      })}{' '}
-                      •{' '}
-                      {new Date(h.createdAt).toLocaleTimeString('en-IN', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
+          {/* Cancellation & Separate Refund Banner */}
+          {order.orderStatus === 'CANCELLED' && (
+            <div className="bg-[#FEF2F2] border border-[#FECACA] p-5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#991B1B]">
+                    <Ban className="h-4 w-4" />
+                    <span>Order Cancelled Prior to Dispatch</span>
                   </div>
-                  {h.description && (
-                    <p className="text-xs text-[#706E6B]">{h.description}</p>
+                  {order.cancellationReason && (
+                    <p className="text-xs text-[#141413]">
+                      <strong>Reason:</strong> {order.cancellationReason}
+                    </p>
                   )}
-                  {h.location && (
-                    <p className="text-[10px] text-[#9E8975]">Location: {h.location}</p>
+                  {order.cancelledAt && (
+                    <p className="text-[11px] text-[#706E6B]">
+                      Cancelled on {new Date(order.cancelledAt).toLocaleString('en-IN')}
+                      {order.refundNotes ? ` • ${order.refundNotes}` : ''}
+                    </p>
+                  )}
+                  {order.razorpayRefundId && (
+                    <p className="text-[11px] font-mono text-[#141413]">
+                      Razorpay Refund ID: {order.razorpayRefundId}
+                    </p>
                   )}
                 </div>
-              ))}
+
+                {order.paymentStatus === 'PAID' && (
+                  <div className="flex flex-col sm:items-end gap-2 shrink-0">
+                    <span className="inline-flex items-center px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider border border-[#FECACA] bg-white text-[#991B1B]">
+                      Refund Status: {order.refundStatus}
+                      {order.refundAmount > 0 ? ` (₹${order.refundAmount.toLocaleString('en-IN')})` : ''}
+                    </span>
+                    {canRefund && order.refundStatus !== 'COMPLETED' && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        onClick={handleInitiateOrderRefund}
+                        disabled={isInitiatingRefund}
+                      >
+                        {isInitiatingRefund
+                          ? 'Contacting Razorpay...'
+                          : order.refundStatus === 'FAILED'
+                            ? 'Retry Razorpay Refund'
+                            : 'Initiate Razorpay Refund'}
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           )}
-        </div>
 
-        {/* Valuation Summary Card */}
-        <div className="bg-[#F4F1EA] border border-[#E8E5DF] p-6 space-y-4">
-          <h3 className="text-xs uppercase tracking-wider font-semibold text-[#141413] pb-3 border-b border-[#E8E5DF]">
-            Statutory Financial Summary
-          </h3>
-
-          <div className="space-y-2.5 text-xs">
-            <div className="flex justify-between text-[#706E6B]">
-              <span>Taxable Value (Excl. GST):</span>
-              <span className="font-mono text-[#141413]">
-                ₹{order.subtotal.toLocaleString('en-IN')}
-              </span>
-            </div>
-
-            <div className="flex justify-between text-[#706E6B]">
-              <span>Included Statutory GST:</span>
-              <span className="font-mono text-[#141413]">
-                ₹{order.taxAmount.toLocaleString('en-IN')}
-              </span>
-            </div>
-
-            {order.discountAmount > 0 && (
-              <div className="flex justify-between text-emerald-800">
-                <span>
-                  Coupon Discount{order.couponCode ? ` (${order.couponCode})` : ''}:
+          {/* Status Transition Toolbar */}
+          {canUpdate && allowedTransitions.filter((s) => s !== 'CANCELLED').length > 0 && (
+            <div className="bg-[#F4F1EA] border border-[#E8E5DF] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold uppercase tracking-wider text-[10px] text-[#706E6B]">
+                  Quick Pipeline Progression:
                 </span>
-                <span className="font-mono font-medium">
-                  -₹{order.discountAmount.toLocaleString('en-IN')}
+                <span className="text-[#141413]">
+                  Current status is <strong>{order.orderStatus.replace(/_/g, ' ')}</strong>
                 </span>
               </div>
-            )}
 
-            <div className="flex justify-between text-[#706E6B]">
-              <span>Luxury Packaging & Shipping:</span>
-              <span className="font-mono text-emerald-800 font-medium">
-                {order.shippingFee === 0 ? 'COMPLIMENTARY' : `₹${order.shippingFee}`}
-              </span>
+              <div className="flex items-center gap-2">
+                {allowedTransitions
+                  .filter((s) => s !== 'CANCELLED')
+                  .map((target) => (
+                    <button
+                      key={target}
+                      type="button"
+                      onClick={() => handleStatusTransition(target)}
+                      disabled={isUpdatingStatus}
+                      className="px-3 py-1.5 bg-white border border-[#E8E5DF] text-xs uppercase tracking-wider font-medium text-[#141413] hover:border-[#141413] disabled:opacity-50 transition-colors"
+                    >
+                      Mark as {target.replace(/_/g, ' ')}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* Dossier Information Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Customer & Delivery */}
+            <div className="bg-white border border-[#E8E5DF] p-6 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E8E5DF]">
+                <span className="text-xs uppercase tracking-wider font-semibold text-[#706E6B]">
+                  Client & Destination
+                </span>
+                <MapPin className="h-4 w-4 text-[#9E8975]" />
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <div>
+                  <p className="font-semibold text-sm text-[#141413]">
+                    {order.deliveryAddress.name}
+                  </p>
+                  <div className="flex items-center gap-1.5 text-[#706E6B] mt-1">
+                    <Phone className="h-3 w-3 text-[#9E8975]" />
+                    <span className="font-mono">{order.deliveryAddress.phone || 'No phone'}</span>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-[#E8E5DF] text-[#141413] leading-relaxed">
+                  <p>{order.deliveryAddress.addressLine1}</p>
+                  {order.deliveryAddress.addressLine2 && (
+                    <p>{order.deliveryAddress.addressLine2}</p>
+                  )}
+                  {order.deliveryAddress.landmark && (
+                    <p className="text-[#706E6B]">Landmark: {order.deliveryAddress.landmark}</p>
+                  )}
+                  <p className="font-medium mt-1">
+                    {order.deliveryAddress.city}, {order.deliveryAddress.state} —{' '}
+                    <span className="font-mono">{order.deliveryAddress.pincode}</span>
+                  </p>
+                </div>
+              </div>
             </div>
 
-            <div className="pt-3 border-t border-[#E8E5DF] flex justify-between items-baseline">
-              <span className="font-semibold text-xs uppercase tracking-wider text-[#141413]">
-                Grand Total (Incl. GST):
-              </span>
-              <span className="font-mono text-lg font-bold text-[#141413]">
-                ₹{order.estimatedTotal.toLocaleString('en-IN')}
-              </span>
+            {/* Courier & Dispatch Tracking */}
+            <div className="bg-white border border-[#E8E5DF] p-6 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E8E5DF]">
+                <span className="text-xs uppercase tracking-wider font-semibold text-[#706E6B]">
+                  Courier Logistics
+                </span>
+                <Truck className="h-4 w-4 text-[#9E8975]" />
+              </div>
+
+              <div className="space-y-2.5 text-xs">
+                <div>
+                  <span className="text-[#706E6B] text-[10px] uppercase tracking-wider block">
+                    Assigned Courier
+                  </span>
+                  <p className="font-semibold text-sm text-[#141413] mt-0.5">
+                    {order.courierName || 'Pending Courier Handover'}
+                  </p>
+                </div>
+
+                {order.trackingNumber ? (
+                  <div className="pt-2 border-t border-[#E8E5DF]">
+                    <span className="text-[#706E6B] text-[10px] uppercase tracking-wider block">
+                      AWB Tracking Number
+                    </span>
+                    <div className="flex items-center justify-between mt-0.5">
+                      <span className="font-mono font-bold text-sm text-[#141413]">
+                        {order.trackingNumber}
+                      </span>
+                      {order.trackingUrl && (
+                        <a
+                          href={order.trackingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] text-[#9E8975] hover:underline"
+                        >
+                          <span>Track</span>
+                          <ExternalLink className="h-2.5 w-2.5" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="pt-2 border-t border-[#E8E5DF] text-[#706E6B]">
+                    <p>No AWB tracking logged yet.</p>
+                    {canDispatch && isShippable && (
+                      <Link
+                        href={`/admin/orders/${order.id}/ship`}
+                        className="inline-flex items-center gap-1 text-xs text-[#141413] hover:text-[#9E8975] font-medium mt-1"
+                      >
+                        <span>Record Courier Dispatch &rarr;</span>
+                      </Link>
+                    )}
+                  </div>
+                )}
+
+                {order.dispatchedAt && (
+                  <div className="text-[10px] text-[#706E6B]">
+                    Dispatched:{' '}
+                    {new Date(order.dispatchedAt).toLocaleDateString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Payment & Financial State */}
+            <div className="bg-white border border-[#E8E5DF] p-6 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E8E5DF]">
+                <span className="text-xs uppercase tracking-wider font-semibold text-[#706E6B]">
+                  Payment Coordinates
+                </span>
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase border ${order.paymentStatus === 'PAID'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-zinc-100 text-zinc-600 border-zinc-200'
+                    }`}
+                >
+                  {order.paymentStatus}
+                </span>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <div>
+                  <span className="text-[#706E6B] text-[10px] uppercase tracking-wider block">
+                    Razorpay Order ID
+                  </span>
+                  <p className="font-mono text-[11px] text-[#141413] truncate mt-0.5">
+                    {order.razorpayOrderId}
+                  </p>
+                </div>
+
+                {order.razorpayPaymentId && (
+                  <div>
+                    <span className="text-[#706E6B] text-[10px] uppercase tracking-wider block">
+                      Razorpay Payment ID
+                    </span>
+                    <p className="font-mono text-[11px] text-emerald-800 font-semibold truncate mt-0.5">
+                      {order.razorpayPaymentId}
+                    </p>
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-[#E8E5DF] flex justify-between items-baseline">
+                  <span className="font-semibold text-xs text-[#141413]">Total Amount:</span>
+                  <span className="font-mono text-base font-bold text-[#141413]">
+                    ₹{order.estimatedTotal.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
+
+          {/* Ordered Garment Items Table */}
+          <div className="bg-white border border-[#E8E5DF]">
+            <div className="p-4 border-b border-[#E8E5DF] flex items-center justify-between">
+              <h3 className="text-xs uppercase tracking-wider font-semibold text-[#141413]">
+                Ordered Garment Lines ({order.items.length})
+              </h3>
+              <span className="text-xs text-[#706E6B]">
+                All prices in Indian Rupees (INR)
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E8E5DF] bg-[#F4F1EA]/50 text-[#706E6B] uppercase tracking-wider text-[10px]">
+                    <th className="py-2.5 px-4 font-semibold w-12">Preview</th>
+                    <th className="py-2.5 px-4 font-semibold">Garment / Description</th>
+                    <th className="py-2.5 px-4 font-semibold">SKU</th>
+                    <th className="py-2.5 px-4 font-semibold text-center">Size</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Unit Price</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Qty</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">GST Rate</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Line Total (INR)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E8E5DF]">
+                  {order.items.map((it, idx) => (
+                    <tr key={idx} className="hover:bg-[#F4F1EA]/30 transition-colors">
+                      <td className="py-3 px-4">
+                        <div className="relative h-12 w-9 border border-[#E8E5DF] bg-[#F4F1EA] shrink-0">
+                          <Image
+                            src={it.image}
+                            alt={it.name}
+                            fill
+                            sizes="36px"
+                            className="object-cover"
+                          />
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 font-medium text-[#141413]">
+                        {it.name}
+                        {it.selectedColor && (
+                          <span className="text-[11px] text-[#706E6B] block mt-0.5">
+                            Color: {it.selectedColor}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-[#706E6B]">{it.sku}</td>
+                      <td className="py-3 px-4 text-center">
+                        <span className="inline-block px-2 py-0.5 text-[10px] bg-[#F4F1EA] text-[#141413] border border-[#E8E5DF] font-mono">
+                          {it.selectedSize}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-right text-[#141413]">
+                        ₹{it.price.toLocaleString('en-IN')}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-right text-[#141413]">
+                        {it.quantity}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-right text-[#706E6B]">
+                        {Math.round(it.gstRate * 100)}%
+                      </td>
+                      <td className="py-3 px-4 font-mono font-semibold text-right text-[#141413]">
+                        ₹{it.lineTotal.toLocaleString('en-IN')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Financial Valuation & Order Timeline */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Order Status History Timeline */}
+            <div className="md:col-span-2 bg-white border border-[#E8E5DF] p-6 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E8E5DF]">
+                <h3 className="text-xs uppercase tracking-wider font-semibold text-[#141413]">
+                  Chronological Fulfillment History ({order.statusHistory.length})
+                </h3>
+                <Clock className="h-4 w-4 text-[#9E8975]" />
+              </div>
+
+              {order.statusHistory.length === 0 ? (
+                <p className="text-xs text-[#706E6B] py-4">
+                  No status transitions recorded yet.
+                </p>
+              ) : (
+                <div className="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#E8E5DF]">
+                  {order.statusHistory.map((h, idx) => (
+                    <div key={h.id || idx} className="relative space-y-1">
+                      <div className="absolute -left-[27px] top-1.5 h-3 w-3 rounded-full bg-[#141413] border-2 border-white ring-1 ring-[#E8E5DF]" />
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[#141413]">{h.title}</span>
+                        <span className="text-[10px] text-[#706E6B]">
+                          {new Date(h.createdAt).toLocaleDateString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          })}{' '}
+                          •{' '}
+                          {new Date(h.createdAt).toLocaleTimeString('en-IN', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </div>
+                      {h.description && (
+                        <p className="text-xs text-[#706E6B]">{h.description}</p>
+                      )}
+                      {h.location && (
+                        <p className="text-[10px] text-[#9E8975]">Location: {h.location}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Valuation Summary Card */}
+            <div className="bg-[#F4F1EA] border border-[#E8E5DF] p-6 space-y-4">
+              <h3 className="text-xs uppercase tracking-wider font-semibold text-[#141413] pb-3 border-b border-[#E8E5DF]">
+                Statutory Financial Summary
+              </h3>
+
+              <div className="space-y-2.5 text-xs">
+                <div className="flex justify-between text-[#706E6B]">
+                  <span>Taxable Value (Excl. GST):</span>
+                  <span className="font-mono text-[#141413]">
+                    ₹{order.subtotal.toLocaleString('en-IN')}
+                  </span>
+                </div>
+
+                <div className="flex justify-between text-[#706E6B]">
+                  <span>Included Statutory GST:</span>
+                  <span className="font-mono text-[#141413]">
+                    ₹{order.taxAmount.toLocaleString('en-IN')}
+                  </span>
+                </div>
+
+                {order.discountAmount > 0 && (
+                  <div className="flex justify-between text-emerald-800">
+                    <span>
+                      Coupon Discount{order.couponCode ? ` (${order.couponCode})` : ''}:
+                    </span>
+                    <span className="font-mono font-medium">
+                      -₹{order.discountAmount.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex justify-between text-[#706E6B]">
+                  <span>Luxury Packaging & Shipping:</span>
+                  <span className="font-mono text-emerald-800 font-medium">
+                    {order.shippingFee === 0 ? 'COMPLIMENTARY' : `₹${order.shippingFee}`}
+                  </span>
+                </div>
+
+                <div className="pt-3 border-t border-[#E8E5DF] flex justify-between items-baseline">
+                  <span className="font-semibold text-xs uppercase tracking-wider text-[#141413]">
+                    Grand Total (Incl. GST):
+                  </span>
+                  <span className="font-mono text-lg font-bold text-[#141413]">
+                    ₹{order.estimatedTotal.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
         </>
       )}
 

@@ -244,7 +244,7 @@ function SearchContent({ initialQuery }: SearchContentProps) {
                   <ArrowRight className="h-3 w-3 text-[#706E6B] group-hover:translate-x-0.5 transition-transform" />
                 </Link>
                 <Link
-                  href="/category/kurti-sets"
+                  href="/category/kurta-sets"
                   className="p-3 border border-[#E8E5DF] hover:border-[#141413] transition-colors group flex items-center justify-between"
                 >
                   <span className="text-xs font-medium text-[#141413]">Kurta Sets</span>

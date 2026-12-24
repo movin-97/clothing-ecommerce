@@ -13,6 +13,8 @@ export function CuratedCollectionsSection({
   collections,
   campaign,
 }: CuratedCollectionsSectionProps) {
+  if (collections.length === 0 && !campaign) return null;
+
   return (
     <section className="bg-[#F4F1EA] py-10 sm:py-12 lg:py-14 border-b border-[#E8E5DF]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
@@ -38,14 +40,20 @@ export function CuratedCollectionsSection({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
           {campaign && (
             <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-12 overflow-hidden bg-[#141413] text-[#FBFBF9] border border-[#141413]">
-              <div className="sm:col-span-6 relative aspect-[4/3] sm:aspect-auto sm:min-h-[240px] overflow-hidden">
-                <Image
-                  src={campaign.heroImage}
-                  alt={campaign.name}
-                  fill
-                  sizes="(max-width: 640px) 100vw, 320px"
-                  className="object-cover object-top"
-                />
+              <div className="sm:col-span-6 relative aspect-[4/3] sm:aspect-auto sm:min-h-[240px] overflow-hidden bg-[#262624]">
+                {campaign.heroImage ? (
+                  <Image
+                    src={campaign.heroImage}
+                    alt={campaign.name}
+                    fill
+                    sizes="(max-width: 640px) 100vw, 320px"
+                    className="object-cover object-top"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-[10px] uppercase tracking-widest text-[#9E8975]">
+                    {campaign.name}
+                  </div>
+                )}
               </div>
               <div className="sm:col-span-6 p-5 sm:p-6 flex flex-col justify-between gap-4">
                 <div className="space-y-2">
@@ -82,15 +90,21 @@ export function CuratedCollectionsSection({
                 className="group relative flex flex-col justify-between overflow-hidden bg-[#FBFBF9] border border-[#E8E5DF] hover:border-[#9E8975] transition"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E8E5DF]">
-                  <Image
-                    src={col.bannerImage}
-                    alt={col.title || 'Collection'}
-                    fill
-                    sizes="(max-width: 640px) 100vw, 320px"
-                    className={`object-cover transition-transform duration-500 ease-out group-hover:scale-105 ${
-                      col.slug === 'kurti-sets' ? 'object-[center_32%]' : 'object-top'
-                    }`}
-                  />
+                  {col.bannerImage ? (
+                    <Image
+                      src={col.bannerImage}
+                      alt={col.title || 'Collection'}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 320px"
+                      className={`object-cover transition-transform duration-500 ease-out group-hover:scale-105 ${
+                        col.slug === 'kurti-sets' ? 'object-[center_32%]' : 'object-top'
+                      }`}
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-[#F4F1EA] text-[10px] uppercase tracking-widest text-[#9E8975]">
+                      {col.title}
+                    </div>
+                  )}
                 </div>
                 <div className="p-4 flex items-center justify-between gap-3">
                   <div className="min-w-0">

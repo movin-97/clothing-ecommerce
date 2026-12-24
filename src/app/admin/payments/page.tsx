@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import {
   AdminPageHeader,
+  AdminDateRangeFilter,
   DataTable,
   DataTableToolbar,
   Pagination,
@@ -34,7 +35,9 @@ import {
   type Column,
 } from '@/components/admin';
 import { PermissionGuard } from '@/features/admin';
+import { AdminExportMenu, type ExportFormat } from '@/features/admin/components/AdminExportMenu';
 import { useStaffAuth } from '@/features/admin/context/StaffAuthContext';
+import { useBusinessSettings } from '@/features/store-settings';
 import {
   fetchAdminPayments,
   reconcilePaymentWithGateway,
@@ -42,6 +45,23 @@ import {
   type AdminPaymentListItem,
   type AdminFinancialKPIs,
 } from '@/features/admin/services/admin-finance-service';
+import {
+  fetchCompletePaymentsExportBundle,
+  recordExportAuditLog,
+} from '@/features/admin/services/admin-export-service';
+import {
+  buildPaymentsCsvString,
+  buildPaymentsExcelBuffer,
+  buildPaymentsPdfBytes,
+  createExportBlob,
+  triggerBrowserDownload,
+} from '@/features/admin/utils/export-serializers';
+import {
+  buildSafeExportFilename,
+  computeOrderDateBounds,
+  validateCustomDateRange,
+  type AdminDatePreset,
+} from '@/features/admin/utils/order-date-range';
 import { Button, toast } from '@/components/shared';
 import { useRealtimeSync } from '@/hooks/useRealtimeSync';
 
@@ -72,7 +92,9 @@ const formatDateTime = (dateStr: string) => {
 
 export default function AdminPaymentsPage() {
   const { hasPermission, isSuperAdmin } = useStaffAuth();
+  const { storeName } = useBusinessSettings();
   const canRefund = isSuperAdmin || hasPermission('PAYMENT_REFUND_EXECUTE');
+  const canExport = isSuperAdmin || hasPermission('REPORT_EXPORT');
 
   const [payments, setPayments] = useState<AdminPaymentListItem[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -81,6 +103,15 @@ export default function AdminPaymentsPage() {
 
   const [search, setSearch] = useState<string>('');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
+  const [datePreset, setDatePreset] = useState<AdminDatePreset>('ALL');
+  const [customStartDate, setCustomStartDate] = useState<string>('');
+  const [customEndDate, setCustomEndDate] = useState<string>('');
+
+  const isCustomIncompleteOrInvalid =
+    datePreset === 'CUSTOM' &&
+    (!customStartDate ||
+      !customEndDate ||
+      !validateCustomDateRange(customStartDate, customEndDate).valid);
 
   const [kpis, setKpis] = useState<AdminFinancialKPIs>({
     grossSettled: 0,
@@ -111,6 +142,9 @@ export default function AdminPaymentsPage() {
         pageSize,
         search,
         status: selectedStatus,
+        datePreset: isCustomIncompleteOrInvalid ? 'ALL' : datePreset,
+        startDate: customStartDate,
+        endDate: customEndDate,
       });
       setPayments(result.payments);
       setTotalCount(result.totalCount);
@@ -121,15 +155,19 @@ export default function AdminPaymentsPage() {
     } finally {
       setIsRefreshing(false);
     }
-  }, [page, pageSize, search, selectedStatus]);
+  }, [page, pageSize, search, selectedStatus, datePreset, customStartDate, customEndDate, isCustomIncompleteOrInvalid]);
 
   useEffect(() => {
+    if (isCustomIncompleteOrInvalid) return;
     let isMounted = true;
     fetchAdminPayments({
       page,
       pageSize,
       search,
       status: selectedStatus,
+      datePreset,
+      startDate: customStartDate,
+      endDate: customEndDate,
     })
       .then((result) => {
         if (!isMounted) return;
@@ -148,7 +186,65 @@ export default function AdminPaymentsPage() {
     return () => {
       isMounted = false;
     };
-  }, [page, pageSize, search, selectedStatus]);
+  }, [page, pageSize, search, selectedStatus, datePreset, customStartDate, customEndDate, isCustomIncompleteOrInvalid]);
+
+  const activeDateBounds = computeOrderDateBounds(datePreset, {
+    startDate: customStartDate,
+    endDate: customEndDate,
+  });
+  const activeFilterSummary: string[] = [];
+  if (selectedStatus !== 'ALL') activeFilterSummary.push(`Status: ${selectedStatus}`);
+  if (search.trim()) activeFilterSummary.push(`Search: ${search.trim()}`);
+
+  const handleExportPayments = async (format: ExportFormat) => {
+    try {
+      const effectivePreset: AdminDatePreset = isCustomIncompleteOrInvalid ? 'ALL' : datePreset;
+      const bundle = await fetchCompletePaymentsExportBundle({
+        datePreset: effectivePreset,
+        startDate: customStartDate,
+        endDate: customEndDate,
+        search,
+        status: selectedStatus,
+        storeName,
+      });
+      const bounds = computeOrderDateBounds(effectivePreset, {
+        startDate: customStartDate,
+        endDate: customEndDate,
+      });
+      const filename = buildSafeExportFilename('Payments', bounds, format);
+
+      if (format === 'csv') {
+        const csv = buildPaymentsCsvString(bundle);
+        triggerBrowserDownload(createExportBlob('csv', csv), filename);
+      } else if (format === 'xlsx') {
+        const buffer = await buildPaymentsExcelBuffer(bundle);
+        triggerBrowserDownload(createExportBlob('xlsx', buffer), filename);
+      } else {
+        const pdfBytes = await buildPaymentsPdfBytes(bundle);
+        triggerBrowserDownload(createExportBlob('pdf', pdfBytes), filename);
+      }
+
+      await recordExportAuditLog({
+        resource: 'payments',
+        format,
+        dateRangeLabel: bundle.metadata.dateRangeLabel,
+        filterCategories: bundle.metadata.appliedFilters,
+        recordCount: bundle.payments.length,
+        status: 'COMPLETED',
+      });
+      toast.success(`Exported ${bundle.payments.length} payment records as ${format.toUpperCase()}.`);
+    } catch (err) {
+      await recordExportAuditLog({
+        resource: 'payments',
+        format,
+        dateRangeLabel: activeDateBounds ? activeDateBounds.label : 'All Dates',
+        filterCategories: activeFilterSummary,
+        recordCount: totalCount,
+        status: 'FAILED',
+      }).catch(() => {});
+      toast.error(err instanceof Error ? err.message : 'Failed to export payments.');
+    }
+  };
 
   // Real-time synchronization: listen for payment events and order status changes
   useRealtimeSync({
@@ -381,6 +477,17 @@ export default function AdminPaymentsPage() {
           ]}
           actions={
             <div className="flex items-center gap-2">
+              {canExport && (
+                <AdminExportMenu
+                  datasetLabel="Payments"
+                  recordCount={totalCount}
+                  dateRangeLabel={activeDateBounds ? activeDateBounds.label : 'All Dates'}
+                  dateBasisLabel="Payment Date"
+                  activeFilterSummary={activeFilterSummary}
+                  disabled={isLoading}
+                  onExport={handleExportPayments}
+                />
+              )}
               <button
                 type="button"
                 onClick={refreshPayments}
@@ -490,7 +597,20 @@ export default function AdminPaymentsPage() {
             setPage(1);
           }}
           filters={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminDateRangeFilter
+                preset={datePreset}
+                startDate={customStartDate}
+                endDate={customEndDate}
+                dateBasisLabel="Payment Date"
+                isLoading={isLoading}
+                onChange={({ preset, startDate, endDate }) => {
+                  setDatePreset(preset);
+                  setCustomStartDate(startDate);
+                  setCustomEndDate(endDate);
+                  setPage(1);
+                }}
+              />
               <select
                 value={selectedStatus}
                 onChange={(e) => {
@@ -511,10 +631,13 @@ export default function AdminPaymentsPage() {
               </select>
             </div>
           }
-          hasActiveFilters={selectedStatus !== 'ALL' || search !== ''}
+          hasActiveFilters={selectedStatus !== 'ALL' || search !== '' || datePreset !== 'ALL'}
           onClearFilters={() => {
             setSearch('');
             setSelectedStatus('ALL');
+            setDatePreset('ALL');
+            setCustomStartDate('');
+            setCustomEndDate('');
             setPage(1);
           }}
         />

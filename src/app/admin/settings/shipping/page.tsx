@@ -57,7 +57,7 @@ export default function AdminShippingSettingsPage() {
         ...shippingCfg,
         freeShippingThreshold:
           typeof shippingCfg.freeShippingThreshold === 'number' &&
-          shippingCfg.freeShippingThreshold > 0
+            shippingCfg.freeShippingThreshold > 0
             ? shippingCfg.freeShippingThreshold
             : 1500,
         maxShippingCap: shippingCfg.maxShippingCap ?? 250,
@@ -86,7 +86,7 @@ export default function AdminShippingSettingsPage() {
           ...shippingCfg,
           freeShippingThreshold:
             typeof shippingCfg.freeShippingThreshold === 'number' &&
-            shippingCfg.freeShippingThreshold > 0
+              shippingCfg.freeShippingThreshold > 0
               ? shippingCfg.freeShippingThreshold
               : 1500,
           maxShippingCap: shippingCfg.maxShippingCap ?? 250,
@@ -365,11 +365,10 @@ export default function AdminShippingSettingsPage() {
                       key={tab}
                       type="button"
                       onClick={() => setRegionFilter(tab)}
-                      className={`px-3 h-9 text-xs font-medium border transition-colors cursor-pointer ${
-                        regionFilter === tab
-                          ? 'border-[#141413] bg-[#141413] text-white'
-                          : 'border-[#E8E5DF] bg-white text-[#55534E] hover:text-[#141413]'
-                      }`}
+                      className={`px-3 h-9 text-xs font-medium border transition-colors cursor-pointer ${regionFilter === tab
+                        ? 'border-[#141413] bg-[#141413] text-white'
+                        : 'border-[#E8E5DF] bg-white text-[#55534E] hover:text-[#141413]'
+                        }`}
                     >
                       {tab === 'ALL' ? 'All (36)' : tab === 'STATE' ? 'States (28)' : 'UTs (8)'}
                     </button>
@@ -399,11 +398,10 @@ export default function AdminShippingSettingsPage() {
                         </td>
                         <td className="py-2.5 px-3">
                           <span
-                            className={`px-2 py-0.5 text-[10px] uppercase tracking-wider font-medium ${
-                              st.isUt
-                                ? 'bg-[#F4F1EA] text-[#706E6B]'
-                                : 'bg-emerald-50 text-emerald-800'
-                            }`}
+                            className={`px-2 py-0.5 text-[10px] uppercase tracking-wider font-medium ${st.isUt
+                              ? 'bg-[#F4F1EA] text-[#706E6B]'
+                              : 'bg-emerald-50 text-emerald-800'
+                              }`}
                           >
                             {st.isUt ? 'UT' : 'State'}
                           </span>
@@ -428,11 +426,10 @@ export default function AdminShippingSettingsPage() {
                           <button
                             type="button"
                             onClick={() => handleToggleStateEnabled(st.stateCode)}
-                            className={`px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider border transition-colors cursor-pointer ${
-                              st.isEnabled
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                : 'border-rose-200 bg-rose-50 text-rose-700'
-                            }`}
+                            className={`px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider border transition-colors cursor-pointer ${st.isEnabled
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                              : 'border-rose-200 bg-rose-50 text-rose-700'
+                              }`}
                           >
                             {st.isEnabled ? 'Enabled' : 'Disabled'}
                           </button>

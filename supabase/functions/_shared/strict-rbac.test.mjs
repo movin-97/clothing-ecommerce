@@ -34,7 +34,7 @@ test('filterAdminNavigation guarantees identical expanded and collapsed items an
 test('src/proxy.ts enforces server-side RBAC on every /admin/* route with fresh DB lookup', () => {
   const proxySrc = read('src/proxy.ts');
   assert.match(proxySrc, /canAccessAdminRoute\(staff, pathname\)/);
-  assert.match(proxySrc, /\.select\('role, permissions, is_active'\)/);
+  assert.match(proxySrc, /\.select\('role, permissions, is_active, custom_role_id, custom_roles \( id, name, role_key, permissions, is_active \)'\)/);
   assert.match(proxySrc, /\.eq\('is_active', true\)/);
   assert.match(proxySrc, /\/admin\/access-denied/);
   assert.match(proxySrc, /Cache-Control', 'no-store, max-age=0'/);

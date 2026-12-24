@@ -106,7 +106,7 @@ export function AllProductsClientView({
                 All Curations
               </h1>
               <p className="text-xs sm:text-sm font-light text-[#706E6B] leading-relaxed pt-1">
-                Explore all Kurtis and Kurti Sets from Elavin Fashion Hub, filtered cleanly by variety, fabric, shade, size, and price tier.
+                Explore all Kurtis and Kurta Sets from Elavin Fashion Hub, filtered cleanly by variety, fabric, shade, size, and price tier.
               </p>
             </div>
 

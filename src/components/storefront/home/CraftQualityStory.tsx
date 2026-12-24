@@ -4,23 +4,23 @@ import { ArrowRight, Feather, Sparkles, ShieldCheck, Layers } from 'lucide-react
 const CRAFT_PILLARS = [
   {
     icon: Feather,
-    title: 'Pure Natural Cotton & Modal',
-    desc: 'Every Kurti and Kurta Set uses breathable Pure Cotton, Combed Cotton, Cambric, Viscose, and Georgette suited for Indian climates.',
+    title: 'Thoughtfully Selected Fabrics',
+    desc: 'Breathable, comfortable textiles chosen with Indian climates and everyday wear in mind.',
   },
   {
     icon: Sparkles,
-    title: 'Precision Silhouettes',
-    desc: 'Pattern-graded across XS to XXL with french-finished seams, pocket utility, and balanced hems designed for all-day movement.',
+    title: 'Refined Tailoring',
+    desc: 'Clean finishing, balanced silhouettes, and practical details designed for effortless movement.',
   },
   {
     icon: Layers,
-    title: 'Multi-Shade Colorways',
-    desc: 'Each variety is offered in coordinated dye palettes across 4 to 5 distinct studio-matched colorways.',
+    title: 'Coordinated Palettes',
+    desc: 'Curated seasonal tones designed to mix naturally across your wardrobe.',
   },
   {
     icon: ShieldCheck,
     title: 'Transparent GST & Direct Delivery',
-    desc: 'Straightforward INR pricing inclusive of applicable GST, protected by server-verified Razorpay checkout and 7-day exchanges.',
+    desc: 'Straightforward INR pricing inclusive of applicable GST, protected by server-verified Razorpay checkout.',
   },
 ];
 

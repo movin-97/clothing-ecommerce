@@ -3,6 +3,12 @@
 // ==============================================================================
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import {
+  determineCustomerGstCategory,
+  validateGstStatePair,
+  validateGstin,
+  validateHsnCode,
+} from '@/lib/gst/gst-engine';
 
 const GST_STATE_CODES: Record<string, string> = {
   'jammu and kashmir': '01',
@@ -193,17 +199,42 @@ export function validateSellerSettingsForInvoice(
   if (typeof taxVal.legalBusinessName !== 'string' || !taxVal.legalBusinessName.trim()) {
     missing.push('Legal Business Name (Settings -> GST & Tax)');
   }
-  if (typeof taxVal.gstin !== 'string' || !taxVal.gstin.trim()) {
+  const gstinRaw = typeof taxVal.gstin === 'string' ? taxVal.gstin.trim() : '';
+  const stateCodeRaw = typeof taxVal.stateCode === 'string' ? taxVal.stateCode.trim() : '';
+  const stateNameRaw = typeof taxVal.registeredState === 'string' ? taxVal.registeredState.trim() : '';
+  const addressRaw =
+    typeof taxVal.invoiceBusinessAddress === 'string' && taxVal.invoiceBusinessAddress.trim()
+      ? taxVal.invoiceBusinessAddress.trim()
+      : typeof genVal.address === 'string'
+        ? genVal.address.trim()
+        : '';
+
+  if (!gstinRaw) {
     missing.push('Seller GSTIN (Settings -> GST & Tax)');
+  } else {
+    const gstinCheck = validateGstin(gstinRaw, stateCodeRaw || undefined);
+    if (!gstinCheck.valid) {
+      missing.push(gstinCheck.error || 'Invalid Seller GSTIN (Settings -> GST & Tax)');
+    }
   }
-  if (typeof genVal.address !== 'string' || !genVal.address.trim()) {
-    missing.push('Registered Business Address (Settings -> General)');
+  if (!addressRaw) {
+    missing.push('Registered Business Address (Settings -> General or GST & Tax)');
   }
-  if (typeof taxVal.registeredState !== 'string' || !taxVal.registeredState.trim()) {
+  if (!stateNameRaw) {
     missing.push('Registered State (Settings -> GST & Tax)');
   }
-  if (typeof taxVal.stateCode !== 'string' || !taxVal.stateCode.trim()) {
+  if (!stateCodeRaw) {
     missing.push('State Code (Settings -> GST & Tax)');
+  } else if (stateNameRaw) {
+    const stateCheck = validateGstStatePair(stateNameRaw, stateCodeRaw);
+    if (!stateCheck.valid) {
+      missing.push(stateCheck.error || 'State/Code mismatch (Settings -> GST & Tax)');
+    }
+  }
+  if (String(taxVal.registrationType || '').toUpperCase() === 'COMPOSITION') {
+    missing.push(
+      'Composition Scheme taxpayers cannot issue a regular GST Tax Invoice or collect GST separately (Settings -> GST & Tax).'
+    );
   }
 
   return {
@@ -286,14 +317,27 @@ export function buildCanonicalTaxInvoiceSnapshot(
 
   const seller: InvoiceSellerDetails = {
     legalName: String(taxVal.legalBusinessName || '').trim(),
-    tradeName: String(genVal.storeName || genVal.businessName || 'Elavin Fashion Hub').trim(),
+    tradeName: String(
+      (typeof taxVal.invoiceDisplayName === 'string' && taxVal.invoiceDisplayName.trim()) ||
+      genVal.storeName ||
+      genVal.businessName ||
+      'Elavin Fashion Hub'
+    ).trim(),
     logoUrl: typeof genVal.logoUrl === 'string' && genVal.logoUrl.trim() ? genVal.logoUrl.trim() : undefined,
-    address: String(genVal.address || '').trim(),
+    address: String(
+      (typeof taxVal.invoiceBusinessAddress === 'string' && taxVal.invoiceBusinessAddress.trim()) ||
+      genVal.address ||
+      ''
+    ).trim(),
     city: typeof genVal.city === 'string' && genVal.city.trim() ? genVal.city.trim() : undefined,
     state: sellerState,
     stateCode: sellerStateCode,
     pincode: typeof genVal.pincode === 'string' && genVal.pincode.trim() ? genVal.pincode.trim() : undefined,
     gstin: String(taxVal.gstin || '').trim(),
+    registrationType:
+      String(taxVal.registrationType || '').toUpperCase() === 'COMPOSITION'
+        ? 'COMPOSITION'
+        : 'REGULAR',
     email: String(genVal.supportEmail || genVal.contactEmail || '').trim(),
     phone: String(genVal.supportPhone || genVal.contactPhone || '').trim(),
     authorizedSignatoryName:
@@ -426,17 +470,27 @@ export function buildCanonicalTaxInvoiceSnapshot(
       igstTotal = round2(igstTotal + igstAmount);
     }
 
-    const hsnSnapshot =
+    const rawHsn =
       typeof it.hsnCode === 'string' && it.hsnCode.trim()
         ? it.hsnCode.trim()
         : typeof it.hsn_code === 'string' && it.hsn_code.trim()
           ? it.hsn_code.trim()
-          : '6204';
+          : '';
+    const hsnValid = rawHsn ? validateHsnCode(rawHsn).valid : false;
+    const hsnSnapshot = hsnValid ? rawHsn : rawHsn || 'MISSING_HSN';
+    const uqcSnapshot =
+      typeof it.uqc === 'string' && it.uqc.trim() ? it.uqc.trim().toUpperCase() : 'PCS';
+    const itemDesc =
+      typeof it.gstDescription === 'string' && it.gstDescription.trim()
+        ? it.gstDescription.trim()
+        : String(it.name || 'Garment').trim();
 
     return {
       serialNo: idx + 1,
-      description: String(it.name || 'Garment').trim(),
+      description: itemDesc,
       hsnCode: hsnSnapshot,
+      hsnMissing: !hsnValid,
+      uqc: uqcSnapshot,
       sku: String(it.sku || '—').trim(),
       size: String(it.selectedSize || it.size || 'Free').trim(),
       color: String(it.selectedColor || it.color || 'Standard').trim(),
@@ -490,6 +544,14 @@ export function buildCanonicalTaxInvoiceSnapshot(
     orderDate: formatInvoiceDateIN(createdAt),
     placeOfSupply: shippingAddress.state,
     placeOfSupplyStateCode: shippingAddress.stateCode,
+    customerGstCategory: determineCustomerGstCategory(
+      (typeof orderRow.customer_gstin === 'string' && orderRow.customer_gstin.trim()) ||
+      billingAddress.gstin
+    ),
+    salesChannel:
+      typeof orderRow.sales_channel === 'string' && orderRow.sales_channel.trim()
+        ? orderRow.sales_channel.trim().toUpperCase()
+        : 'DIRECT',
     reverseCharge: 'No',
     isIntraState,
     seller,
@@ -498,6 +560,7 @@ export function buildCanonicalTaxInvoiceSnapshot(
     items,
     summary: {
       productSubtotal: round2(grossMerchandiseSelling + productDiscountsTotal),
+      totalQuantity: items.reduce((s, it) => s + it.quantity, 0),
       productDiscounts: productDiscountsTotal,
       couponDiscount,
       couponCode:

@@ -1,8 +1,8 @@
 // ==============================================================================
-// ELAVIN FASHION HUB — Admin Order Date-Range Boundary Utilities
+// ELAVIN FASHION HUB — Shared Admin Date-Range Boundary Utilities
 // Authoritative business timezone: Asia/Kolkata (IST, UTC+05:30, no DST).
 // Always produces half-open UTC intervals: [startUtc, endUtc)
-// suitable for querying `created_at >= startUtc AND created_at < endUtc`.
+// suitable for querying `timestamp_col >= startUtc AND timestamp_col < endUtc`.
 // ==============================================================================
 
 export const ORDER_BUSINESS_TIMEZONE = 'Asia/Kolkata';
@@ -16,13 +16,31 @@ export type OrderDatePreset =
   | 'YESTERDAY'
   | 'THIS_WEEK'
   | 'THIS_MONTH'
+  | 'THIS_YEAR'
   | 'CUSTOM';
 
+export type AdminDatePreset = OrderDatePreset;
+
 export type OrderDateSummaryKey = 'TODAY' | 'YESTERDAY' | 'THIS_WEEK' | 'THIS_MONTH';
+
+export const ADMIN_DATE_PRESET_OPTIONS: ReadonlyArray<{
+  value: AdminDatePreset;
+  label: string;
+}> = [
+  { value: 'ALL', label: 'All Dates' },
+  { value: 'TODAY', label: 'Today' },
+  { value: 'YESTERDAY', label: 'Yesterday' },
+  { value: 'THIS_WEEK', label: 'This Week' },
+  { value: 'THIS_MONTH', label: 'This Month' },
+  { value: 'THIS_YEAR', label: 'This Year' },
+  { value: 'CUSTOM', label: 'Custom Date Range' },
+];
 
 export interface OrderDateRangeBounds {
   startUtc: string;
   endUtc: string;
+  startDateIst: string; // YYYY-MM-DD
+  endDateIst: string;   // YYYY-MM-DD (inclusive calendar date)
   label: string;
 }
 
@@ -32,6 +50,23 @@ export interface CustomDateValidationResult {
 }
 
 const DATE_INPUT_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function toIsoDateString(year: number, month: number, day: number): string {
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+function utcMsToIstIsoDate(utcMs: number): string {
+  const shifted = new Date(utcMs + IST_OFFSET_MS);
+  return toIsoDateString(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth() + 1,
+    shifted.getUTCDate()
+  );
+}
 
 function parseDateInputParts(value: string): { year: number; month: number; day: number } | null {
   const match = DATE_INPUT_RE.exec(value.trim());
@@ -51,17 +86,10 @@ function parseDateInputParts(value: string): { year: number; month: number; day:
   return { year, month, day };
 }
 
-/**
- * Convert a calendar date at 00:00:00 in Asia/Kolkata to its UTC epoch ms.
- */
 function istMidnightToUtcMs(year: number, month: number, day: number): number {
   return Date.UTC(year, month - 1, day) - IST_OFFSET_MS;
 }
 
-/**
- * Extract the calendar date (year, month 1-12, day 1-31, weekday 0=Sun..6=Sat)
- * of a given instant in Asia/Kolkata.
- */
 export function getIstDateParts(now: Date = new Date()): {
   year: number;
   month: number;
@@ -83,6 +111,22 @@ function formatShortIstDate(utcMs: number): string {
     day: '2-digit',
     month: 'short',
   }).format(new Date(utcMs));
+}
+
+export function formatIstTimestamp(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: ORDER_BUSINESS_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(d);
 }
 
 export function validateCustomDateRange(
@@ -120,9 +164,12 @@ export function computeOrderDateBounds(
   if (preset === 'TODAY') {
     const startMs = istMidnightToUtcMs(year, month, day);
     const endMs = startMs + DAY_MS;
+    const dateStr = toIsoDateString(year, month, day);
     return {
       startUtc: new Date(startMs).toISOString(),
       endUtc: new Date(endMs).toISOString(),
+      startDateIst: dateStr,
+      endDateIst: dateStr,
       label: formatShortIstDate(startMs),
     };
   }
@@ -130,9 +177,12 @@ export function computeOrderDateBounds(
   if (preset === 'YESTERDAY') {
     const todayStartMs = istMidnightToUtcMs(year, month, day);
     const startMs = todayStartMs - DAY_MS;
+    const dateStr = utcMsToIstIsoDate(startMs);
     return {
       startUtc: new Date(startMs).toISOString(),
       endUtc: new Date(todayStartMs).toISOString(),
+      startDateIst: dateStr,
+      endDateIst: dateStr,
       label: formatShortIstDate(startMs),
     };
   }
@@ -146,6 +196,8 @@ export function computeOrderDateBounds(
     return {
       startUtc: new Date(startMs).toISOString(),
       endUtc: new Date(endMs).toISOString(),
+      startDateIst: utcMsToIstIsoDate(startMs),
+      endDateIst: utcMsToIstIsoDate(endMs - DAY_MS),
       label: `${formatShortIstDate(startMs)} – ${formatShortIstDate(endMs - DAY_MS)}`,
     };
   }
@@ -163,7 +215,21 @@ export function computeOrderDateBounds(
     return {
       startUtc: new Date(startMs).toISOString(),
       endUtc: new Date(endMs).toISOString(),
+      startDateIst: utcMsToIstIsoDate(startMs),
+      endDateIst: utcMsToIstIsoDate(endMs - DAY_MS),
       label: monthLabel,
+    };
+  }
+
+  if (preset === 'THIS_YEAR') {
+    const startMs = istMidnightToUtcMs(year, 1, 1);
+    const endMs = istMidnightToUtcMs(year + 1, 1, 1);
+    return {
+      startUtc: new Date(startMs).toISOString(),
+      endUtc: new Date(endMs).toISOString(),
+      startDateIst: `${year}-01-01`,
+      endDateIst: `${year}-12-31`,
+      label: `FY/CY ${year}`,
     };
   }
 
@@ -176,11 +242,30 @@ export function computeOrderDateBounds(
   if (!startParts || !endParts) return null;
 
   const startMs = istMidnightToUtcMs(startParts.year, startParts.month, startParts.day);
-  // Half-open end: midnight of the day AFTER endDate in IST
   const endMs = istMidnightToUtcMs(endParts.year, endParts.month, endParts.day) + DAY_MS;
   return {
     startUtc: new Date(startMs).toISOString(),
     endUtc: new Date(endMs).toISOString(),
+    startDateIst: toIsoDateString(startParts.year, startParts.month, startParts.day),
+    endDateIst: toIsoDateString(endParts.year, endParts.month, endParts.day),
     label: `${formatShortIstDate(startMs)} – ${formatShortIstDate(endMs - DAY_MS)}`,
   };
+}
+
+/**
+ * Generates a safe, deterministic filename such as:
+ *   Elavin-Orders-2026-12-01-to-2026-12-24.xlsx
+ *   Elavin-Payments-All-Dates-2026-12-24.csv
+ */
+export function buildSafeExportFilename(
+  dataset: 'Orders' | 'Payments',
+  bounds: OrderDateRangeBounds | null,
+  extension: 'csv' | 'xlsx' | 'pdf',
+  now: Date = new Date()
+): string {
+  const today = utcMsToIstIsoDate(now.getTime());
+  const rangePart = bounds
+    ? `${bounds.startDateIst}-to-${bounds.endDateIst}`
+    : `All-Dates-${today}`;
+  return `Elavin-${dataset}-${rangePart}.${extension}`;
 }

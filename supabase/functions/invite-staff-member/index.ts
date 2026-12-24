@@ -133,7 +133,7 @@ Deno.serve(async (req: Request) => {
 
     // Parse payload
     const body = await req.json();
-    const { email, displayName, role, permissions, password } = body;
+    const { email, displayName, role, permissions, password, customRoleId } = body;
 
     if (!email || typeof email !== 'string' || !email.includes('@')) {
       return new Response(
@@ -142,39 +142,78 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const validRoles = [
-      'SuperAdmin', 'ProductManager', 'InventoryManager', 'OrderManager',
-      'FinanceManager', 'MarketingManager', 'ProcurementManager', 'CustomerSupport', 'Analyst'
-    ];
-
-    if (!role || !validRoles.includes(role)) {
-      return new Response(
-        JSON.stringify({ error: `Invalid role. Must be one of: ${validRoles.join(', ')}` }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Only SuperAdmin can invite other SuperAdmins
-    if (role === 'SuperAdmin' && !isSuperAdmin) {
-      return new Response(
-        JSON.stringify({ error: 'Only a SuperAdmin can invite or assign the SuperAdmin role' }),
-        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Prevent privilege escalation: only SuperAdmin may assign custom permissions.
-    // Non-SuperAdmin callers with STAFF_INVITE can only assign the default role permission set.
+    const PROTECTED_CUSTOM_PERMS = new Set(['ROLE_MANAGE', 'STAFF_UPDATE_ROLE']);
     const knownPermissions = new Set(DEFAULT_ROLE_PERMISSIONS.SuperAdmin || []);
-    const assignedPermissions =
-      isSuperAdmin && Array.isArray(permissions) && permissions.length > 0
-        ? permissions.filter((p): p is string => typeof p === 'string' && knownPermissions.has(p))
-        : (DEFAULT_ROLE_PERMISSIONS[role] || []);
+    let resolvedRole = role as string;
+    let resolvedCustomRoleId: string | null = null;
+    let resolvedCustomRoleName: string | null = null;
+    let assignedPermissions: string[] = [];
 
-    if (isSuperAdmin && Array.isArray(permissions) && permissions.length > 0 && assignedPermissions.length === 0) {
-      return new Response(
-        JSON.stringify({ error: 'No valid permissions were supplied.' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    if (typeof customRoleId === 'string' && customRoleId.trim().length > 0) {
+      if (!isSuperAdmin) {
+        return new Response(
+          JSON.stringify({ error: 'Only a SuperAdmin can assign a custom role.' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const cleanCustomRoleId = customRoleId.trim();
+      const { data: customRoleRow, error: customRoleError } = await supabaseAdmin
+        .from('custom_roles')
+        .select('id, name, role_key, permissions, is_active')
+        .eq('id', cleanCustomRoleId)
+        .maybeSingle();
+
+      if (customRoleError || !customRoleRow || customRoleRow.is_active !== true) {
+        return new Response(
+          JSON.stringify({ error: 'Selected custom role does not exist or is inactive.' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      resolvedRole = 'Staff';
+      resolvedCustomRoleId = customRoleRow.id;
+      resolvedCustomRoleName = customRoleRow.name;
+      assignedPermissions = Array.isArray(customRoleRow.permissions)
+        ? customRoleRow.permissions.filter(
+            (p: unknown): p is string =>
+              typeof p === 'string' && knownPermissions.has(p) && !PROTECTED_CUSTOM_PERMS.has(p)
+          )
+        : [];
+    } else {
+      const validRoles = [
+        'SuperAdmin', 'ProductManager', 'InventoryManager', 'OrderManager',
+        'FinanceManager', 'MarketingManager', 'ProcurementManager', 'CustomerSupport', 'Analyst'
+      ];
+
+      if (!role || !validRoles.includes(role)) {
+        return new Response(
+          JSON.stringify({ error: `Invalid role. Must be one of: ${validRoles.join(', ')}` }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Only SuperAdmin can invite other SuperAdmins
+      if (role === 'SuperAdmin' && !isSuperAdmin) {
+        return new Response(
+          JSON.stringify({ error: 'Only a SuperAdmin can invite or assign the SuperAdmin role' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Prevent privilege escalation: only SuperAdmin may assign custom permissions.
+      // Non-SuperAdmin callers with STAFF_INVITE can only assign the default role permission set.
+      assignedPermissions =
+        isSuperAdmin && Array.isArray(permissions) && permissions.length > 0
+          ? permissions.filter((p): p is string => typeof p === 'string' && knownPermissions.has(p))
+          : (DEFAULT_ROLE_PERMISSIONS[role] || []);
+
+      if (isSuperAdmin && Array.isArray(permissions) && permissions.length > 0 && assignedPermissions.length === 0) {
+        return new Response(
+          JSON.stringify({ error: 'No valid permissions were supplied.' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
     }
 
     if (password !== undefined && password !== null && password !== '') {
@@ -266,12 +305,13 @@ Deno.serve(async (req: Request) => {
       .from('staff_roles')
       .upsert({
         user_id: targetUser.id,
-        role,
+        role: resolvedRole,
+        custom_role_id: resolvedCustomRoleId,
         permissions: assignedPermissions,
         is_active: true,
         updated_at: new Date().toISOString(),
       }, { onConflict: 'user_id,role' })
-      .select('id, user_id, role, permissions, is_active')
+      .select('id, user_id, role, custom_role_id, permissions, is_active')
       .single();
 
     if (staffError) {
@@ -290,7 +330,9 @@ Deno.serve(async (req: Request) => {
       entity_id: staffRecord.id,
       metadata: {
         invitedEmail: cleanEmail,
-        assignedRole: role,
+        assignedRole: resolvedRole,
+        customRoleId: resolvedCustomRoleId,
+        customRoleName: resolvedCustomRoleName,
         permissionsCount: assignedPermissions.length,
       },
       created_at: new Date().toISOString(),
@@ -299,7 +341,7 @@ Deno.serve(async (req: Request) => {
     return new Response(
       JSON.stringify({
         success: true,
-        message: `Staff member ${cleanEmail} successfully provisioned as ${role}`,
+        message: `Staff member ${cleanEmail} successfully provisioned as ${resolvedCustomRoleName || resolvedRole}`,
         staffId: staffRecord.id,
         userId: targetUser.id,
       }),

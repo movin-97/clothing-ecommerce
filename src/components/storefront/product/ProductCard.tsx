@@ -71,8 +71,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
   const productSlug = 'slug' in product && product.slug ? product.slug : product.id;
   const isWishlisted = isInWishlist(product.id);
 
-  const fallbackImg =
-    'https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/catalog/editorial/cat-kurtis.jpg';
+  const fallbackImg = '';
 
   const colorImgs =
     activeColor?.images && activeColor.images.length > 0 ? activeColor.images : null;
@@ -218,22 +217,30 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           className="relative block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#141413]"
           aria-label={`View ${product.name}`}
         >
-          <Image
-            src={primaryImage}
-            alt={`${product.name}${activeColorName ? ` in ${activeColorName}` : ''}`}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            priority={priority}
-            className="object-contain object-center p-1.5 transition-opacity duration-500 ease-out group-hover:opacity-0"
-          />
+          {primaryImage ? (
+            <>
+              <Image
+                src={primaryImage}
+                alt={`${product.name}${activeColorName ? ` in ${activeColorName}` : ''}`}
+                fill
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                priority={priority}
+                className="object-contain object-center p-1.5 transition-opacity duration-500 ease-out group-hover:opacity-0"
+              />
 
-          <Image
-            src={hoverImage}
-            alt={`${product.name} alternate view`}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-contain object-center p-1.5 opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100"
-          />
+              <Image
+                src={hoverImage || primaryImage}
+                alt={`${product.name} alternate view`}
+                fill
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                className="object-contain object-center p-1.5 opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100"
+              />
+            </>
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-[#F4F1EA] px-3 text-center text-[10px] uppercase tracking-widest text-[#9E8975]">
+              {product.name}
+            </div>
+          )}
         </Link>
 
         <div className="absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-1 sm:inset-x-2.5 sm:top-2.5">

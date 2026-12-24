@@ -6,6 +6,7 @@
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { writeAuditLog } from './admin-audit-helper';
 import { deriveAdminPaymentOutcome, type AdminPaymentOutcome } from './admin-payment-status';
+import { computeOrderDateBounds, type AdminDatePreset } from '../utils/order-date-range';
 
 function getClient() {
   const client = getSupabaseBrowserClient();
@@ -103,6 +104,9 @@ export async function fetchAdminPayments(options: {
   pageSize?: number;
   search?: string;
   status?: string;
+  datePreset?: AdminDatePreset;
+  startDate?: string;
+  endDate?: string;
 }): Promise<{
   payments: AdminPaymentListItem[];
   totalCount: number;
@@ -111,9 +115,15 @@ export async function fetchAdminPayments(options: {
   const supabase = getClient();
   const page = options.page || 1;
   const pageSize = options.pageSize || 20;
+  const dateBounds = options.datePreset
+    ? computeOrderDateBounds(options.datePreset, {
+        startDate: options.startDate,
+        endDate: options.endDate,
+      })
+    : null;
 
-  // 1. Fetch orders from database
-  const { data: rawOrders, error } = await supabase
+  // 1. Fetch orders from database (respecting IST date bounds when selected)
+  let ordersQuery = supabase
     .from('orders')
     .select(
       `
@@ -138,6 +148,14 @@ export async function fetchAdminPayments(options: {
     `
     )
     .order('created_at', { ascending: false });
+
+  if (dateBounds) {
+    ordersQuery = ordersQuery
+      .gte('created_at', dateBounds.startUtc)
+      .lt('created_at', dateBounds.endUtc);
+  }
+
+  const { data: rawOrders, error } = await ordersQuery;
 
   if (error) {
     console.error('[AdminFinanceService] fetchAdminPayments error:', error);

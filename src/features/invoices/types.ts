@@ -12,6 +12,7 @@ export interface InvoiceSellerDetails {
   stateCode: string;
   pincode?: string;
   gstin: string;
+  registrationType?: 'REGULAR' | 'COMPOSITION';
   email: string;
   phone: string;
   authorizedSignatoryName?: string;
@@ -35,6 +36,8 @@ export interface InvoiceLineItem {
   serialNo: number;
   description: string;
   hsnCode: string;
+  hsnMissing?: boolean;
+  uqc?: string;
   sku: string;
   size: string;
   color: string;
@@ -49,12 +52,15 @@ export interface InvoiceLineItem {
   sgstAmount?: number;
   igstRate?: number;
   igstAmount?: number;
+  cessRate?: number;
+  cessAmount?: number;
   taxAmount: number;
   totalAmount: number;
 }
 
 export interface InvoiceFinancialSummary {
   productSubtotal: number;
+  totalQuantity?: number;
   productDiscounts: number;
   couponDiscount: number;
   couponCode?: string;
@@ -63,6 +69,7 @@ export interface InvoiceFinancialSummary {
   cgstTotal: number;
   sgstTotal: number;
   igstTotal: number;
+  cessTotal?: number;
   totalTax: number;
   finalInvoiceTotal: number;
   amountPaid: number;
@@ -91,6 +98,8 @@ export interface CanonicalTaxInvoiceSnapshot {
   orderDate: string;
   placeOfSupply: string;
   placeOfSupplyStateCode: string;
+  customerGstCategory?: 'B2B' | 'B2C';
+  salesChannel?: string;
   reverseCharge: 'No';
   isIntraState: boolean;
   seller: InvoiceSellerDetails;

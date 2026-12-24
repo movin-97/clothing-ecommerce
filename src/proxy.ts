@@ -13,7 +13,9 @@ import {
   ADMIN_EXEMPT_PATHS,
   canAccessAdminRoute,
   normalizeAdminPathname,
+  resolveEffectivePermissions,
   type StaffAccessIdentity,
+  type StaffRoleRowLike,
 } from '@/lib/rbac/admin-permissions';
 
 const MAINTENANCE_EXEMPT_PREFIXES = ['/admin', '/auth', '/maintenance'];
@@ -116,7 +118,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
     const { data: staffRole, error } = await supabase
       .from('staff_roles')
-      .select('role, permissions, is_active')
+      .select('role, permissions, is_active, custom_role_id, custom_roles ( id, name, role_key, permissions, is_active )')
       .eq('user_id', user.id)
       .eq('is_active', true)
       .maybeSingle();
@@ -126,11 +128,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       return null;
     }
 
+    const resolved = resolveEffectivePermissions(staffRole as StaffRoleRowLike);
+
     staffIdentity = {
       role: String(staffRole.role || ''),
-      permissions: Array.isArray(staffRole.permissions)
-        ? (staffRole.permissions as string[])
-        : [],
+      permissions: resolved.permissions,
       isActive: true,
     };
     return staffIdentity;

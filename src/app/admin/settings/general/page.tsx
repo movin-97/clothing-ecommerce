@@ -16,6 +16,7 @@ import {
   Upload,
   Trash2,
   Image as ImageIcon,
+  Megaphone,
 } from 'lucide-react';
 import { AdminPageHeader, ErrorState, InlineAlert } from '@/components/admin';
 import { Button, Input, Textarea, Spinner, toast } from '@/components/shared';
@@ -29,6 +30,14 @@ import {
 } from '@/features/admin';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { isValidWhatsappNumber, normalizeWhatsappNumber } from '@/lib/utils/whatsapp';
+import {
+  DEFAULT_PROMO_BAR_BG,
+  DEFAULT_PROMO_BAR_TEXT,
+  PROMO_BAR_CTA_LABEL_MAX_LENGTH,
+  PROMO_BAR_MESSAGE_MAX_LENGTH,
+  isValidHexColor,
+  sanitizePromoBarUrl,
+} from '@/lib/storefront/promo-bar';
 import { GlobalPriceAdjustmentSection } from '@/features/admin/components/GlobalPriceAdjustmentSection';
 
 export default function AdminGeneralSettingsPage() {
@@ -150,12 +159,30 @@ export default function AdminGeneralSettingsPage() {
           setIsSaving(false);
           return;
         }
+        const rawPromoUrl = settings.promoBarCtaUrl?.trim() || '';
+        if (rawPromoUrl && !sanitizePromoBarUrl(rawPromoUrl)) {
+          setError(
+            'Promotion bar action URL must start with / (relative path) or https:// / http://.'
+          );
+          setIsSaving(false);
+          return;
+        }
         const normalizedPayload: GeneralSettings = {
           ...settings,
           storeName: typeof settings.storeName === 'string' ? settings.storeName.trim() : '',
           tagline: typeof settings.tagline === 'string' ? settings.tagline.trim() : '',
           logoUrl: typeof settings.logoUrl === 'string' ? settings.logoUrl.trim() : '',
           whatsappSupportNumber: rawWhatsapp ? normalizeWhatsappNumber(rawWhatsapp) : '',
+          promoBarEnabled: settings.promoBarEnabled === true,
+          promoBarMessage: (settings.promoBarMessage ?? '').trim().slice(0, PROMO_BAR_MESSAGE_MAX_LENGTH),
+          promoBarCtaLabel: (settings.promoBarCtaLabel ?? '').trim().slice(0, PROMO_BAR_CTA_LABEL_MAX_LENGTH),
+          promoBarCtaUrl: rawPromoUrl ? sanitizePromoBarUrl(rawPromoUrl) : '',
+          promoBarBgColor: isValidHexColor(settings.promoBarBgColor)
+            ? settings.promoBarBgColor.trim()
+            : DEFAULT_PROMO_BAR_BG,
+          promoBarTextColor: isValidHexColor(settings.promoBarTextColor)
+            ? settings.promoBarTextColor.trim()
+            : DEFAULT_PROMO_BAR_TEXT,
         };
         await updateStoreSettings<GeneralSettings>('general', normalizedPayload);
         setSettings(normalizedPayload);
@@ -453,7 +480,138 @@ export default function AdminGeneralSettingsPage() {
               </div>
             </div>
 
-            {/* Section 5: Global Product Price Adjustment */}
+            {/* Section 5: Storefront Promotion / Announcement Bar */}
+            <div className="bg-white border border-[#E8E5DF] p-6 shadow-xs space-y-4">
+              <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#E8E5DF]">
+                <div className="flex items-start gap-2">
+                  <Megaphone className="h-4 w-4 text-[#9E8975] mt-1 shrink-0" />
+                  <div>
+                    <h2 className="font-serif text-lg text-[#141413]">
+                      Storefront Promotion / Announcement Bar
+                    </h2>
+                    <p className="text-xs text-[#706E6B]">
+                      Display a configurable announcement above the storefront header. Hidden automatically when disabled or when the message is empty.
+                    </p>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.promoBarEnabled)}
+                    onChange={(e) => handleFieldChange('promoBarEnabled', e.target.checked)}
+                    aria-label="Enable storefront promotion bar"
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-zinc-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#141413]"></div>
+                </label>
+              </div>
+
+              <Input
+                label="Announcement Message"
+                placeholder="e.g. Complimentary Pan-India Shipping on Orders ₹1,500 and Above"
+                maxLength={PROMO_BAR_MESSAGE_MAX_LENGTH}
+                value={settings.promoBarMessage ?? ''}
+                onChange={(e) => handleFieldChange('promoBarMessage', e.target.value)}
+                helperText={`${(settings.promoBarMessage ?? '').length}/${PROMO_BAR_MESSAGE_MAX_LENGTH} characters. Leave empty to hide the bar on the storefront.`}
+              />
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Input
+                  label="Optional Action Label"
+                  placeholder="e.g. Shop Now"
+                  maxLength={PROMO_BAR_CTA_LABEL_MAX_LENGTH}
+                  value={settings.promoBarCtaLabel ?? ''}
+                  onChange={(e) => handleFieldChange('promoBarCtaLabel', e.target.value)}
+                />
+                <Input
+                  label="Optional Action URL"
+                  placeholder="e.g. /collections/new-arrivals or https://..."
+                  value={settings.promoBarCtaUrl ?? ''}
+                  onChange={(e) => handleFieldChange('promoBarCtaUrl', e.target.value)}
+                  helperText="Only relative paths (/...) or http(s):// links are allowed."
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <Input
+                      label="Background Color (HEX)"
+                      placeholder={DEFAULT_PROMO_BAR_BG}
+                      value={settings.promoBarBgColor ?? DEFAULT_PROMO_BAR_BG}
+                      onChange={(e) => handleFieldChange('promoBarBgColor', e.target.value)}
+                    />
+                  </div>
+                  <input
+                    type="color"
+                    aria-label="Pick promotion bar background color"
+                    value={
+                      isValidHexColor(settings.promoBarBgColor)
+                        ? settings.promoBarBgColor
+                        : DEFAULT_PROMO_BAR_BG
+                    }
+                    onChange={(e) => handleFieldChange('promoBarBgColor', e.target.value)}
+                    className="h-10 w-10 shrink-0 cursor-pointer border border-[#E8E5DF] bg-white p-0.5"
+                  />
+                </div>
+
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <Input
+                      label="Text Color (HEX)"
+                      placeholder={DEFAULT_PROMO_BAR_TEXT}
+                      value={settings.promoBarTextColor ?? DEFAULT_PROMO_BAR_TEXT}
+                      onChange={(e) => handleFieldChange('promoBarTextColor', e.target.value)}
+                    />
+                  </div>
+                  <input
+                    type="color"
+                    aria-label="Pick promotion bar text color"
+                    value={
+                      isValidHexColor(settings.promoBarTextColor)
+                        ? settings.promoBarTextColor
+                        : DEFAULT_PROMO_BAR_TEXT
+                    }
+                    onChange={(e) => handleFieldChange('promoBarTextColor', e.target.value)}
+                    className="h-10 w-10 shrink-0 cursor-pointer border border-[#E8E5DF] bg-white p-0.5"
+                  />
+                </div>
+              </div>
+
+              {/* Live Preview */}
+              <div className="space-y-1.5 pt-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#706E6B] block">
+                  Live Storefront Preview
+                </span>
+                {settings.promoBarEnabled && (settings.promoBarMessage ?? '').trim().length > 0 ? (
+                  <div
+                    style={{
+                      backgroundColor: isValidHexColor(settings.promoBarBgColor)
+                        ? settings.promoBarBgColor
+                        : DEFAULT_PROMO_BAR_BG,
+                      color: isValidHexColor(settings.promoBarTextColor)
+                        ? settings.promoBarTextColor
+                        : DEFAULT_PROMO_BAR_TEXT,
+                    }}
+                    className="px-4 py-2 text-center text-xs tracking-[0.04em] border border-[#E8E5DF] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5"
+                  >
+                    <span>{(settings.promoBarMessage ?? '').trim()}</span>
+                    {(settings.promoBarCtaLabel ?? '').trim() &&
+                      sanitizePromoBarUrl(settings.promoBarCtaUrl) && (
+                        <span className="font-medium underline underline-offset-4">
+                          {(settings.promoBarCtaLabel ?? '').trim()}
+                        </span>
+                      )}
+                  </div>
+                ) : (
+                  <div className="px-4 py-2.5 text-center text-xs text-[#706E6B] bg-[#FBFBF9] border border-dashed border-[#E8E5DF]">
+                    Hidden on storefront (enable the toggle and enter a message to display).
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Section 6: Global Product Price Adjustment */}
             <GlobalPriceAdjustmentSection
               currentAdjustmentPercent={settings.globalPriceAdjustmentPercent ?? 0}
               onApplyAdjustment={async (newPercentage) => {

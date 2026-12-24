@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useMemo } from 'react';
 import { normalizeGlobalPriceAdjustment } from '@/lib/pricing/global-price-adjustment';
+import { normalizePromoBarSettings } from '@/lib/storefront/promo-bar';
 import {
   DEFAULT_PUBLIC_BUSINESS_SETTINGS,
   type PublicBusinessSettings,
@@ -21,7 +22,9 @@ export function BusinessSettingsProvider({
   children,
 }: BusinessSettingsProviderProps) {
   const value = useMemo<PublicBusinessSettings>(
-    () => ({
+    () => {
+      const promo = normalizePromoBarSettings(initialSettings ?? {});
+      return {
       ...DEFAULT_PUBLIC_BUSINESS_SETTINGS,
       ...initialSettings,
       // Preserve explicitly cleared empty strings ("") — only fall back when undefined/null
@@ -56,7 +59,14 @@ export function BusinessSettingsProvider({
       globalPriceAdjustmentPercent: normalizeGlobalPriceAdjustment(
         initialSettings?.globalPriceAdjustmentPercent
       ),
-    }),
+      promoBarEnabled: promo.enabled,
+      promoBarMessage: promo.message,
+      promoBarCtaLabel: promo.ctaLabel,
+      promoBarCtaUrl: promo.ctaUrl,
+      promoBarBgColor: promo.bgColor,
+      promoBarTextColor: promo.textColor,
+    };
+    },
     [initialSettings]
   );
 

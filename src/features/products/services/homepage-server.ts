@@ -8,16 +8,8 @@ import type {
   CatalogVariety,
   ProductCategorySlug,
 } from '../types';
-import {
-  FALLBACK_CATEGORIES,
-  FALLBACK_COLLECTIONS,
-  FALLBACK_PRODUCTS,
-  mapDbRowToCatalogProduct,
-} from './product-service';
+import { mapDbRowToCatalogProduct } from './product-service';
 import { getPublicBusinessSettings } from '@/features/store-settings/server';
-
-const STORAGE_BASE =
-  'https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/catalog';
 
 export interface HomepageBannerData {
   id: string;
@@ -43,7 +35,7 @@ export interface HomepageCampaignData {
 }
 
 export interface HomepageDataBundle {
-  banner: HomepageBannerData;
+  banner: HomepageBannerData | null;
   categories: CatalogCategory[];
   collections: CatalogCollection[];
   varieties: CatalogVariety[];
@@ -51,23 +43,15 @@ export interface HomepageDataBundle {
   campaign: HomepageCampaignData | null;
 }
 
-const DEFAULT_BANNER: HomepageBannerData = {
-  id: 'default-hero',
-  title: 'Everyday Kurtis & Signature Festive Sets',
-  imageUrl: `${STORAGE_BASE}/editorial/hero-banner.jpg`,
-  altText: 'Elavin Fashion Hub Women Kurtis and Kurti Sets Collection',
-  destinationUrl: '/collections/new-arrivals',
-};
-
 export async function getHomepageData(): Promise<HomepageDataBundle> {
   const supabase = getPublicSupabaseServerClient();
   if (!supabase) {
     return {
-      banner: DEFAULT_BANNER,
-      categories: FALLBACK_CATEGORIES,
-      collections: FALLBACK_COLLECTIONS,
+      banner: null,
+      categories: [],
+      collections: [],
       varieties: [],
-      products: FALLBACK_PRODUCTS,
+      products: [],
       campaign: null,
     };
   }
@@ -121,39 +105,33 @@ export async function getHomepageData(): Promise<HomepageDataBundle> {
   const globalAdjPct = businessSettings.globalPriceAdjustmentPercent ?? 0;
 
   const categories: CatalogCategory[] =
-    !catRes.error && Array.isArray(catRes.data) && catRes.data.length > 0
+    !catRes.error && Array.isArray(catRes.data)
       ? catRes.data.map((c) => ({
         id: String(c.id),
         slug: String(c.slug) as ProductCategorySlug,
         name: String(c.name),
         headline: String(c.description || ''),
         description: String(c.description || ''),
-        heroImage:
-          typeof c.image === 'string' && c.image.trim()
-            ? c.image
-            : `${STORAGE_BASE}/editorial/cat-kurtis.jpg`,
+        heroImage: typeof c.image === 'string' && c.image.trim() ? c.image : '',
         isActive: Boolean(c.is_active ?? true),
         displayOrder: Number(c.sort_order ?? 0),
       }))
-      : FALLBACK_CATEGORIES;
+      : [];
 
   const collections: CatalogCollection[] =
-    !colRes.error && Array.isArray(colRes.data) && colRes.data.length > 0
+    !colRes.error && Array.isArray(colRes.data)
       ? colRes.data.map((c) => ({
         id: String(c.id),
         slug: String(c.slug),
         title: String(c.title || 'Collection'),
-        subtitle: String(c.subtitle || c.season || 'Curated Capsule'),
-        season: String(c.accent_tag || c.season || 'Signature Edit'),
+        subtitle: String(c.subtitle || c.season || ''),
+        season: String(c.accent_tag || c.season || ''),
         editorialNarrative: String(c.editorial_narrative || c.description || ''),
-        bannerImage:
-          typeof c.hero_image === 'string' && c.hero_image.trim()
-            ? c.hero_image
-            : `${STORAGE_BASE}/editorial/cat-kurtis.jpg`,
+        bannerImage: typeof c.hero_image === 'string' && c.hero_image.trim() ? c.hero_image : '',
         isActive: Boolean(c.is_active ?? true),
         displayOrder: Number(c.sort_order ?? 0),
       }))
-      : FALLBACK_COLLECTIONS;
+      : [];
 
   const varieties: CatalogVariety[] =
     !varRes.error && Array.isArray(varRes.data)
@@ -172,25 +150,22 @@ export async function getHomepageData(): Promise<HomepageDataBundle> {
       : [];
 
   const products: CatalogProduct[] =
-    !prodRes.error && Array.isArray(prodRes.data) && prodRes.data.length > 0
+    !prodRes.error && Array.isArray(prodRes.data)
       ? prodRes.data.map((row) =>
           mapDbRowToCatalogProduct(row as Record<string, unknown>, globalAdjPct)
         )
-      : FALLBACK_PRODUCTS;
+      : [];
 
-  const banner: HomepageBannerData =
+  const banner: HomepageBannerData | null =
     !banRes.error && banRes.data
       ? {
         id: String(banRes.data.id),
-        title: String(banRes.data.title || DEFAULT_BANNER.title),
-        imageUrl:
-          typeof banRes.data.image_url === 'string' && banRes.data.image_url.trim()
-            ? banRes.data.image_url
-            : DEFAULT_BANNER.imageUrl,
-        altText: String(banRes.data.alt_text || banRes.data.title || DEFAULT_BANNER.altText),
-        destinationUrl: String(banRes.data.destination_url || '/collections/new-arrivals'),
+        title: String(banRes.data.title || ''),
+        imageUrl: typeof banRes.data.image_url === 'string' ? banRes.data.image_url.trim() : '',
+        altText: String(banRes.data.alt_text || banRes.data.title || 'Elavin Fashion Hub'),
+        destinationUrl: String(banRes.data.destination_url || '/products'),
       }
-      : DEFAULT_BANNER;
+      : null;
 
   let campaign: HomepageCampaignData | null = null;
   if (!campRes.error && Array.isArray(campRes.data)) {
@@ -201,18 +176,15 @@ export async function getHomepageData(): Promise<HomepageDataBundle> {
     if (activeRow) {
       campaign = {
         id: String(activeRow.id),
-        name: String(activeRow.name || 'Season Edit'),
-        slug: String(activeRow.slug || 'season-edit'),
-        subtitle: String(activeRow.subtitle || 'Curated Capsule'),
+        name: String(activeRow.name || ''),
+        slug: String(activeRow.slug || ''),
+        subtitle: String(activeRow.subtitle || ''),
         description: String(activeRow.description || ''),
-        heroImage:
-          typeof activeRow.hero_image === 'string' && activeRow.hero_image.trim()
-            ? activeRow.hero_image
-            : `${STORAGE_BASE}/editorial/hero-banner.jpg`,
+        heroImage: typeof activeRow.hero_image === 'string' ? activeRow.hero_image.trim() : '',
         provenanceTitle: String(activeRow.provenance_title || ''),
         provenanceDesc: String(activeRow.provenance_desc || ''),
         ctaLabel: String(activeRow.cta_label || 'Explore Collection'),
-        ctaHref: String(activeRow.cta_href || '/collections/new-arrivals'),
+        ctaHref: String(activeRow.cta_href || '/collections'),
         featuredProductIds: Array.isArray(activeRow.featured_product_ids)
           ? activeRow.featured_product_ids.map(String)
           : [],

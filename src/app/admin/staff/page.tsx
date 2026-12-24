@@ -25,11 +25,13 @@ import {
   PermissionGuard,
   SettingsSubnav,
   fetchStaffAccounts,
+  fetchCustomRoles,
   updateStaffRoleAndPermissions,
   toggleStaffActiveStatus,
   ALL_ROLES_CATALOG,
   useStaffAuth,
   type StaffAccountItem,
+  type CustomRoleRecord,
 } from '@/features/admin';
 import { KNOWN_PERMISSIONS } from '@/lib/rbac/admin-permissions';
 import type { StaffRole, Permission } from '@/types';
@@ -49,10 +51,12 @@ export default function AdminStaffAccountsPage() {
   // Filters
   const [search, setSearch] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
+  const [customRoles, setCustomRoles] = useState<CustomRoleRecord[]>([]);
 
   // Inline Role Edit Panel state
   const [editingStaff, setEditingStaff] = useState<StaffAccountItem | null>(null);
   const [selectedRole, setSelectedRole] = useState<StaffRole>('ProductManager');
+  const [selectedCustomRoleId, setSelectedCustomRoleId] = useState<string | null>(null);
   const [selectedPermissions, setSelectedPermissions] = useState<Permission[]>([]);
   const [isSavingRole, setIsSavingRole] = useState<boolean>(false);
 
@@ -95,19 +99,33 @@ export default function AdminStaffAccountsPage() {
     };
   }, [search, roleFilter]);
 
+  useEffect(() => {
+    fetchCustomRoles()
+      .then((list) => setCustomRoles(list))
+      .catch(() => setCustomRoles([]));
+  }, []);
+
   const handleOpenEdit = (staff: StaffAccountItem) => {
     setEditingStaff(staff);
     setSelectedRole(staff.role);
+    setSelectedCustomRoleId(staff.customRoleId ?? null);
     setSelectedPermissions(Array.isArray(staff.permissions) ? [...staff.permissions] : []);
   };
 
   const handleSelectRolePreset = (role: StaffRole) => {
+    setSelectedCustomRoleId(null);
     setSelectedRole(role);
     const roleDef = ALL_ROLES_CATALOG.find((r) => r.role === role);
     setSelectedPermissions(roleDef ? [...roleDef.permissions] : []);
   };
 
+  const handleSelectCustomRolePreset = (cr: CustomRoleRecord) => {
+    setSelectedCustomRoleId(cr.id);
+    setSelectedPermissions([...cr.permissions]);
+  };
+
   const togglePermission = (perm: Permission) => {
+    if (selectedCustomRoleId) return;
     setSelectedPermissions((prev) =>
       prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm]
     );
@@ -115,8 +133,8 @@ export default function AdminStaffAccountsPage() {
 
   const handleSaveRole = async () => {
     if (!editingStaff) return;
-    if (!isSuperAdmin && selectedRole === 'SuperAdmin') {
-      toast.error('Only a Super Administrator can assign the SuperAdmin role.');
+    if (!isSuperAdmin && (selectedRole === 'SuperAdmin' || selectedCustomRoleId)) {
+      toast.error('Only a Super Administrator can assign SuperAdmin or custom roles.');
       return;
     }
     setIsSavingRole(true);
@@ -128,7 +146,13 @@ export default function AdminStaffAccountsPage() {
           ? roleDef.permissions
           : [];
 
-      await updateStaffRoleAndPermissions(editingStaff.id, selectedRole, permsToSave, staffUser?.id);
+      await updateStaffRoleAndPermissions(
+        editingStaff.id,
+        selectedRole,
+        permsToSave,
+        staffUser?.id,
+        selectedCustomRoleId
+      );
       toast.success(`Permissions updated for ${editingStaff.name}.`);
       setEditingStaff(null);
       await loadStaff();
@@ -221,12 +245,23 @@ export default function AdminStaffAccountsPage() {
               onChange={(e) => setRoleFilter(e.target.value)}
               className="h-9 px-3 text-xs bg-[#FBFBF9] border border-[#E8E5DF] rounded-xs font-sans text-[#141413] focus:outline-hidden focus:border-[#141413] w-full sm:w-auto"
             >
-              <option value="ALL">All Roles (9 Roles)</option>
-              {ALL_ROLES_CATALOG.map((r) => (
-                <option key={r.role} value={r.role}>
-                  {r.title}
-                </option>
-              ))}
+              <option value="ALL">All Roles</option>
+              <optgroup label="Built-in Roles">
+                {ALL_ROLES_CATALOG.map((r) => (
+                  <option key={r.role} value={r.role}>
+                    {r.title}
+                  </option>
+                ))}
+              </optgroup>
+              {customRoles.length > 0 && (
+                <optgroup label="Custom Roles">
+                  {customRoles.map((cr) => (
+                    <option key={cr.id} value={`CUSTOM:${cr.id}`}>
+                      {cr.name} {cr.isActive ? '' : '(Inactive)'}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </div>
         </div>
@@ -257,7 +292,7 @@ export default function AdminStaffAccountsPage() {
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {ALL_ROLES_CATALOG.filter((r) => isSuperAdmin || r.role !== 'SuperAdmin').map((r) => {
-                  const isSelected = selectedRole === r.role;
+                  const isSelected = !selectedCustomRoleId && selectedRole === r.role;
                   return (
                     <button
                       key={r.role}
@@ -277,9 +312,37 @@ export default function AdminStaffAccountsPage() {
                     </button>
                   );
                 })}
+                {isSuperAdmin &&
+                  customRoles
+                    .filter((cr) => cr.isActive)
+                    .map((cr) => {
+                      const isSelected = selectedCustomRoleId === cr.id;
+                      return (
+                        <button
+                          key={cr.id}
+                          type="button"
+                          onClick={() => handleSelectCustomRolePreset(cr)}
+                          className={`p-3 text-left border rounded-xs transition-colors ${
+                            isSelected
+                              ? 'bg-[#262624] border-[#D8B46F] text-white shadow-xs'
+                              : 'bg-[#1E1E1C] border-[#262624] text-[#D4CFCA] hover:bg-[#262624]'
+                          }`}
+                        >
+                          <div className="font-semibold text-xs flex items-center justify-between gap-2">
+                            <span className="truncate">{cr.name}</span>
+                            <span className="text-[9px] uppercase tracking-wider px-1 py-0.5 bg-[#D8B46F]/20 text-[#E9D2A0] shrink-0">
+                              Custom
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-[#A8A49D] line-clamp-2 mt-1">
+                            {cr.description || `${cr.permissions.length} assigned permissions`}
+                          </p>
+                        </button>
+                      );
+                    })}
               </div>
 
-              {isSuperAdmin && (
+              {isSuperAdmin && !selectedCustomRoleId && (
                 <div className="pt-4 border-t border-[#262624] space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-[#D4CFCA] uppercase tracking-wider">
@@ -384,8 +447,13 @@ export default function AdminStaffAccountsPage() {
                       <td className="px-5 py-3 font-medium text-[#141413]">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#F4F1EA] text-[#141413] rounded-xs font-mono text-[11px] font-semibold">
                           <ShieldCheck className="h-3 w-3 text-[#9E8975]" />
-                          {staff.role}
+                          {staff.customRoleName || staff.role}
                         </span>
+                        {staff.customRoleName && (
+                          <span className="ml-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 bg-[#5B0B2D]/10 text-[#5B0B2D] font-semibold rounded-xs">
+                            Custom
+                          </span>
+                        )}
                       </td>
 
                       <td className="px-5 py-3 text-[#706E6B]">

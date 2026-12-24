@@ -157,7 +157,7 @@ export function MobileNavigation({ onOpenChange }: MobileNavigationProps) {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search kurtis, kurti sets, fabrics..."
+                  placeholder="Search kurtis, kurta sets, fabrics..."
                   className="w-full border border-[#E8E5DF] bg-[#FBFBF9] py-2 pl-9 pr-3 text-xs text-[#141413] placeholder-[#706E6B] focus:border-[#141413] focus:outline-hidden transition"
                 />
                 <Search className="absolute left-2.5 h-3.5 w-3.5 text-[#706E6B] pointer-events-none stroke-[1.5]" />

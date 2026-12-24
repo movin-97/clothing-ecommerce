@@ -41,6 +41,10 @@ interface DbProductRow {
   is_new?: boolean | null;
   weight_grams?: number | string | null;
   gst_rate?: number | string | null;
+  hsn_code?: string | null;
+  gst_description?: string | null;
+  uqc?: string | null;
+  cess_rate?: number | string | null;
   base_price: number | string;
   original_price: number | string | null;
   primary_image: string | null;
@@ -126,6 +130,10 @@ export interface AdminProductDetail extends AdminProductListItem {
   origin: string | null;
   galleryImages: string[];
   gstRate: number;
+  hsnCode?: string;
+  gstDescription?: string;
+  uqc?: string;
+  cessRate?: number;
   weightGrams?: number;
   customCategory?: string;
   inventoryBreakdown: InventoryItemBreakdown[];
@@ -154,6 +162,10 @@ export interface AdminProductFormData {
   basePrice: number;
   originalPrice?: number | null;
   gstRate?: number;
+  hsnCode?: string;
+  gstDescription?: string;
+  uqc?: string;
+  cessRate?: number;
   primaryImage: string;
   galleryImages: string[];
   colors: Array<{ name: string; hex: string; sku?: string; sizes?: string[]; images?: string[]; inStock?: boolean }>;
@@ -441,6 +453,10 @@ export async function fetchAdminProductById(idOrSlug: string): Promise<AdminProd
     basePrice: Number(product.base_price) || 0,
     originalPrice: product.original_price != null ? Number(product.original_price) : null,
     gstRate: product.gst_rate != null ? Number(product.gst_rate) : parsedGstRate,
+    hsnCode: typeof product.hsn_code === 'string' ? product.hsn_code.trim() : '',
+    gstDescription: typeof product.gst_description === 'string' ? product.gst_description.trim() : '',
+    uqc: typeof product.uqc === 'string' && product.uqc.trim() ? product.uqc.trim().toUpperCase() : 'PCS',
+    cessRate: product.cess_rate != null ? Number(product.cess_rate) : 0,
     primaryImage: product.primary_image || '',
     galleryImages: Array.isArray(product.gallery_images) ? product.gallery_images : [],
     stockStatus: product.stock_status,
@@ -518,6 +534,10 @@ export async function createAdminProduct(formData: AdminProductFormData): Promis
     tags: normalizedTags,
     is_new: Boolean(formData.isNew) || normalizedTags.includes('new-arrivals'),
     gst_rate: typeof formData.gstRate === 'number' && !isNaN(formData.gstRate) ? formData.gstRate : 12,
+    hsn_code: formData.hsnCode?.trim() ? formData.hsnCode.trim() : null,
+    gst_description: formData.gstDescription?.trim() ? formData.gstDescription.trim() : null,
+    uqc: formData.uqc?.trim() ? formData.uqc.trim().toUpperCase() : 'PCS',
+    cess_rate: typeof formData.cessRate === 'number' && !isNaN(formData.cessRate) ? Math.max(0, Math.min(100, formData.cessRate)) : 0,
     weight_grams: Math.max(50, Number(formData.weightGrams) || 500),
     base_price: Number(formData.basePrice),
     original_price: formData.originalPrice != null && Number(formData.originalPrice) > 0 ? Number(formData.originalPrice) : null,
@@ -636,6 +656,10 @@ export async function updateAdminProduct(
     tags: normalizedTags,
     is_new: Boolean(formData.isNew) || normalizedTags.includes('new-arrivals'),
     gst_rate: typeof formData.gstRate === 'number' && !isNaN(formData.gstRate) ? formData.gstRate : 12,
+    hsn_code: formData.hsnCode?.trim() ? formData.hsnCode.trim() : null,
+    gst_description: formData.gstDescription?.trim() ? formData.gstDescription.trim() : null,
+    uqc: formData.uqc?.trim() ? formData.uqc.trim().toUpperCase() : 'PCS',
+    cess_rate: typeof formData.cessRate === 'number' && !isNaN(formData.cessRate) ? Math.max(0, Math.min(100, formData.cessRate)) : 0,
     weight_grams: Math.max(50, Number(formData.weightGrams) || 500),
     base_price: Number(formData.basePrice),
     original_price: formData.originalPrice != null && Number(formData.originalPrice) > 0 ? Number(formData.originalPrice) : null,

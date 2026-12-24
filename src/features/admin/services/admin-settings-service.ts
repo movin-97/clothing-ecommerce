@@ -10,6 +10,25 @@ import {
   type IndiaStateShippingRate,
 } from '@/lib/shipping/india-shipping';
 import { validateGlobalPriceAdjustment } from '@/lib/pricing/global-price-adjustment';
+import {
+  DEFAULT_PROMO_BAR_BG,
+  DEFAULT_PROMO_BAR_TEXT,
+  isValidHexColor,
+  normalizePromoBarSettings,
+  sanitizePromoBarUrl,
+} from '@/lib/storefront/promo-bar';
+import {
+  RESERVED_SYSTEM_ROLE_NAMES,
+  normalizeCustomRoleKey,
+  resolveEffectivePermissions,
+  sanitizeCustomRolePermissions,
+  type StaffRoleRowLike,
+} from '@/lib/rbac/admin-permissions';
+import {
+  validateGstStatePair,
+  validateGstin,
+  type GstRegistrationType,
+} from '@/lib/gst/gst-engine';
 import { writeAuditLog } from './admin-audit-helper';
 
 function getClient() {
@@ -39,6 +58,12 @@ export interface GeneralSettings {
   dpoName: string;
   dpoEmail: string;
   globalPriceAdjustmentPercent?: number;
+  promoBarEnabled?: boolean;
+  promoBarMessage?: string;
+  promoBarCtaLabel?: string;
+  promoBarCtaUrl?: string;
+  promoBarBgColor?: string;
+  promoBarTextColor?: string;
 }
 
 export interface TaxSettings {
@@ -46,7 +71,12 @@ export interface TaxSettings {
   legalBusinessName: string;
   registeredState: string;
   stateCode: string;
+  registrationType?: GstRegistrationType;
+  financialYear?: string;
   invoicePrefix: string;
+  invoiceNumberFormat?: string;
+  invoiceDisplayName?: string;
+  invoiceBusinessAddress?: string;
   nextInvoiceNumber: number;
   defaultGstRate: number; // e.g. 0.12
   apparelLowThreshold: number; // e.g. 1000
@@ -84,12 +114,28 @@ export interface PaymentSettings {
   codEnabled: boolean;
 }
 
+export interface CustomRoleRecord {
+  id: string;
+  roleKey: string;
+  name: string;
+  description: string;
+  permissions: Permission[];
+  isActive: boolean;
+  assignedStaffCount: number;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface StaffAccountItem {
   id: string;
   userId: string;
   email: string;
   name: string;
   role: StaffRole;
+  customRoleId?: string | null;
+  customRoleName?: string | null;
+  customRoleKey?: string | null;
   permissions: Permission[];
   isActive: boolean;
   createdAt: string;
@@ -136,6 +182,12 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   dpoName: 'Priya V. Sharma, Head of Governance',
   dpoEmail: 'privacy@elavinfashionhub.com',
   globalPriceAdjustmentPercent: 0,
+  promoBarEnabled: false,
+  promoBarMessage: '',
+  promoBarCtaLabel: '',
+  promoBarCtaUrl: '',
+  promoBarBgColor: DEFAULT_PROMO_BAR_BG,
+  promoBarTextColor: DEFAULT_PROMO_BAR_TEXT,
 };
 
 export const DEFAULT_TAX_SETTINGS: TaxSettings = {
@@ -143,7 +195,12 @@ export const DEFAULT_TAX_SETTINGS: TaxSettings = {
   legalBusinessName: 'ELAVIN FASHION HUB PRIVATE LIMITED',
   registeredState: 'Maharashtra',
   stateCode: '27',
+  registrationType: 'REGULAR',
+  financialYear: '2026-27',
   invoicePrefix: 'ELAVIN/2026-27/',
+  invoiceNumberFormat: '{PREFIX}{SEQ:6}',
+  invoiceDisplayName: '',
+  invoiceBusinessAddress: '',
   nextInvoiceNumber: 1042,
   defaultGstRate: 0.12,
   apparelLowThreshold: 1000,
@@ -402,14 +459,68 @@ export async function updateStoreSettings<T>(
   const supabase = getClient();
 
   let sanitizedValue = value as Record<string, unknown>;
-  if (key === 'general' && 'globalPriceAdjustmentPercent' in sanitizedValue) {
-    const check = validateGlobalPriceAdjustment(sanitizedValue.globalPriceAdjustmentPercent);
-    if (!check.valid) {
-      throw new Error(check.error || 'Invalid global price adjustment percentage.');
+  if (key === 'general') {
+    if ('globalPriceAdjustmentPercent' in sanitizedValue) {
+      const check = validateGlobalPriceAdjustment(sanitizedValue.globalPriceAdjustmentPercent);
+      if (!check.valid) {
+        throw new Error(check.error || 'Invalid global price adjustment percentage.');
+      }
+      sanitizedValue = {
+        ...sanitizedValue,
+        globalPriceAdjustmentPercent: check.value,
+      };
+    }
+
+    const rawCtaUrl =
+      typeof sanitizedValue.promoBarCtaUrl === 'string' ? sanitizedValue.promoBarCtaUrl.trim() : '';
+    if (rawCtaUrl && !sanitizePromoBarUrl(rawCtaUrl)) {
+      throw new Error(
+        'Promotion bar link URL must be a relative path (e.g. /collections/new-arrivals) or an https:// / http:// URL.'
+      );
+    }
+
+    const rawBg =
+      typeof sanitizedValue.promoBarBgColor === 'string' ? sanitizedValue.promoBarBgColor.trim() : '';
+    if (rawBg && !isValidHexColor(rawBg)) {
+      throw new Error('Promotion bar background color must be a valid HEX color (e.g. #141413).');
+    }
+
+    const rawText =
+      typeof sanitizedValue.promoBarTextColor === 'string' ? sanitizedValue.promoBarTextColor.trim() : '';
+    if (rawText && !isValidHexColor(rawText)) {
+      throw new Error('Promotion bar text color must be a valid HEX color (e.g. #FBFBF9).');
+    }
+
+    const promo = normalizePromoBarSettings(sanitizedValue);
+    sanitizedValue = {
+      ...sanitizedValue,
+      promoBarEnabled: promo.enabled,
+      promoBarMessage: promo.message,
+      promoBarCtaLabel: promo.ctaLabel,
+      promoBarCtaUrl: promo.ctaUrl,
+      promoBarBgColor: promo.bgColor,
+      promoBarTextColor: promo.textColor,
+    };
+  }
+
+  if (key === 'tax') {
+    const gstinRaw = typeof sanitizedValue.gstin === 'string' ? sanitizedValue.gstin.trim().toUpperCase() : '';
+    const stateCodeRaw = typeof sanitizedValue.stateCode === 'string' ? sanitizedValue.stateCode.trim().padStart(2, '0') : '';
+    const stateNameRaw = typeof sanitizedValue.registeredState === 'string' ? sanitizedValue.registeredState.trim() : '';
+
+    const gstinCheck = validateGstin(gstinRaw, stateCodeRaw || undefined);
+    if (!gstinCheck.valid) {
+      throw new Error(gstinCheck.error || 'Invalid GSTIN.');
+    }
+    const stateCheck = validateGstStatePair(stateNameRaw, stateCodeRaw);
+    if (!stateCheck.valid) {
+      throw new Error(stateCheck.error || 'Registered state does not match state code.');
     }
     sanitizedValue = {
       ...sanitizedValue,
-      globalPriceAdjustmentPercent: check.value,
+      gstin: gstinRaw,
+      stateCode: stateCodeRaw,
+      registeredState: stateNameRaw,
     };
   }
 
@@ -461,10 +572,14 @@ export async function fetchStaffAccounts(filters?: {
 
   let query = supabase
     .from('staff_roles')
-    .select('*');
+    .select('id, user_id, role, permissions, is_active, custom_role_id, created_at, updated_at, custom_roles ( id, name, role_key, permissions, is_active )');
 
   if (filters?.role && filters.role !== 'ALL') {
-    query = query.eq('role', filters.role);
+    if (filters.role.startsWith('CUSTOM:')) {
+      query = query.eq('custom_role_id', filters.role.slice('CUSTOM:'.length));
+    } else {
+      query = query.eq('role', filters.role).is('custom_role_id', null);
+    }
   }
 
   if (filters?.isActive !== undefined) {
@@ -502,14 +617,18 @@ export async function fetchStaffAccounts(filters?: {
   // Construct staff list
   let items: StaffAccountItem[] = staffRoles.map((r) => {
     const p = profileMap.get(r.user_id);
+    const resolved = resolveEffectivePermissions(r as unknown as StaffRoleRowLike);
     const resolvedEmail = p?.email || `staff.${r.role.toLowerCase()}@elavinfashionhub.com`;
     return {
       id: r.id,
       userId: r.user_id,
       email: resolvedEmail,
-      name: p?.name || `Elavin ${r.role}`,
+      name: p?.name || `Elavin ${resolved.customRoleName || r.role}`,
       role: r.role as StaffRole,
-      permissions: (r.permissions || []) as Permission[],
+      customRoleId: resolved.customRoleId,
+      customRoleName: resolved.customRoleName,
+      customRoleKey: resolved.customRoleKey,
+      permissions: resolved.permissions,
       isActive: r.is_active !== false,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
@@ -519,7 +638,11 @@ export async function fetchStaffAccounts(filters?: {
   if (filters?.search && filters.search.trim().length > 0) {
     const s = filters.search.toLowerCase().trim();
     items = items.filter(
-      (it) => it.name.toLowerCase().includes(s) || it.email.toLowerCase().includes(s) || it.role.toLowerCase().includes(s)
+      (it) =>
+        it.name.toLowerCase().includes(s) ||
+        it.email.toLowerCase().includes(s) ||
+        it.role.toLowerCase().includes(s) ||
+        (it.customRoleName ?? '').toLowerCase().includes(s)
     );
   }
 
@@ -530,17 +653,45 @@ export async function updateStaffRoleAndPermissions(
   staffId: string,
   role: StaffRole,
   permissions: Permission[],
-  staffUserId?: string
+  _staffUserId?: string,
+  customRoleId?: string | null
 ): Promise<void> {
   const supabase = getClient();
 
-  const { error } = await supabase
-    .from('staff_roles')
-    .update({
+  let updatePayload: Record<string, unknown>;
+  if (customRoleId) {
+    const { data: cr, error: crError } = await supabase
+      .from('custom_roles')
+      .select('id, name, permissions, is_active')
+      .eq('id', customRoleId)
+      .maybeSingle();
+
+    if (crError || !cr || cr.is_active !== true) {
+      throw new Error('Selected custom role does not exist or is inactive.');
+    }
+
+    const safePerms = sanitizeCustomRolePermissions(
+      Array.isArray(cr.permissions) ? (cr.permissions as string[]) : []
+    );
+
+    updatePayload = {
+      role: 'Staff',
+      custom_role_id: cr.id,
+      permissions: safePerms,
+      updated_at: new Date().toISOString(),
+    };
+  } else {
+    updatePayload = {
       role,
+      custom_role_id: null,
       permissions,
       updated_at: new Date().toISOString(),
-    })
+    };
+  }
+
+  const { error } = await supabase
+    .from('staff_roles')
+    .update(updatePayload)
     .eq('id', staffId);
 
   if (error) {
@@ -554,8 +705,216 @@ export async function updateStaffRoleAndPermissions(
     'STAFF_ROLE_UPDATE',
     'staff_roles',
     staffId,
-    { newRole: role, permissionsCount: permissions.length }
+    {
+      newRole: customRoleId ? 'Staff' : role,
+      customRoleId: customRoleId ?? null,
+      permissionsCount: Array.isArray(updatePayload.permissions)
+        ? updatePayload.permissions.length
+        : permissions.length,
+    }
   );
+}
+
+// ------------------------------------------------------------------------------
+// 2b. Custom Staff Roles CRUD (SuperAdmin only at RLS level)
+// ------------------------------------------------------------------------------
+
+function mapCustomRoleRow(row: Record<string, unknown>, assignedCount: number): CustomRoleRecord {
+  return {
+    id: String(row.id),
+    roleKey: String(row.role_key ?? ''),
+    name: String(row.name ?? ''),
+    description: typeof row.description === 'string' ? row.description : '',
+    permissions: sanitizeCustomRolePermissions(
+      Array.isArray(row.permissions) ? (row.permissions as string[]) : []
+    ),
+    isActive: row.is_active === true,
+    assignedStaffCount: assignedCount,
+    createdBy: typeof row.created_by === 'string' ? row.created_by : null,
+    createdAt: String(row.created_at ?? ''),
+    updatedAt: String(row.updated_at ?? ''),
+  };
+}
+
+export async function fetchCustomRoles(): Promise<CustomRoleRecord[]> {
+  const supabase = getClient();
+
+  const [{ data: roles, error }, { data: staffRows }] = await Promise.all([
+    supabase
+      .from('custom_roles')
+      .select('id, role_key, name, description, permissions, is_active, created_by, created_at, updated_at')
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('staff_roles')
+      .select('custom_role_id')
+      .not('custom_role_id', 'is', null),
+  ]);
+
+  if (error) {
+    console.error('[AdminSettings] Failed to fetch custom roles:', error);
+    throw new Error('Unable to load custom roles from database.');
+  }
+
+  const counts = new Map<string, number>();
+  for (const row of staffRows ?? []) {
+    const cid = row.custom_role_id ? String(row.custom_role_id) : '';
+    if (cid) counts.set(cid, (counts.get(cid) ?? 0) + 1);
+  }
+
+  return (roles ?? []).map((row) =>
+    mapCustomRoleRow(row as Record<string, unknown>, counts.get(String(row.id)) ?? 0)
+  );
+}
+
+export interface CustomRoleInput {
+  name: string;
+  description?: string;
+  permissions: Permission[];
+  isActive?: boolean;
+}
+
+export async function createCustomRole(
+  input: CustomRoleInput,
+  actorUserId?: string
+): Promise<CustomRoleRecord> {
+  const supabase = getClient();
+  const cleanName = input.name.trim();
+  if (cleanName.length < 2 || cleanName.length > 60) {
+    throw new Error('Role name must be between 2 and 60 characters.');
+  }
+
+  const roleKey = normalizeCustomRoleKey(cleanName);
+  if (!/^[A-Z][A-Z0-9_]{1,49}$/.test(roleKey)) {
+    throw new Error('Role name must start with a letter and contain valid alphanumeric characters.');
+  }
+
+  if (
+    RESERVED_SYSTEM_ROLE_NAMES.has(cleanName.toLowerCase()) ||
+    RESERVED_SYSTEM_ROLE_NAMES.has(roleKey.toLowerCase())
+  ) {
+    throw new Error(`"${cleanName}" conflicts with a reserved system role name.`);
+  }
+
+  const safePermissions = sanitizeCustomRolePermissions(input.permissions);
+  if (safePermissions.length === 0) {
+    throw new Error('Select at least one valid permission for this custom role.');
+  }
+
+  const { data, error } = await supabase
+    .from('custom_roles')
+    .insert([
+      {
+        role_key: roleKey,
+        name: cleanName,
+        description: (input.description ?? '').trim().slice(0, 280),
+        permissions: safePermissions,
+        is_active: input.isActive !== false,
+        created_by: actorUserId ?? null,
+      },
+    ])
+    .select('id, role_key, name, description, permissions, is_active, created_by, created_at, updated_at')
+    .single();
+
+  if (error) {
+    if (error.code === '23505') {
+      throw new Error(`A custom role named "${cleanName}" already exists.`);
+    }
+    throw new Error(`Unable to create custom role: ${error.message}`);
+  }
+
+  await writeAuditLog(supabase, 'CUSTOM_ROLE_CREATE', 'custom_roles', String(data.id), {
+    roleKey,
+    name: cleanName,
+    permissionsCount: safePermissions.length,
+  });
+
+  return mapCustomRoleRow(data as Record<string, unknown>, 0);
+}
+
+export async function updateCustomRole(
+  roleId: string,
+  input: CustomRoleInput
+): Promise<CustomRoleRecord> {
+  const supabase = getClient();
+  const cleanName = input.name.trim();
+  if (cleanName.length < 2 || cleanName.length > 60) {
+    throw new Error('Role name must be between 2 and 60 characters.');
+  }
+
+  if (RESERVED_SYSTEM_ROLE_NAMES.has(cleanName.toLowerCase())) {
+    throw new Error(`"${cleanName}" conflicts with a reserved system role name.`);
+  }
+
+  const safePermissions = sanitizeCustomRolePermissions(input.permissions);
+  if (safePermissions.length === 0) {
+    throw new Error('Select at least one valid permission for this custom role.');
+  }
+
+  const { data, error } = await supabase
+    .from('custom_roles')
+    .update({
+      name: cleanName,
+      description: (input.description ?? '').trim().slice(0, 280),
+      permissions: safePermissions,
+      is_active: input.isActive !== false,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', roleId)
+    .select('id, role_key, name, description, permissions, is_active, created_by, created_at, updated_at')
+    .single();
+
+  if (error) {
+    if (error.code === '23505') {
+      throw new Error(`A custom role named "${cleanName}" already exists.`);
+    }
+    throw new Error(`Unable to update custom role: ${error.message}`);
+  }
+
+  // Keep snapshot column in sync for assigned staff rows (authoritative check still joins custom_roles)
+  await supabase
+    .from('staff_roles')
+    .update({
+      permissions: input.isActive === false ? [] : safePermissions,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('custom_role_id', roleId);
+
+  await writeAuditLog(supabase, 'CUSTOM_ROLE_UPDATE', 'custom_roles', roleId, {
+    name: cleanName,
+    isActive: input.isActive !== false,
+    permissionsCount: safePermissions.length,
+  });
+
+  const { count } = await supabase
+    .from('staff_roles')
+    .select('id', { count: 'exact', head: true })
+    .eq('custom_role_id', roleId);
+
+  return mapCustomRoleRow(data as Record<string, unknown>, count ?? 0);
+}
+
+export async function deleteCustomRole(roleId: string): Promise<void> {
+  const supabase = getClient();
+
+  const { count } = await supabase
+    .from('staff_roles')
+    .select('id', { count: 'exact', head: true })
+    .eq('custom_role_id', roleId);
+
+  if ((count ?? 0) > 0) {
+    throw new Error(
+      `Cannot delete this role because it is assigned to ${count} staff account(s). Reassign or deactivate instead.`
+    );
+  }
+
+  const { error } = await supabase.from('custom_roles').delete().eq('id', roleId);
+  if (error) {
+    throw new Error(`Unable to delete custom role: ${error.message}`);
+  }
+
+  await writeAuditLog(supabase, 'CUSTOM_ROLE_DELETE', 'custom_roles', roleId, {
+    deletedRoleId: roleId,
+  });
 }
 
 export async function toggleStaffActiveStatus(
@@ -592,6 +951,7 @@ export interface InviteStaffPayload {
   email: string;
   displayName: string;
   role: StaffRole;
+  customRoleId?: string;
   permissions?: Permission[];
   password?: string;
 }

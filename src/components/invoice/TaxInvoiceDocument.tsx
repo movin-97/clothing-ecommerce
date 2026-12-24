@@ -67,6 +67,9 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
           <p className="text-xs font-mono text-[#141413]">
             <span className="font-semibold">GSTIN:</span> {seller.gstin}
           </p>
+          <p className="text-[11px] text-[#4A4946]">
+            <span className="font-semibold">State:</span> {seller.state} ({seller.stateCode})
+          </p>
           {(seller.email || seller.phone) && (
             <p className="text-[11px] text-[#5C5A56]">
               {[seller.email, seller.phone].filter(Boolean).join('  •  ')}
@@ -99,6 +102,16 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
               <span className="text-[#5C5A56]">Order Date: </span>
               <span className="text-[#141413]">{invoice.orderDate}</span>
             </p>
+            <p>
+              <span className="text-[#5C5A56]">Financial Year: </span>
+              <span className="font-mono text-[#141413]">{invoice.financialYear}</span>
+            </p>
+            {invoice.customerGstCategory && (
+              <p>
+                <span className="text-[#5C5A56]">Supply Category: </span>
+                <span className="font-mono font-semibold text-[#141413]">{invoice.customerGstCategory}</span>
+              </p>
+            )}
           </div>
         </div>
       </header>
@@ -234,7 +247,9 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
                 <td className="py-2.5 px-2 text-center font-mono text-[#3F3E3B]">
                   {it.hsnCode}
                 </td>
-                <td className="py-2.5 px-2 text-right font-mono tabular-nums">{it.quantity}</td>
+                <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                  {it.quantity} {it.uqc || 'PCS'}
+                </td>
                 <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
                   {formatINR(displayUnitPrice)}
                 </td>

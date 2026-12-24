@@ -22,6 +22,8 @@ type ShowcaseTabId = (typeof SHOWCASE_TABS)[number]['id'];
 export function SelectedProductShowcase({ products }: SelectedProductShowcaseProps) {
   const [activeTab, setActiveTab] = useState<ShowcaseTabId>('featured');
 
+  if (products.length === 0) return null;
+
   const filtered = products.filter((p) => {
     if (activeTab === 'kurtis') return p.categoryId.toLowerCase() === 'kurtis';
     if (activeTab === 'kurti-sets') return p.categoryId.toLowerCase() === 'kurti-sets';

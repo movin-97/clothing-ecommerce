@@ -12,13 +12,13 @@ export function FinalShoppingCTA() {
           Discover Your Signature Silhouette
         </h2>
         <p className="mx-auto max-w-xl text-xs sm:text-sm leading-relaxed text-[#FBFBF9]/75">
-          Shop everyday Printed Straight and Chikankari Kurtis or complete 3-piece festive Kurti Sets — delivered across India with verified quality assurance.
+          Explore new releases from Elavin Fashion Hub — delivered across India with verified quality assurance.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
           <Link
             href="/products"
-            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 bg-[#FBFBF9] px-7 py-3.5 text-xs font-medium tracking-[0.16em] text-[#141413] uppercase transition hover:bg-[#9E8975] hover:text-white"
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 bg-[#FBFBF9] px-7 py-3.5 text-xs font-medium tracking-[0.16em] text-[#141413] uppercase transition hover:bg-[#5A1E2B] hover:text-white"
           >
             <span>Shop All Products</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -30,10 +30,6 @@ export function FinalShoppingCTA() {
             <span>View New Arrivals</span>
           </Link>
         </div>
-
-        <p className="pt-2 text-[10px] tracking-[0.12em] text-[#FBFBF9]/50 uppercase">
-          Catalog preview features sample studio imagery across all 10 varieties
-        </p>
       </div>
     </section>
   );

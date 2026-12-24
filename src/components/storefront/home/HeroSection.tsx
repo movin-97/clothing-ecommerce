@@ -1,153 +1,122 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import type { CatalogProduct } from '@/features/products/types';
 import type { HomepageBannerData } from '@/features/products/services/homepage-server';
 
 interface HeroSectionProps {
-  banner: HomepageBannerData;
-  featuredKurtisProduct?: CatalogProduct;
-  featuredSetProduct?: CatalogProduct;
+  banner: HomepageBannerData | null;
 }
 
-export function HeroSection({
-  banner,
-  featuredKurtisProduct,
-  featuredSetProduct,
-}: HeroSectionProps) {
-  const leftCardImg =
-    featuredKurtisProduct?.images[0] ||
-    'https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/catalog/editorial/cat-kurtis.jpg';
-  const leftCardAlt =
-    featuredKurtisProduct?.name || 'Elavin Fashion Hub Everyday Pure Cotton Kurti';
-  const leftCardHref = featuredKurtisProduct
-    ? `/products/${featuredKurtisProduct.slug}`
-    : '/category/kurtis';
-
-  const rightCardImg =
-    featuredSetProduct?.images[0] ||
-    'https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/catalog/editorial/cat-kurti-sets.jpg';
-  const rightCardAlt =
-    featuredSetProduct?.name || 'Elavin Fashion Hub Coordinated Kurti Set';
-  const rightCardHref = featuredSetProduct
-    ? `/products/${featuredSetProduct.slug}`
-    : '/category/kurti-sets';
+/**
+ * Premium Editorial Campaign Hero — Elavin Fashion Hub
+ * - Driven exclusively by Admin-managed `banners` in Supabase.
+ * - Zero hardcoded products, prices, counts, size ranges, or fabric claims.
+ * - When no active banner is configured, renders a refined brand-consistent
+ *   editorial hero with warm ivory/cream surfaces and deep burgundy accents.
+ */
+export function HeroSection({ banner }: HeroSectionProps) {
+  const hasBannerImage = Boolean(banner?.imageUrl && banner.imageUrl.trim().length > 0);
+  const headline = banner?.title?.trim() || 'Elavin Fashion Hub';
+  const primaryHref = banner?.destinationUrl?.trim() || '/products';
 
   return (
-    <section className="relative w-full bg-[#F4F1EA] border-b border-[#E8E5DF] text-[#141413]">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* Editorial Copy & Primary Actions */}
-          <div className="lg:col-span-6 space-y-5">
-            <div className="inline-flex items-center gap-2 border border-[#9E8975]/50 bg-[#FBFBF9] px-3 py-1 text-[10px] sm:text-[11px] font-medium tracking-[0.18em] text-[#706E6B] uppercase">
-              <span>Elavin Fashion Hub</span>
-              <span className="text-[#9E8975]" aria-hidden="true">•</span>
-              <span>Kurtis &amp; Kurta Sets</span>
+    <section className="relative w-full overflow-hidden bg-[#F6F2EB] border-b border-[#E5DDD2] text-[#141413]">
+      {/* Subtle architectural accent rule */}
+      <div
+        className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-[#5A1E2B]"
+        aria-hidden="true"
+      />
+
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+        {hasBannerImage && banner ? (
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            {/* Editorial Copy */}
+            <div className="lg:col-span-5 space-y-6 order-2 lg:order-1">
+              <div className="inline-flex items-center gap-2.5 border-b border-[#5A1E2B]/40 pb-1.5 text-[10px] sm:text-[11px] font-medium tracking-[0.24em] text-[#5A1E2B] uppercase">
+                <span>Elavin Fashion Hub</span>
+              </div>
+
+              <h1 className="font-serif text-3xl sm:text-5xl lg:text-[52px] font-normal tracking-tight text-[#141413] leading-[1.08]">
+                {headline}
+              </h1>
+
+              <p className="max-w-md text-sm sm:text-[15px] leading-relaxed text-[#55534E] font-light">
+                Timeless Indian women&apos;s fashion presented with refined tailoring, balanced proportions, and quiet luxury.
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+                <Link
+                  href={primaryHref}
+                  className="inline-flex items-center justify-center gap-2.5 bg-[#5A1E2B] px-8 py-3.5 text-xs font-medium tracking-[0.18em] text-[#FBFBF9] uppercase transition hover:bg-[#141413] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5A1E2B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F2EB]"
+                >
+                  <span>Explore Collection</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+
+                <Link
+                  href="/categories"
+                  className="inline-flex items-center justify-center gap-2 border border-[#141413]/70 bg-transparent px-7 py-3.5 text-xs font-medium tracking-[0.18em] text-[#141413] uppercase transition hover:border-[#141413] hover:bg-[#141413] hover:text-[#FBFBF9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F2EB]"
+                >
+                  <span>Browse Categories</span>
+                </Link>
+              </div>
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-normal tracking-tight text-[#141413] leading-[1.08]">
-              {banner.title || 'Everyday Kurtis & Signature Festive Sets'}
+            {/* Asymmetric Campaign Photography Frame */}
+            <div className="lg:col-span-7 order-1 lg:order-2">
+              <Link
+                href={primaryHref}
+                className="group relative block w-full overflow-hidden border border-[#E5DDD2] bg-[#ECE6DC]"
+                aria-label={banner.altText || headline}
+              >
+                <div className="relative aspect-[4/3] sm:aspect-[16/11] lg:aspect-[5/4] max-h-[540px] w-full">
+                  <Image
+                    src={banner.imageUrl}
+                    alt={banner.altText || headline}
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 58vw"
+                    className="object-contain object-center transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+                  />
+                </div>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          /* Graceful brand-consistent empty hero when no Admin banner is active */
+          <div className="mx-auto max-w-3xl text-center space-y-6 py-4 sm:py-8">
+            <div className="inline-flex items-center gap-3 text-[10px] sm:text-[11px] font-medium tracking-[0.26em] text-[#5A1E2B] uppercase">
+              <span className="h-px w-8 bg-[#5A1E2B]/50" aria-hidden="true" />
+              <span>Women&apos;s Fashion House</span>
+              <span className="h-px w-8 bg-[#5A1E2B]/50" aria-hidden="true" />
+            </div>
+
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-[60px] font-normal tracking-tight text-[#141413] leading-[1.06]">
+              {headline}
             </h1>
 
-            <p className="max-w-lg text-sm sm:text-base leading-relaxed text-[#55534E]">
-              Minimalist women’s ethnic wear tailored across ten focused varieties in breathable Pure Cotton, Cotton Modal, Cambric, Viscose, and Georgette.
+            <p className="mx-auto max-w-xl text-sm sm:text-base leading-relaxed text-[#55534E] font-light">
+              Curated women&apos;s ethnic wear and contemporary silhouettes, thoughtfully presented as each new release arrives in our store.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
               <Link
-                href="/category/kurtis"
-                className="inline-flex items-center justify-center gap-2 bg-[#141413] px-7 py-3.5 text-xs font-medium tracking-[0.16em] text-[#FBFBF9] uppercase transition hover:bg-[#9E8975]"
+                href="/products"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2.5 bg-[#5A1E2B] px-8 py-3.5 text-xs font-medium tracking-[0.18em] text-[#FBFBF9] uppercase transition hover:bg-[#141413] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5A1E2B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F2EB]"
               >
-                <span>Shop Kurtis</span>
+                <span>Browse Catalog</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
 
               <Link
-                href="/category/kurti-sets"
-                className="inline-flex items-center justify-center gap-2 border border-[#141413] bg-[#FBFBF9] px-7 py-3.5 text-xs font-medium tracking-[0.16em] text-[#141413] uppercase transition hover:bg-[#141413] hover:text-[#FBFBF9]"
+                href="/collections"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 border border-[#141413]/70 px-7 py-3.5 text-xs font-medium tracking-[0.18em] text-[#141413] uppercase transition hover:border-[#141413] hover:bg-[#141413] hover:text-[#FBFBF9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F2EB]"
               >
-                <span>Explore Kurta Sets</span>
-              </Link>
-            </div>
-
-            {/* Compact Trust & Navigation Bar */}
-            <div className="pt-4 border-t border-[#E8E5DF] grid grid-cols-3 gap-3 text-left">
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#141413]">
-                  10 Varieties
-                </p>
-                <p className="text-[11px] text-[#706E6B]">5 Kurtis &amp; 5 Sets</p>
-              </div>
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#141413]">
-                  XS to XXL
-                </p>
-                <p className="text-[11px] text-[#706E6B]">Natural Breathable Fabrics</p>
-              </div>
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#141413]">
-                  From ₹399
-                </p>
-                <p className="text-[11px] text-[#706E6B]">GST Inclusive INR</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Balanced Compact Dual-Portrait Lookbook Frame */}
-          <div className="lg:col-span-6">
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              <Link
-                href={leftCardHref}
-                className="group relative block overflow-hidden bg-[#E8E5DF] border border-[#E8E5DF]"
-              >
-                <div className="relative aspect-[3/4] max-h-[410px] w-full">
-                  <Image
-                    src={leftCardImg}
-                    alt={leftCardAlt}
-                    fill
-                    priority
-                    sizes="(max-width: 640px) 46vw, (max-width: 1024px) 44vw, 280px"
-                    className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 text-white">
-                    <p className="text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-white/85">
-                      {featuredKurtisProduct?.varietyName || 'Signature Kurti'}
-                    </p>
-                    <p className="mt-0.5 font-serif text-base sm:text-lg leading-tight line-clamp-1">
-                      {featuredKurtisProduct?.fabric || 'Pure Cotton'}
-                    </p>
-                  </div>
-                </div>
-              </Link>
-
-              <Link
-                href={rightCardHref}
-                className="group relative block overflow-hidden bg-[#E8E5DF] border border-[#E8E5DF] sm:translate-y-4"
-              >
-                <div className="relative aspect-[3/4] max-h-[410px] w-full">
-                  <Image
-                    src={rightCardImg}
-                    alt={rightCardAlt}
-                    fill
-                    priority
-                    sizes="(max-width: 640px) 46vw, (max-width: 1024px) 44vw, 280px"
-                    className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 text-white">
-                    <p className="text-[9px] sm:text-[10px] tracking-[0.16em] uppercase text-white/85">
-                      {featuredSetProduct?.varietyName || 'Coordinated Set'}
-                    </p>
-                    <p className="mt-0.5 font-serif text-base sm:text-lg leading-tight line-clamp-1">
-                      {featuredSetProduct?.fabric || 'Combed Cotton'}
-                    </p>
-                  </div>
-                </div>
+                <span>View Collections</span>
               </Link>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </section>
   );

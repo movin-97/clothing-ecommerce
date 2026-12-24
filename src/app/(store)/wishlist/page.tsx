@@ -4,7 +4,7 @@ import { WishlistClientView } from '../account/wishlist/WishlistClientView';
 
 export const metadata: Metadata = {
   title: 'Saved Wishlist | Elavin Fashion Hub',
-  description: 'Your saved Kurtis and Kurti Sets at Elavin Fashion Hub.',
+  description: 'Your saved Kurtis and Kurta Sets at Elavin Fashion Hub.',
   robots: { index: false, follow: false },
 };
 

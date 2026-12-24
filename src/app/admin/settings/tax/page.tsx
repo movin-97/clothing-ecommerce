@@ -6,9 +6,9 @@
 // ==============================================================================
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Receipt, Building2, FileText, Percent, Save, CheckCircle2 } from 'lucide-react';
+import { Building2, FileText, Percent, Save, AlertTriangle } from 'lucide-react';
 import { AdminPageHeader, ErrorState, InlineAlert } from '@/components/admin';
-import { Button, Input, Spinner } from '@/components/shared';
+import { Button, Input, Textarea, Spinner } from '@/components/shared';
 import {
   PermissionGuard,
   SettingsSubnav,
@@ -17,6 +17,13 @@ import {
   DEFAULT_TAX_SETTINGS,
   type TaxSettings,
 } from '@/features/admin';
+import {
+  GST_STATES,
+  formatGstInvoiceNumber,
+  validateGstStatePair,
+  validateGstin,
+  type GstRegistrationType,
+} from '@/lib/gst/gst-engine';
 
 export default function AdminTaxSettingsPage() {
   const [settings, setSettings] = useState<TaxSettings>(DEFAULT_TAX_SETTINGS);
@@ -61,7 +68,19 @@ export default function AdminTaxSettingsPage() {
     setSuccessMessage(null);
 
     try {
-      await updateStoreSettings<TaxSettings>('tax', settings);
+      const gstinCheck = validateGstin(settings.gstin, settings.stateCode);
+      if (!gstinCheck.valid) {
+        throw new Error(gstinCheck.error || 'Invalid GSTIN.');
+      }
+      const stateCheck = validateGstStatePair(settings.registeredState, settings.stateCode);
+      if (!stateCheck.valid) {
+        throw new Error(stateCheck.error || 'Registered state does not match state code.');
+      }
+      await updateStoreSettings<TaxSettings>('tax', {
+        ...settings,
+        gstin: settings.gstin.trim().toUpperCase(),
+        registrationType: settings.registrationType ?? 'REGULAR',
+      });
       setSuccessMessage('Statutory GST and Rule 46 tax invoice parameters updated successfully.');
     } catch (err: unknown) {
       console.error('[TaxSettingsPage] Save error:', err);
@@ -71,6 +90,14 @@ export default function AdminTaxSettingsPage() {
       setIsSaving(false);
     }
   }, [settings]);
+
+  const liveGstinCheck = validateGstin(settings.gstin, settings.stateCode);
+  const liveStateCheck = validateGstStatePair(settings.registeredState, settings.stateCode);
+  const nextInvPreview = formatGstInvoiceNumber({
+    prefix: settings.invoicePrefix || '',
+    sequenceNumber: Number(settings.nextInvoiceNumber || 1),
+  });
+  const isComposition = (settings.registrationType ?? 'REGULAR') === 'COMPOSITION';
 
   const breadcrumbs = [
     { label: 'Admin', href: '/admin' },
@@ -135,11 +162,33 @@ export default function AdminTaxSettingsPage() {
                 <h2 className="font-serif text-lg text-[#141413]">Corporate GST Registration</h2>
               </div>
 
+              {(!liveGstinCheck.valid || !liveStateCheck.valid) && (
+                <InlineAlert variant="warning" title="Action Required: Verify GST Registration Details">
+                  <ul className="list-disc pl-4 space-y-0.5 text-xs">
+                    {!liveGstinCheck.valid && <li>{liveGstinCheck.error}</li>}
+                    {!liveStateCheck.valid && <li>{liveStateCheck.error}</li>}
+                  </ul>
+                </InlineAlert>
+              )}
+
+              {isComposition && (
+                <div className="flex items-start gap-2.5 p-3.5 bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700" />
+                  <div>
+                    <p className="font-semibold">Composition Scheme Restriction Warning</p>
+                    <p className="mt-0.5 leading-relaxed">
+                      Under GST law, Composition Scheme taxpayers generally cannot make inter-state outward supplies of goods or collect GST separately on a Tax Invoice. Because this store ships across India, confirm eligibility with your accountant before issuing invoices under Composition Scheme.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Input
-                  label="Registered GSTIN (15 Digits)"
+                  label="Registered GSTIN (15 Characters)"
                   value={settings.gstin}
                   onChange={(e) => handleFieldChange('gstin', e.target.value.toUpperCase())}
+                  maxLength={15}
                   required
                 />
                 <Input
@@ -150,20 +199,79 @@ export default function AdminTaxSettingsPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1.5">
+                    Registered State (Official GST List)
+                  </label>
+                  <select
+                    value={settings.stateCode.padStart(2, '0')}
+                    onChange={(e) => {
+                      const code = e.target.value;
+                      const entry = GST_STATES.find((s) => s.code === code);
+                      setSettings((prev) => ({
+                        ...prev,
+                        stateCode: code,
+                        registeredState: entry ? entry.name : prev.registeredState,
+                      }));
+                      setSuccessMessage(null);
+                    }}
+                    className="w-full h-10 px-3 border border-[#E8E5DF] bg-white text-xs text-[#141413] focus:outline-hidden focus:border-[#141413]"
+                  >
+                    {GST_STATES.map((s) => (
+                      <option key={s.code} value={s.code}>
+                        {s.code} — {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <Input
-                  label="Jurisdictional State"
-                  value={settings.registeredState}
-                  onChange={(e) => handleFieldChange('registeredState', e.target.value)}
+                  label="State Jurisdictional Code"
+                  value={settings.stateCode}
+                  onChange={(e) => handleFieldChange('stateCode', e.target.value.replace(/\D/g, '').slice(0, 2))}
                   required
                 />
+
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1.5">
+                    GST Registration Type
+                  </label>
+                  <select
+                    value={settings.registrationType ?? 'REGULAR'}
+                    onChange={(e) =>
+                      handleFieldChange('registrationType', e.target.value as GstRegistrationType)
+                    }
+                    className="w-full h-10 px-3 border border-[#E8E5DF] bg-white text-xs text-[#141413] focus:outline-hidden focus:border-[#141413]"
+                  >
+                    <option value="REGULAR">Regular Taxpayer</option>
+                    <option value="COMPOSITION">Composition Scheme</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
                 <Input
-                  label="State Jurisdictional Code (e.g. 27 for MH)"
-                  value={settings.stateCode}
-                  onChange={(e) => handleFieldChange('stateCode', e.target.value)}
-                  required
+                  label="Invoice Display Business / Trade Name (Optional)"
+                  placeholder="Defaults to Store Name from General Settings"
+                  value={settings.invoiceDisplayName ?? ''}
+                  onChange={(e) => handleFieldChange('invoiceDisplayName', e.target.value)}
+                />
+                <Input
+                  label="Active Financial Year"
+                  placeholder="2026-27"
+                  value={settings.financialYear ?? '2026-27'}
+                  onChange={(e) => handleFieldChange('financialYear', e.target.value)}
                 />
               </div>
+
+              <Textarea
+                label="Invoice Business Address Override (Optional)"
+                placeholder="Leave blank to use Registered Business Address from General Settings"
+                value={settings.invoiceBusinessAddress ?? ''}
+                onChange={(e) => handleFieldChange('invoiceBusinessAddress', e.target.value)}
+                rows={2}
+              />
             </div>
 
             {/* Section 2: Rule 46 Tax Invoice Numbering Sequence */}
@@ -204,11 +312,18 @@ export default function AdminTaxSettingsPage() {
                 />
               </div>
 
-              <div className="p-3 bg-[#FBFBF9] border border-[#E8E5DF] rounded-xs text-xs flex items-center justify-between">
-                <span className="text-[#706E6B]">Preview of next generated tax invoice:</span>
-                <span className="font-mono font-bold text-[#141413]">
-                  {settings.invoicePrefix}{String(settings.nextInvoiceNumber).padStart(6, '0')}
-                </span>
+              <div className="p-3 bg-[#FBFBF9] border border-[#E8E5DF] rounded-xs text-xs space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#706E6B]">Preview of next generated tax invoice:</span>
+                  <span className="font-mono font-bold text-[#141413]">
+                    {nextInvPreview.invoiceNumber} ({nextInvPreview.invoiceNumber.length}/16 chars)
+                  </span>
+                </div>
+                {!nextInvPreview.validLength && (
+                  <p className="text-amber-700 font-medium">
+                    Warning: GST Rule 46 limits invoice numbers to a maximum of 16 characters. Shorten the prefix.
+                  </p>
+                )}
               </div>
             </div>
 

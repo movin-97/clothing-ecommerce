@@ -17,7 +17,7 @@ export function Footer() {
             {(logoUrl || storeName) && (
               <div className="flex items-center gap-4">
                 {logoUrl ? (
-                  <div className="relative h-14 w-auto min-w-[56px] max-w-[200px] sm:h-16 sm:min-w-[64px] sm:max-w-[220px] shrink-0 overflow-hidden rounded-xs bg-white border border-[#E8E5DF] px-1.5 py-1">
+                  <div className="relative h-14 w-auto min-w-[56px] max-w-[200px] sm:h-16 sm:min-w-[64px] sm:max-w-[220px] shrink-0 overflow-hidden">
                     <Image
                       src={logoUrl}
                       alt={storeName || 'Store logo'}
@@ -39,7 +39,7 @@ export function Footer() {
 
             <p className="max-w-md text-xs leading-relaxed text-[#55534E]">
               {tagline ||
-                'Exclusive women’s Kurtis and coordinated Kurti Sets crafted in pure cotton, cotton modal, cambric, viscose, and lightweight georgette.'}
+                'Exclusive women’s Kurtis and coordinated Kurta Sets crafted in pure cotton, cotton modal, cambric, viscose, and lightweight georgette.'}
             </p>
 
             <div className="space-y-1 text-xs text-[#55534E]">
@@ -72,7 +72,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/category/kurti-sets" className="inline-block py-1 hover:text-[#141413] transition">
+                <Link href="/category/kurta-sets" className="inline-block py-1 hover:text-[#141413] transition">
                   Kurta Sets
                 </Link>
               </li>

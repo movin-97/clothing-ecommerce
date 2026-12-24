@@ -6,6 +6,7 @@ import { getSupabaseAdminClient } from '@/lib/supabase/admin';
 import { getPublicServerClient } from '@/lib/supabase/public-server';
 import type { IndiaStateShippingRate } from '@/lib/shipping/india-shipping';
 import { normalizeGlobalPriceAdjustment } from '@/lib/pricing/global-price-adjustment';
+import { normalizePromoBarSettings } from '@/lib/storefront/promo-bar';
 import {
   DEFAULT_PUBLIC_BUSINESS_SETTINGS,
   type PublicBusinessSettings,
@@ -129,6 +130,7 @@ export const getPublicBusinessSettings = cache(async function getPublicBusinessS
     const general = byKey.get('general') ?? {};
     const shipping = byKey.get('shipping') ?? {};
     const tax = byKey.get('tax') ?? {};
+    const promo = normalizePromoBarSettings(general);
 
     return {
       storeName: asPreservedString(
@@ -187,6 +189,12 @@ export const getPublicBusinessSettings = cache(async function getPublicBusinessS
       globalPriceAdjustmentPercent: normalizeGlobalPriceAdjustment(
         general.globalPriceAdjustmentPercent
       ),
+      promoBarEnabled: promo.enabled,
+      promoBarMessage: promo.message,
+      promoBarCtaLabel: promo.ctaLabel,
+      promoBarCtaUrl: promo.ctaUrl,
+      promoBarBgColor: promo.bgColor,
+      promoBarTextColor: promo.textColor,
     };
   } catch {
     return DEFAULT_PUBLIC_BUSINESS_SETTINGS;

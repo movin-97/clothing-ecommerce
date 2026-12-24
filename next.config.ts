@@ -28,6 +28,26 @@ const nextConfig: NextConfig = {
     cpus: 4,
     staticGenerationMaxConcurrency: 4,
   },
+  turbopack: {
+    resolveAlias: {
+      exceljs: 'exceljs/dist/exceljs.min.js',
+    },
+  },
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        exceljs: 'exceljs/dist/exceljs.min.js',
+      };
+    } else {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        exceljs: 'exceljs/dist/exceljs.min.js',
+        '@aws-sdk/client-s3': false,
+      };
+    }
+    return config;
+  },
   async headers() {
     const baselineSecurityHeaders = [
       {
@@ -126,6 +146,20 @@ const nextConfig: NextConfig = {
       {
         source: '/checkout/:path*',
         headers: privateNoIndexHeaders,
+      },
+    ];
+  },
+  async redirects() {
+    return [
+      {
+        source: '/category/kurti-sets',
+        destination: '/category/kurta-sets',
+        permanent: true,
+      },
+      {
+        source: '/collections/kurti-sets',
+        destination: '/collections/kurta-sets',
+        permanent: true,
       },
     ];
   },

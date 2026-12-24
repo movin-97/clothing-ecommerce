@@ -22,6 +22,8 @@ type TabId = (typeof TABS)[number]['id'];
 export function NewArrivalsShowcase({ products }: NewArrivalsShowcaseProps) {
   const [activeTab, setActiveTab] = useState<TabId>('all');
 
+  if (products.length === 0) return null;
+
   const newPool = products.filter((p) => p.isNew || (p.tags || []).includes('new-arrivals'));
   const basePool = newPool.length >= 4 ? newPool : products;
 

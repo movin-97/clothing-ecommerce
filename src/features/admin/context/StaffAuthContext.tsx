@@ -12,8 +12,10 @@ import {
   canAccessAdminRoute,
   getFirstPermittedAdminRoute,
   hasStrictPermission,
+  resolveEffectivePermissions,
   type RouteAccessDecision,
   type StaffAccessIdentity,
+  type StaffRoleRowLike,
 } from '@/lib/rbac/admin-permissions';
 import type { StaffRole, Permission } from '@/types';
 
@@ -22,6 +24,8 @@ export interface StaffUserProfile {
   email: string;
   displayName: string;
   role: StaffRole;
+  customRoleId?: string | null;
+  customRoleName?: string | null;
   permissions: Permission[];
 }
 
@@ -56,7 +60,7 @@ export const StaffAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     try {
       const { data, error } = await supabase
         .from('staff_roles')
-        .select('role, permissions, is_active')
+        .select('role, permissions, is_active, custom_role_id, custom_roles ( id, name, role_key, permissions, is_active )')
         .eq('user_id', userId)
         .maybeSingle();
 
@@ -71,16 +75,16 @@ export const StaffAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return;
       }
 
-      const permissions = Array.isArray(data.permissions)
-        ? (data.permissions as Permission[])
-        : [];
+      const resolved = resolveEffectivePermissions(data as StaffRoleRowLike);
 
       setStaffUser({
         id: userId,
         email,
         displayName: displayName || email.split('@')[0],
         role: data.role as StaffRole,
-        permissions,
+        customRoleId: resolved.customRoleId,
+        customRoleName: resolved.customRoleName,
+        permissions: resolved.permissions,
       });
     } catch (err) {
       console.warn('[StaffAuth] Error fetching staff permissions:', err);

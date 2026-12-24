@@ -46,6 +46,7 @@ import {
   ColorWiseGalleryEditor,
   type EditableProductColor,
 } from '@/features/admin/components/ColorWiseGalleryEditor';
+import { PlacementTagSelector } from '@/features/admin/components/PlacementTagSelector';
 import { SectionErrorBoundary } from '@/components/admin/SectionErrorBoundary';
 
 const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -84,13 +85,16 @@ export default function AdminNewProductPage() {
   const [collectionSlug, setCollectionSlug] = useState('');
   const [collectionSlugs, setCollectionSlugs] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
-  const [newTagInput, setNewTagInput] = useState('');
   const [weightGrams, setWeightGrams] = useState<number>(500);
 
   // Financials
   const [basePrice, setBasePrice] = useState<string>('');
   const [originalPrice, setOriginalPrice] = useState<string>('');
   const [gstRate, setGstRate] = useState<number>(12);
+  const [hsnCode, setHsnCode] = useState<string>('');
+  const [gstDescription, setGstDescription] = useState<string>('');
+  const [uqc, setUqc] = useState<string>('PCS');
+  const [cessRate, setCessRate] = useState<number>(0);
 
   // Category Specification
   const [customCategory, setCustomCategory] = useState<string>('');
@@ -357,6 +361,10 @@ export default function AdminNewProductPage() {
       basePrice: numBasePrice,
       originalPrice: originalPrice ? Number(originalPrice) : undefined,
       gstRate,
+      hsnCode: hsnCode.trim() || undefined,
+      gstDescription: gstDescription.trim() || undefined,
+      uqc: uqc.trim() || 'PCS',
+      cessRate: Number.isFinite(cessRate) ? cessRate : 0,
       primaryImage: primaryImage.trim(),
       galleryImages,
       colors,
@@ -630,6 +638,74 @@ export default function AdminNewProductPage() {
                   <span className="absolute right-3 top-2.5 text-xs text-[#706E6B] font-medium">%</span>
                 </div>
                 <p className="text-[10px] text-[#706E6B] mt-1">Configured per garment.</p>
+              </div>
+            </div>
+
+            {/* GST Invoice Classification Fields (HSN / UQC / Description / Cess) */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-2 border-t border-[#E8E5DF]">
+              <div>
+                <label htmlFor="product-hsn-code" className="block text-[11px] font-medium uppercase tracking-wider text-[#141413] mb-1.5">
+                  HSN Code (4/6/8 digits)
+                </label>
+                <input
+                  id="product-hsn-code"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={8}
+                  value={hsnCode}
+                  onChange={(e) => setHsnCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                  placeholder="e.g. 6211"
+                  className="w-full text-xs border border-[#E8E5DF] bg-white px-3 py-2.5 text-[#141413] font-mono focus:border-[#141413] focus:outline-none"
+                />
+                <p className="text-[10px] text-[#706E6B] mt-1">Required for final GST tax invoice.</p>
+              </div>
+              <div>
+                <label htmlFor="product-uqc" className="block text-[11px] font-medium uppercase tracking-wider text-[#141413] mb-1.5">
+                  Unit / UQC
+                </label>
+                <select
+                  id="product-uqc"
+                  value={uqc}
+                  onChange={(e) => setUqc(e.target.value)}
+                  className="w-full text-xs border border-[#E8E5DF] bg-white px-3 py-2.5 text-[#141413] focus:border-[#141413] focus:outline-none"
+                >
+                  <option value="PCS">PCS — Pieces</option>
+                  <option value="NOS">NOS — Numbers</option>
+                  <option value="SET">SET — Sets</option>
+                  <option value="PRS">PRS — Pairs</option>
+                  <option value="MTR">MTR — Metres</option>
+                  <option value="BOX">BOX — Boxes</option>
+                  <option value="OTH">OTH — Others</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="product-cess-rate" className="block text-[11px] font-medium uppercase tracking-wider text-[#141413] mb-1.5">
+                  Cess Rate (%)
+                </label>
+                <input
+                  id="product-cess-rate"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={cessRate}
+                  onChange={(e) => setCessRate(Number(e.target.value) || 0)}
+                  placeholder="0"
+                  className="w-full text-xs border border-[#E8E5DF] bg-white px-3 py-2.5 text-[#141413] focus:border-[#141413] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="product-gst-desc" className="block text-[11px] font-medium uppercase tracking-wider text-[#141413] mb-1.5">
+                  GST Invoice Description
+                </label>
+                <input
+                  id="product-gst-desc"
+                  type="text"
+                  value={gstDescription}
+                  onChange={(e) => setGstDescription(e.target.value)}
+                  placeholder="Optional override for invoice"
+                  className="w-full text-xs border border-[#E8E5DF] bg-white px-3 py-2.5 text-[#141413] focus:border-[#141413] focus:outline-none"
+                />
               </div>
             </div>
 
@@ -985,56 +1061,7 @@ export default function AdminNewProductPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-medium uppercase tracking-wider text-[#141413] mb-1.5">
-                  Placement Tags
-                </label>
-                <div className="flex flex-wrap gap-1.5 mb-2">
-                  {['new-arrivals', 'kurtis', 'kurti-sets', 'featured', 'best-seller'].map((tag) => {
-                    const active = tags.includes(tag);
-                    return (
-                      <button
-                        key={tag}
-                        type="button"
-                        onClick={() =>
-                          setTags((prev) =>
-                            prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
-                          )
-                        }
-                        className={`px-2 py-1 text-[10px] font-mono border cursor-pointer ${
-                          active
-                            ? 'border-[#141413] bg-[#141413] text-white'
-                            : 'border-[#E8E5DF] bg-[#FBFBF9] text-[#55534E]'
-                        }`}
-                      >
-                        {tag}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={newTagInput}
-                    onChange={(e) => setNewTagInput(e.target.value)}
-                    placeholder="Add custom tag..."
-                    className="flex-1 text-xs border border-[#E8E5DF] px-2.5 py-1.5"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const clean = newTagInput.toLowerCase().trim().replace(/\s+/g, '-');
-                      if (clean && !tags.includes(clean)) {
-                        setTags((prev) => [...prev, clean]);
-                      }
-                      setNewTagInput('');
-                    }}
-                    className="px-2.5 py-1.5 border border-[#E8E5DF] text-xs font-medium bg-[#F4F1EA] cursor-pointer"
-                  >
-                    Add
-                  </button>
-                </div>
-              </div>
+              <PlacementTagSelector selectedTags={tags} onChange={setTags} />
 
               <div>
                 <label className="block text-[11px] font-medium uppercase tracking-wider text-[#141413] mb-1.5">

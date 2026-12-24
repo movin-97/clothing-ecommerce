@@ -11,4 +11,5 @@ export * from './DataTable';
 export * from './DataTableToolbar';
 export * from './AdminSidebar';
 export * from './AdminTopbar';
+export * from './AdminDateRangeFilter';
 

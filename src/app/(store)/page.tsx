@@ -21,36 +21,22 @@ export default async function HomePage() {
     (v) => v.categorySlug.toLowerCase() === 'kurti-sets'
   );
 
-  const featuredKurti =
-    products.find((p) => p.slug === 'printed-straight-kurti-pure-cotton') ??
-    products.find((p) => p.categoryId.toLowerCase() === 'kurtis' && p.isFeatured) ??
-    products.find((p) => p.categoryId.toLowerCase() === 'kurtis');
-
-  const featuredSet =
-    products.find((p) => p.slug === 'straight-kurta-pant-set-combed-cotton') ??
-    products.find((p) => p.categoryId.toLowerCase() === 'kurti-sets' && p.isFeatured) ??
-    products.find((p) => p.categoryId.toLowerCase() === 'kurti-sets');
-
   return (
     <div className="flex flex-col w-full bg-[#FBFBF9]">
-      {/* 1. Premium Split Editorial Hero */}
-      <HeroSection
-        banner={banner}
-        featuredKurtisProduct={featuredKurti}
-        featuredSetProduct={featuredSet}
-      />
+      {/* 1. Premium Editorial Campaign Hero (Admin-managed banners only) */}
+      <HeroSection banner={banner} />
 
-      {/* 2. Shop by Category — Kurtis & Kurti Sets */}
+      {/* 2. Shop by Category (hidden automatically when empty) */}
       <ShopByCategorySection categories={categories} products={products} />
 
-      {/* 3. New Arrivals */}
+      {/* 3. New Arrivals (hidden automatically when empty) */}
       <NewArrivalsShowcase products={products} />
 
-      {/* 4. Featured Kurti Varieties */}
+      {/* 4. Featured Kurti Varieties (hidden automatically when empty) */}
       <VarietyShowcaseSection
         eyebrow="Kurtis Collection"
         title="Featured Kurti Varieties"
-        subtitle="Explore Printed Straight, Chikankari, A-Line, Short, and Anarkali Kurtis in breathable cotton and cotton modal weaves."
+        subtitle="Explore our published Kurti silhouettes directly from the catalog."
         exploreHref="/category/kurtis"
         exploreLabel="Explore All Kurtis"
         varieties={kurtiVarieties}
@@ -58,22 +44,22 @@ export default async function HomePage() {
         surfaceTone="sand"
       />
 
-      {/* 5. Featured Kurta Sets Varieties */}
+      {/* 5. Featured Kurta Sets Varieties (hidden automatically when empty) */}
       <VarietyShowcaseSection
         eyebrow="Coordinated Ensembles"
         title="Featured Kurta Sets Varieties"
-        subtitle="Discover Straight Kurta + Pant, Palazzo, Anarkali, Embroidered 3-Piece, and Festive Sharara sets tailored for effortless styling."
-        exploreHref="/category/kurti-sets"
+        subtitle="Explore our published coordinated Kurta Set ensembles directly from the catalog."
+        exploreHref="/category/kurta-sets"
         exploreLabel="Explore All Kurta Sets"
         varieties={kurtiSetVarieties}
         products={products}
         surfaceTone="ivory"
       />
 
-      {/* 6. Curated Collections & Live Campaign */}
+      {/* 6. Curated Collections & Live Campaign (hidden automatically when empty) */}
       <CuratedCollectionsSection collections={collections} campaign={campaign} />
 
-      {/* 7. Selected Product Showcase */}
+      {/* 7. Selected Product Showcase (hidden automatically when empty) */}
       <SelectedProductShowcase products={products} />
 
       {/* 8. Brand & Quality Story */}

@@ -11,6 +11,7 @@
     "strict": true,
     "noImplicitAny": true,
     "strictNullChecks": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true,
     "esModuleInterop": true,
     "module": "esnext",

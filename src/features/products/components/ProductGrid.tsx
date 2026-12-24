@@ -22,7 +22,8 @@ interface ProductGridProps {
 
 const CATEGORY_NAMES: Record<string, string> = {
   kurtis: 'Kurtis',
-  'kurti-sets': 'Kurti Sets',
+  'kurta-sets': 'Kurta Sets',
+  'kurti-sets': 'Kurta Sets',
   others: 'Others',
 };
 

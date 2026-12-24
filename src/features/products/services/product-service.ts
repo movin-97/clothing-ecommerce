@@ -93,189 +93,11 @@ export async function getActiveGlobalPriceAdjustmentPercent(): Promise<number> {
   return 0;
 }
 
-const STORAGE_BASE =
-  'https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/catalog';
-
-export const FALLBACK_CATEGORIES: CatalogCategory[] = [
-  {
-    id: 'cat-kurtis',
-    slug: 'kurtis',
-    name: 'Kurtis',
-    headline: '5 Essential Everyday & Craft Silhouettes',
-    description:
-      'Printed Straight, Chikankari, A-Line, Short, and Anarkali Kurtis in breathable cotton and cotton modal weaves.',
-    heroImage: `${STORAGE_BASE}/editorial/cat-kurtis.jpg`,
-    isActive: true,
-    displayOrder: 1,
-  },
-  {
-    id: 'cat-kurti-sets',
-    slug: 'kurti-sets',
-    name: 'Kurta Sets',
-    headline: '5 Coordinated Kurta Ensembles',
-    description:
-      'Coordinated Straight Kurta + Pant, Palazzo, Anarkali, Embroidered 3-Piece, and Sharara Kurta Sets.',
-    heroImage: `${STORAGE_BASE}/editorial/cat-kurti-sets.jpg`,
-    isActive: true,
-    displayOrder: 2,
-  },
-];
-
-export const FALLBACK_COLLECTIONS: CatalogCollection[] = [
-  {
-    id: 'coll-kurtis',
-    slug: 'kurtis',
-    name: 'Kurtis',
-    title: 'Kurtis',
-    subtitle: '5 Essential Everyday & Craft Silhouettes',
-    editorialNarrative:
-      'Standalone kurtis curated across Printed Straight, Lucknowi Chikankari, A-Line Cambric, Short Cotton, and Anarkali cuts.',
-    bannerImage: `${STORAGE_BASE}/editorial/cat-kurtis.jpg`,
-    isActive: true,
-    season: 'All-Season Wardrobe',
-    displayOrder: 1,
-  },
-  {
-    id: 'coll-kurti-sets',
-    slug: 'kurti-sets',
-    name: 'Kurta Sets',
-    title: 'Kurta Sets',
-    subtitle: '5 Coordinated Kurta Ensembles',
-    editorialNarrative:
-      'Matching kurta sets spanning Straight Kurta + Pant, Kurta + Palazzo, Anarkali, Embroidered 3-Piece, and Festive Sharara sets.',
-    bannerImage: `${STORAGE_BASE}/editorial/cat-kurti-sets.jpg`,
-    isActive: true,
-    season: 'All-Season & Festive',
-    displayOrder: 2,
-  },
-];
-
-export const FALLBACK_PRODUCTS: CatalogProduct[] = [
-  {
-    id: 'fallback-printed-straight-kurti',
-    slug: 'printed-straight-kurti',
-    sku: 'KR-STR-01',
-    name: 'Printed Straight Kurti',
-    brandId: 'elavin-fashion-hub',
-    categoryId: 'kurtis',
-    categoryName: 'Kurtis',
-    varietySlug: 'printed-straight-kurti',
-    varietyName: 'Printed Straight Kurti',
-    fabric: 'Pure Cotton',
-    collectionIds: ['kurtis'],
-    tags: ['kurtis', 'printed-straight-kurti', 'new-arrivals'],
-    basePrice: 599,
-    originalPrice: 799,
-    gstRate: 5,
-    weightGrams: 350,
-    status: 'PUBLISHED',
-    isArchived: false,
-    isFeatured: true,
-    isTrending: true,
-    isNew: true,
-    images: [
-      `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-1.jpg`,
-      `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-2.jpg`,
-      `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-3.jpg`,
-      `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-4.jpg`,
-      `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-5.jpg`,
-    ],
-    colorName: 'Indigo Blue',
-    colorHex: '#243B6B',
-    colors: [
-      {
-        name: 'Indigo Blue',
-        hex: '#243B6B',
-        sku: 'ELV-KRT-PSK-IND',
-        sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
-        images: [
-          `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-1.jpg`,
-          `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-2.jpg`,
-          `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-3.jpg`,
-          `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-4.jpg`,
-          `${STORAGE_BASE}/kurtis/printed-straight-kurti/indigo-blue/view-5.jpg`,
-        ],
-        inStock: true,
-      },
-    ],
-    availableSizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
-    stockStatus: 'IN_STOCK',
-    totalStock: 25,
-    rating: 0,
-    reviewCount: 0,
-    description:
-      'Breathable Pure Cotton printed straight kurti tailored for everyday comfort across office, college, and daily wear.',
-    details: {
-      fabric: 'Pure Cotton',
-      care: 'Gentle machine wash cold',
-      origin: 'Handcrafted in India (Sample Demo Catalog)',
-    },
-    createdAt: '2026-11-27T00:00:00.000Z',
-    updatedAt: '2026-11-27T00:00:00.000Z',
-  },
-  {
-    id: 'fallback-straight-kurta-pant-set',
-    slug: 'straight-kurta-pant-set',
-    sku: 'KS-STP-01',
-    name: 'Straight Kurta + Pant Set',
-    brandId: 'elavin-fashion-hub',
-    categoryId: 'kurti-sets',
-    categoryName: 'Kurti Sets',
-    varietySlug: 'straight-kurta-pant-set',
-    varietyName: 'Straight Kurta + Pant Set',
-    fabric: 'Pure Cotton',
-    collectionIds: ['kurti-sets'],
-    tags: ['kurti-sets', 'straight-kurta-pant-set', 'new-arrivals'],
-    basePrice: 1199,
-    originalPrice: 1499,
-    gstRate: 12,
-    weightGrams: 550,
-    status: 'PUBLISHED',
-    isArchived: false,
-    isFeatured: true,
-    isTrending: true,
-    isNew: true,
-    images: [
-      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-1.jpg`,
-      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-2.jpg`,
-      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-3.jpg`,
-      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-4.jpg`,
-      `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-5.jpg`,
-    ],
-    colorName: 'Midnight Navy',
-    colorHex: '#1E2C4A',
-    colors: [
-      {
-        name: 'Midnight Navy',
-        hex: '#1E2C4A',
-        sku: 'ELV-SET-SKP-NVY',
-        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
-        images: [
-          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-1.jpg`,
-          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-2.jpg`,
-          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-3.jpg`,
-          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-4.jpg`,
-          `${STORAGE_BASE}/kurti-sets/straight-kurta-pant-set/midnight-navy/view-5.jpg`,
-        ],
-        inStock: true,
-      },
-    ],
-    availableSizes: ['S', 'M', 'L', 'XL', 'XXL'],
-    stockStatus: 'IN_STOCK',
-    totalStock: 25,
-    rating: 0,
-    reviewCount: 0,
-    description:
-      'Pure Cotton straight kurta paired with matching tapered trousers, tailored for smart everyday and workwear dressing.',
-    details: {
-      fabric: 'Pure Cotton',
-      care: 'Gentle machine wash cold',
-      origin: 'Handcrafted in India (Sample Demo Catalog)',
-    },
-    createdAt: '2026-11-27T00:00:00.000Z',
-    updatedAt: '2026-11-27T00:00:00.000Z',
-  },
-];
+// Hardcoded demo catalog removed: Admin Dashboard / Supabase is the sole source of truth.
+// Kept as empty arrays strictly to preserve existing module export signatures.
+export const FALLBACK_CATEGORIES: CatalogCategory[] = [];
+export const FALLBACK_COLLECTIONS: CatalogCollection[] = [];
+export const FALLBACK_PRODUCTS: CatalogProduct[] = [];
 
 // ------------------------------------------------------------------------------
 // Product Repository Helpers
@@ -493,7 +315,7 @@ export function mapDbRowToCatalogProduct(
       ? rowImages
       : firstColor?.images && firstColor.images.length > 0
         ? firstColor.images
-        : [`${STORAGE_BASE}/editorial/cat-kurtis.jpg`];
+        : [];
 
   const sizes = parseSizesArray(
     Array.isArray(row.sizes) && row.sizes.length > 0 ? row.sizes : row.available_sizes
@@ -544,7 +366,7 @@ export function mapDbRowToCatalogProduct(
     typeof row.category_name === 'string' && row.category_name.trim()
       ? row.category_name.trim()
       : categorySlug === 'kurti-sets'
-        ? 'Kurti Sets'
+        ? 'Kurta Sets'
         : categorySlug === 'kurtis'
           ? 'Kurtis'
           : categorySlug.replace(/-/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
@@ -992,9 +814,7 @@ export async function getCategoryBySlug(slug: string): Promise<CatalogCategory |
           headline: String(data.description || 'Elavin Fashion Hub Curated Silhouettes'),
           description: String(data.description || ''),
           heroImage:
-            typeof data.image === 'string' && data.image.trim()
-              ? data.image
-              : `${STORAGE_BASE}/editorial/cat-kurtis.jpg`,
+            typeof data.image === 'string' && data.image.trim() ? data.image : '',
           isActive: data.is_active ?? true,
           displayOrder: Number(data.sort_order ?? 0),
         };
@@ -1029,9 +849,7 @@ export async function getCollectionBySlug(slug: string): Promise<CatalogCollecti
           season: String(data.accent_tag || data.season || 'All-Season'),
           editorialNarrative: String(data.editorial_narrative || data.description || ''),
           bannerImage:
-            typeof data.hero_image === 'string' && data.hero_image.trim()
-              ? data.hero_image
-              : `${STORAGE_BASE}/editorial/cat-kurtis.jpg`,
+            typeof data.hero_image === 'string' && data.hero_image.trim() ? data.hero_image : '',
           isActive: data.is_active ?? true,
           displayOrder: Number(data.sort_order ?? 0),
         };
@@ -1064,9 +882,7 @@ export async function getAllCategories(): Promise<CatalogCategory[]> {
           headline: String(c.description || 'Elavin Fashion Hub Signature'),
           description: String(c.description || ''),
           heroImage:
-            typeof c.image === 'string' && c.image.trim()
-              ? c.image
-              : `${STORAGE_BASE}/editorial/cat-kurtis.jpg`,
+            typeof c.image === 'string' && c.image.trim() ? c.image : '',
           isActive: c.is_active ?? true,
           displayOrder: Number(c.sort_order ?? 0),
         }));
@@ -1100,9 +916,7 @@ export async function getAllCollections(): Promise<CatalogCollection[]> {
           season: String(c.accent_tag || c.season || 'Signature Edit'),
           editorialNarrative: String(c.editorial_narrative || c.description || ''),
           bannerImage:
-            typeof c.hero_image === 'string' && c.hero_image.trim()
-              ? c.hero_image
-              : `${STORAGE_BASE}/editorial/cat-kurtis.jpg`,
+            typeof c.hero_image === 'string' && c.hero_image.trim() ? c.hero_image : '',
           isActive: c.is_active ?? true,
           displayOrder: 0,
         }));

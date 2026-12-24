@@ -60,9 +60,7 @@ export function VarietyShowcaseSection({
                 p.varietySlug?.toLowerCase() === variety.slug.toLowerCase() ||
                 (p.tags || []).includes(variety.slug.toLowerCase())
             );
-            const cardImage =
-              matchedProduct?.images[0] ||
-              'https://oiagnrfirvhvvjzlnvbo.supabase.co/storage/v1/object/public/product-media/catalog/editorial/cat-kurtis.jpg';
+            const cardImage = matchedProduct?.images[0] || '';
             const cardHref = matchedProduct
               ? `/products/${matchedProduct.slug}`
               : `/category/${variety.categorySlug}?variety=${variety.slug}`;
@@ -77,13 +75,19 @@ export function VarietyShowcaseSection({
                 className={`group flex flex-col border border-[#E8E5DF] ${cardBgClass} transition hover:border-[#9E8975]`}
               >
                 <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#E8E5DF]">
-                  <Image
-                    src={cardImage}
-                    alt={`${variety.name} — ${variety.fabric}`}
-                    fill
-                    sizes="(max-width: 640px) 48vw, (max-width: 1024px) 31vw, 240px"
-                    className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
-                  />
+                  {cardImage ? (
+                    <Image
+                      src={cardImage}
+                      alt={`${variety.name} — ${variety.fabric}`}
+                      fill
+                      sizes="(max-width: 640px) 48vw, (max-width: 1024px) 31vw, 240px"
+                      className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="h-full w-full flex items-center justify-center bg-[#F4F1EA] text-[10px] uppercase tracking-widest text-[#9E8975] px-2 text-center">
+                      {variety.name}
+                    </div>
+                  )}
                 </div>
                 <div className="p-3 flex flex-1 flex-col justify-between gap-1.5">
                   <div>

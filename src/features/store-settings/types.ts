@@ -23,6 +23,12 @@ export interface PublicBusinessSettings {
   defaultGstRate: number;
   pricesIncludeTax: boolean;
   globalPriceAdjustmentPercent: number;
+  promoBarEnabled: boolean;
+  promoBarMessage: string;
+  promoBarCtaLabel: string;
+  promoBarCtaUrl: string;
+  promoBarBgColor: string;
+  promoBarTextColor: string;
 }
 
 export const DEFAULT_PUBLIC_BUSINESS_SETTINGS: PublicBusinessSettings = {
@@ -46,4 +52,10 @@ export const DEFAULT_PUBLIC_BUSINESS_SETTINGS: PublicBusinessSettings = {
   defaultGstRate: 0.12,
   pricesIncludeTax: true,
   globalPriceAdjustmentPercent: 0,
+  promoBarEnabled: false,
+  promoBarMessage: '',
+  promoBarCtaLabel: '',
+  promoBarCtaUrl: '',
+  promoBarBgColor: '#141413',
+  promoBarTextColor: '#FBFBF9',
 };

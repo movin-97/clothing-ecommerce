@@ -78,6 +78,125 @@ export const KNOWN_PERMISSIONS: ReadonlySet<string> = new Set<Permission>([
   'AUDIT_LOG_VIEW',
 ]);
 
+/**
+ * Permissions that are strictly reserved for SuperAdmin / built-in governance
+ * and can NEVER be assigned to a dynamic custom role (defense-in-depth).
+ */
+export const PROTECTED_CUSTOM_ROLE_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>([
+  'ROLE_MANAGE',
+  'STAFF_UPDATE_ROLE',
+]);
+
+/** Reserved system role names/keys that custom roles may not reuse */
+export const RESERVED_SYSTEM_ROLE_NAMES: ReadonlySet<string> = new Set<string>([
+  'superadmin', 'super admin', 'super administrator',
+  'productmanager', 'product manager',
+  'inventorymanager', 'inventory manager',
+  'ordermanager', 'order manager',
+  'financemanager', 'finance manager',
+  'marketingmanager', 'marketing manager',
+  'procurementmanager', 'procurement manager',
+  'customersupport', 'customer support',
+  'analyst', 'admin', 'manager', 'staff',
+]);
+
+/**
+ * Converts a display name (e.g. "Catalog Editor") into a canonical uppercase role key ("CATALOG_EDITOR").
+ */
+export function normalizeCustomRoleKey(name: string): string {
+  return name
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 50);
+}
+
+/**
+ * Filters a candidate permission list to valid canonical permissions excluding
+ * protected governance permissions reserved from custom roles.
+ */
+export function sanitizeCustomRolePermissions(
+  permissions: readonly string[] | null | undefined
+): Permission[] {
+  if (!Array.isArray(permissions)) return [];
+  const unique = new Set<Permission>();
+  for (const perm of permissions) {
+    if (
+      typeof perm === 'string' &&
+      KNOWN_PERMISSIONS.has(perm) &&
+      !PROTECTED_CUSTOM_ROLE_PERMISSIONS.has(perm as Permission)
+    ) {
+      unique.add(perm as Permission);
+    }
+  }
+  return Array.from(unique);
+}
+
+export interface StaffRoleRowLike {
+  role: string;
+  permissions: readonly string[] | null | undefined;
+  is_active?: boolean;
+  custom_role_id?: string | null;
+  custom_roles?:
+    | {
+        id?: string;
+        name?: string;
+        role_key?: string;
+        permissions?: readonly string[] | null;
+        is_active?: boolean;
+      }
+    | Array<{
+        id?: string;
+        name?: string;
+        role_key?: string;
+        permissions?: readonly string[] | null;
+        is_active?: boolean;
+      }>
+    | null;
+}
+
+/**
+ * Resolves the authoritative effective permissions from a `staff_roles` row
+ * joined with `custom_roles`.
+ * - SuperAdmin always keeps full bypass via role check.
+ * - If `custom_role_id` is set, effective permissions come strictly from the
+ *   linked active `custom_roles` record (with protected permissions stripped).
+ *   If the linked custom role is missing or inactive, returns [] (default-deny).
+ */
+export function resolveEffectivePermissions(row: StaffRoleRowLike): {
+  permissions: Permission[];
+  customRoleId: string | null;
+  customRoleName: string | null;
+  customRoleKey: string | null;
+} {
+  if (row.custom_role_id) {
+    const joined = Array.isArray(row.custom_roles) ? row.custom_roles[0] : row.custom_roles;
+    if (!joined || joined.is_active !== true) {
+      return {
+        permissions: [],
+        customRoleId: row.custom_role_id,
+        customRoleName: joined?.name ?? null,
+        customRoleKey: joined?.role_key ?? null,
+      };
+    }
+    return {
+      permissions: sanitizeCustomRolePermissions(joined.permissions),
+      customRoleId: row.custom_role_id,
+      customRoleName: joined.name ?? null,
+      customRoleKey: joined.role_key ?? null,
+    };
+  }
+
+  const rawPerms = Array.isArray(row.permissions) ? row.permissions : [];
+  return {
+    permissions: rawPerms.filter((p): p is Permission => KNOWN_PERMISSIONS.has(p)),
+    customRoleId: null,
+    customRoleName: null,
+    customRoleKey: null,
+  };
+}
+
 export const ADMIN_EXEMPT_PATHS: readonly string[] = [
   '/admin/login',
   '/admin/access-denied',

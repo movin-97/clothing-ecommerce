@@ -5,7 +5,7 @@ import { CmsPageRenderer } from '@/features/cms/components/CmsPageRenderer';
 export const metadata: Metadata = {
   title: 'Our Story | Elavin Fashion Hub',
   description:
-    "Discover the story behind Elavin Fashion Hub and our focused approach to women's Kurtis and Kurti Sets.",
+    "Discover the story behind Elavin Fashion Hub and our focused approach to women's Kurtis and Kurta Sets.",
 };
 
 export default function OurStoryPage() {
