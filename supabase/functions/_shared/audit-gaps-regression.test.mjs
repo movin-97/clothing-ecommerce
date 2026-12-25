@@ -67,12 +67,13 @@ describe('Audit Gap Remediation Regression Suite', () => {
     assert.match(adminOrderSvc, /\.is\('archived_at', null\)/);
   });
 
-  it('GAP 6: gates shipping label to PACKED/SHIPPED and keeps QR free of internal UUIDs/PII', () => {
+  it('GAP 6: keeps shipping label available from CONFIRMED through DELIVERED and keeps QR free of internal UUIDs/PII', () => {
     const orderPage = read('src/app/admin/orders/[id]/page.tsx');
     const labelPage = read('src/app/admin/orders/[id]/label/page.tsx');
-    assert.match(orderPage, /\['PACKED', 'SHIPPED'\]\.includes\(order\.orderStatus\)/);
-    assert.match(labelPage, /\['PACKED', 'SHIPPED'\]\.includes\(order\.orderStatus\)/);
-    assert.match(labelPage, /const secureTrackingUrl = `\$\{origin\}\/track-order`/);
+    assert.match(orderPage, /'CONFIRMED',[\s\S]*?'DELIVERED'/);
+    assert.match(labelPage, /'CONFIRMED',[\s\S]*?'DELIVERED'/);
+    assert.match(labelPage, /\$\{origin\}\/track-order\?token=\$\{encodeURIComponent\(qrToken\)\}/);
+    assert.doesNotMatch(labelPage, /[?&](phone|mobile|orderId|id)=/);
   });
 
   it('GAP 7: evaluates multi-item return & exchange eligibility accurately', () => {

@@ -14,6 +14,9 @@ export function getPublicServerClient(): SupabaseClient | null {
   publicClient = url && anonKey
     ? createClient(url, anonKey, {
         auth: { persistSession: false, autoRefreshToken: false },
+        global: {
+          fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+        },
       })
     : null;
 

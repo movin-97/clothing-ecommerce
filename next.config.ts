@@ -102,10 +102,73 @@ const nextConfig: NextConfig = {
       },
     ];
 
+    const dynamicStorefrontNoStoreHeaders = [
+      {
+        key: 'Cache-Control',
+        value: 'private, no-cache, no-store, must-revalidate, max-age=0',
+      },
+      {
+        key: 'Pragma',
+        value: 'no-cache',
+      },
+    ];
+
     return [
       {
         source: '/:path*',
         headers: baselineSecurityHeaders,
+      },
+      {
+        source: '/',
+        headers: dynamicStorefrontNoStoreHeaders,
+      },
+      {
+        source: '/products',
+        headers: dynamicStorefrontNoStoreHeaders,
+      },
+      {
+        source: '/products/:path*',
+        headers: dynamicStorefrontNoStoreHeaders,
+      },
+      {
+        source: '/category/:path*',
+        headers: dynamicStorefrontNoStoreHeaders,
+      },
+      {
+        source: '/categories',
+        headers: dynamicStorefrontNoStoreHeaders,
+      },
+      {
+        source: '/collections',
+        headers: dynamicStorefrontNoStoreHeaders,
+      },
+      {
+        source: '/collections/:path*',
+        headers: dynamicStorefrontNoStoreHeaders,
+      },
+      {
+        source: '/new-arrivals',
+        headers: dynamicStorefrontNoStoreHeaders,
+      },
+      {
+        source: '/search',
+        headers: dynamicStorefrontNoStoreHeaders,
+      },
+      {
+        source: '/bag',
+        headers: dynamicStorefrontNoStoreHeaders,
+      },
+      {
+        source: '/track-order',
+        headers: dynamicStorefrontNoStoreHeaders,
+      },
+      {
+        source: '/orders',
+        headers: dynamicStorefrontNoStoreHeaders,
+      },
+      {
+        source: '/our-story',
+        headers: dynamicStorefrontNoStoreHeaders,
       },
       {
         source: '/auth/:path*',

@@ -10,6 +10,8 @@ import {
 } from '@/features/products/services/product-server-service';
 import { CategoryClientView } from './CategoryClientView';
 
+export const dynamic = 'force-dynamic';
+
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ variety?: string }>;

@@ -537,6 +537,26 @@ export async function fetchAdminOrderDateSummaries(): Promise<
   return Object.fromEntries(entries) as Record<OrderDateSummaryKey, AdminOrderDateSummary>;
 }
 
+export const ADMIN_ORDER_STATUS_FILTERS = [
+  { value: 'ALL', label: 'All Orders' },
+  { value: 'CONFIRMED', label: 'Confirmed' },
+  { value: 'PROCESSING', label: 'Processing' },
+  { value: 'PACKED', label: 'Packed' },
+  { value: 'SHIPPED', label: 'Shipped' },
+  { value: 'OUT_FOR_DELIVERY', label: 'Out for Delivery' },
+  { value: 'DELIVERED', label: 'Delivered' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+  { value: 'DELIVERY_FAILED', label: 'Delivery Failed' },
+] as const;
+
+export const ADMIN_LEGACY_ORDER_STATUS_FILTERS = [
+  { value: 'PENDING_PAYMENT', label: 'Pending Payment' },
+  { value: 'ORDER_PLACED', label: 'Order Placed' },
+  { value: 'ALLOCATED', label: 'Allocated' },
+  { value: 'RTO_INITIATED', label: 'RTO Initiated' },
+  { value: 'RTO_DELIVERED', label: 'RTO Delivered' },
+] as const;
+
 export async function fetchAdminOrders(filters: {
   search?: string;
   status?: string;
@@ -556,6 +576,7 @@ export async function fetchAdminOrders(filters: {
     inTransit: number;
     delivered: number;
   };
+  statusCounts: Record<string, number>;
 }> {
   const supabase = getClient();
   const page = Math.max(1, filters.page || 1);
@@ -685,46 +706,54 @@ export async function fetchAdminOrders(filters: {
     };
   });
 
-  // Calculate overall KPIs
+  // Calculate authoritative KPIs and per-status counts (excluding archived orders)
   const { data: allStatuses } = await supabase
     .from('orders')
-    .select('order_status, payment_status');
+    .select('order_status, payment_status')
+    .is('archived_at', null);
 
   const statusRows = allStatuses || [];
   const totalOrders = statusRows.length;
   let awaitingDispatch = 0;
   let inTransit = 0;
   let delivered = 0;
+  const statusCounts: Record<string, number> = { ALL: totalOrders };
 
   for (const s of statusRows) {
+    const statusKey = String(s.order_status || '').trim().toUpperCase();
+    if (statusKey) {
+      statusCounts[statusKey] = (statusCounts[statusKey] || 0) + 1;
+    }
+
     if (
-      s.order_status === 'ORDER_PLACED' ||
-      s.order_status === 'CONFIRMED' ||
-      s.order_status === 'PROCESSING' ||
-      s.order_status === 'ALLOCATED' ||
-      s.order_status === 'PACKED'
+      statusKey === 'ORDER_PLACED' ||
+      statusKey === 'CONFIRMED' ||
+      statusKey === 'PROCESSING' ||
+      statusKey === 'ALLOCATED' ||
+      statusKey === 'PACKED'
     ) {
       awaitingDispatch++;
     } else if (
-      s.order_status === 'SHIPPED' ||
-      s.order_status === 'OUT_FOR_DELIVERY' ||
-      s.order_status === 'DELIVERY_FAILED'
+      statusKey === 'SHIPPED' ||
+      statusKey === 'OUT_FOR_DELIVERY' ||
+      statusKey === 'DELIVERY_FAILED'
     ) {
       inTransit++;
-    } else if (s.order_status === 'DELIVERED') {
+    } else if (statusKey === 'DELIVERED') {
       delivered++;
     }
   }
 
   return {
     orders,
-    totalCount: count || orders.length,
+    totalCount: count ?? orders.length,
     kpis: {
       totalOrders,
       awaitingDispatch,
       inTransit,
       delivered,
     },
+    statusCounts,
   };
 }
 
@@ -1193,6 +1222,27 @@ export async function updateAdminOrderStatus(
     );
   }
 
+  // Automatic GST Tax Invoice issuance at PACKED -> SHIPPED (CGST Sec 31)
+  if (payload.newStatus === 'SHIPPED') {
+    const { fetchIssuedInvoiceByOrderId, issueOrderInvoiceAdmin } = await import(
+      '@/features/invoices'
+    );
+    const existingInvoice = await fetchIssuedInvoiceByOrderId(orderId);
+    if (!existingInvoice) {
+      try {
+        await issueOrderInvoiceAdmin(orderId);
+      } catch (invErr) {
+        const msg =
+          invErr instanceof Error
+            ? invErr.message
+            : 'Unable to issue GST Tax Invoice prior to dispatch.';
+        throw new Error(
+          `Transition to SHIPPED halted — automatic GST Tax Invoice could not be issued: ${msg}`
+        );
+      }
+    }
+  }
+
   const { data: userRes } = await supabase.auth.getUser();
   const staffUserId = userRes?.user?.id || null;
   const staffEmail = userRes?.user?.email || null;
@@ -1206,11 +1256,14 @@ export async function updateAdminOrderStatus(
     updateFields.delivered_at = new Date().toISOString();
   }
 
-  // 2. Update order record (with column missing fallback)
-  let { error: updateErr } = await supabase
+  // 2. Atomic optimistic-lock update on authoritative current status (prevents stale/concurrent overwrites)
+  let { data: updatedRow, error: updateErr } = await supabase
     .from('orders')
     .update(updateFields)
-    .eq('id', orderId);
+    .eq('id', orderId)
+    .eq('order_status', currentStatus)
+    .select('id, order_status')
+    .maybeSingle();
 
   if (updateErr && (updateErr.code === '42703' || updateErr.message?.includes('does not exist'))) {
     // Retry with core deployed columns only
@@ -1220,13 +1273,23 @@ export async function updateAdminOrderStatus(
         order_status: payload.newStatus,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', orderId);
+      .eq('id', orderId)
+      .eq('order_status', currentStatus)
+      .select('id, order_status')
+      .maybeSingle();
+    updatedRow = coreUpdate.data;
     updateErr = coreUpdate.error;
   }
 
   if (updateErr) {
     console.error('[AdminOrderService] update order error:', updateErr);
     throw new Error(`Failed to update order status: ${updateErr.message}`);
+  }
+
+  if (!updatedRow) {
+    throw new Error(
+      `Order status was changed by another session while you were viewing it (expected "${currentStatus}"). Please refresh and try again.`
+    );
   }
 
   // 3. Insert status history entry (catch non-fatal if table not yet deployed)
@@ -1293,6 +1356,11 @@ export async function recordManualDispatch(
   if (orderCheck.order_status === 'CANCELLED') {
     throw new Error('Cancelled orders cannot be dispatched.');
   }
+  if (orderCheck.order_status !== 'PACKED') {
+    throw new Error(
+      `Courier dispatch can only be recorded once the order is PACKED (current status: "${orderCheck.order_status}"). Please progress the order through CONFIRMED -> PROCESSING -> PACKED first.`
+    );
+  }
   if (!isCodOrder && String(orderCheck.payment_status || '').toUpperCase() !== 'PAID') {
     throw new Error(
       `Unpaid prepaid order cannot be dispatched (payment status: ${orderCheck.payment_status}). Reconcile payment capture first.`
@@ -1304,6 +1372,26 @@ export async function recordManualDispatch(
   const staffEmail = userRes?.user?.email || null;
 
   const dispatchedAt = payload.dispatchedAt || new Date().toISOString();
+
+  // 0. Automatic GST Tax Invoice issuance at PACKED -> SHIPPED (CGST Sec 31)
+  // Idempotent: reuses an existing issued invoice if present. Works for both PREPAID & COD.
+  const { fetchIssuedInvoiceByOrderId, issueOrderInvoiceAdmin } = await import(
+    '@/features/invoices'
+  );
+  const existingInvoice = await fetchIssuedInvoiceByOrderId(orderId);
+  if (!existingInvoice) {
+    try {
+      await issueOrderInvoiceAdmin(orderId);
+    } catch (invErr) {
+      const msg =
+        invErr instanceof Error
+          ? invErr.message
+          : 'Unable to issue GST Tax Invoice prior to dispatch.';
+      throw new Error(
+        `Dispatch halted — automatic GST Tax Invoice could not be issued: ${msg}`
+      );
+    }
+  }
 
   // 1. Update order record (with column missing fallback)
   let { error: updateErr } = await supabase
@@ -1631,6 +1719,87 @@ function convertNumberToWordsINR(amount: number): string {
   if (remainder > 0) words += helper(remainder);
 
   return `${words.trim()} Rupees Only`;
+}
+
+export interface UpdateCourierDetailsPayload {
+  courierName: string;
+  trackingNumber: string;
+  trackingUrl?: string;
+  estimatedDeliveryAt?: string;
+}
+
+/**
+ * Edit courier / tracking details AFTER dispatch without changing order status
+ * or modifying historical GST invoice snapshots.
+ * Permitted strictly in SHIPPED and OUT_FOR_DELIVERY; locked in DELIVERED/CANCELLED.
+ */
+export async function updateAdminCourierDetails(
+  orderId: string,
+  payload: UpdateCourierDetailsPayload
+): Promise<void> {
+  const supabase = getClient();
+  const cleanCourier = payload.courierName.trim();
+  const cleanAwb = payload.trackingNumber.trim().toUpperCase();
+  const cleanUrl = payload.trackingUrl?.trim() || null;
+
+  if (!cleanCourier || cleanCourier.toLowerCase() === 'others') {
+    throw new Error('Please enter a valid courier / delivery partner name.');
+  }
+  if (!cleanAwb) {
+    throw new Error('AWB / Tracking ID is required.');
+  }
+
+  const { data: current, error: fetchErr } = await supabase
+    .from('orders')
+    .select('id, order_status, courier_name, tracking_number, tracking_url')
+    .eq('id', orderId)
+    .single();
+
+  if (fetchErr || !current) {
+    throw new Error('Order could not be found.');
+  }
+
+  const allowedStatuses = ['SHIPPED', 'OUT_FOR_DELIVERY'];
+  if (!allowedStatuses.includes(String(current.order_status))) {
+    throw new Error(
+      `Courier details can only be edited while the order is SHIPPED or OUT_FOR_DELIVERY (current status: ${current.order_status}).`
+    );
+  }
+
+  const { data: userRes } = await supabase.auth.getUser();
+  const staffEmail = userRes?.user?.email || null;
+
+  const { error: updateErr } = await supabase
+    .from('orders')
+    .update({
+      courier_name: cleanCourier,
+      tracking_number: cleanAwb,
+      tracking_url: cleanUrl,
+      estimated_delivery_at: payload.estimatedDeliveryAt || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', orderId);
+
+  if (updateErr) {
+    throw new Error(`Failed to update courier details: ${updateErr.message}`);
+  }
+
+  await writeAuditLog(
+    supabase,
+    'ORDER_COURIER_UPDATED',
+    'orders',
+    orderId,
+    {
+      previousCourierName: current.courier_name ?? null,
+      newCourierName: cleanCourier,
+      previousAwb: current.tracking_number ?? null,
+      newAwb: cleanAwb,
+      previousTrackingUrl: current.tracking_url ?? null,
+      newTrackingUrl: cleanUrl,
+      updatedBy: staffEmail,
+      updatedAt: new Date().toISOString(),
+    }
+  );
 }
 
 /**

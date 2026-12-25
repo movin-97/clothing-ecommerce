@@ -243,12 +243,17 @@ select:-webkit-autofill:active {
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
   aside,
+  nav,
   header[data-admin-header],
+  [data-admin-header],
+  [data-admin-sidebar],
   .print\:hidden {
     display: none !important;
   }
@@ -257,6 +262,7 @@ select:-webkit-autofill:active {
     padding: 0 !important;
     margin: 0 !important;
     max-width: none !important;
+    overflow: visible !important;
   }
 
   .invoice-a4-sheet {
@@ -273,6 +279,7 @@ select:-webkit-autofill:active {
     page: thermal-label;
     width: 100mm !important;
     height: 150mm !important;
+    max-height: 150mm !important;
     margin: 0 !important;
     padding: 3mm !important;
     border: none !important;

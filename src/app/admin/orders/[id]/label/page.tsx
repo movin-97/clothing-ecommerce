@@ -44,6 +44,7 @@ export default function AdminOrderShippingLabelPage() {
   const [packageIndex, setPackageIndex] = useState<number>(1);
   const [packageTotal, setPackageTotal] = useState<number>(1);
   const [weightGramsInput, setWeightGramsInput] = useState<string>('');
+  const [qrToken, setQrToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,6 +64,26 @@ export default function AdminOrderShippingLabelPage() {
           setGeneralSettings({ ...DEFAULT_GENERAL_SETTINGS, ...genCfg });
           setTaxSettings({ ...DEFAULT_TAX_SETTINGS, ...taxCfg });
           setError(null);
+          if (
+            [
+              'CONFIRMED',
+              'PROCESSING',
+              'PACKED',
+              'SHIPPED',
+              'OUT_FOR_DELIVERY',
+              'DELIVERED',
+            ].includes(orderData.orderStatus)
+          ) {
+            import('@/lib/supabase/client').then(({ getSupabaseBrowserClient }) => {
+              const sb = getSupabaseBrowserClient();
+              if (!sb) return;
+              sb.rpc('issue_shipping_label_token', { p_order_id: orderData.id }).then(({ data }) => {
+                if (!active) return;
+                const token = (data as { token?: string } | null)?.token;
+                if (token) setQrToken(token);
+              });
+            });
+          }
         }
       })
       .catch((err) => {
@@ -111,15 +132,24 @@ export default function AdminOrderShippingLabelPage() {
   const isCod = Boolean(
     order.razorpayOrderId?.toUpperCase().startsWith('COD_')
   );
-  const isLabelEligible = ['PACKED', 'SHIPPED'].includes(order.orderStatus);
+  const isLabelEligible = [
+    'CONFIRMED',
+    'PROCESSING',
+    'PACKED',
+    'SHIPPED',
+    'OUT_FOR_DELIVERY',
+    'DELIVERED',
+  ].includes(order.orderStatus);
 
   const origin =
     typeof window !== 'undefined'
       ? window.location.origin
       : 'https://elavinfashionhub.elavintechsolution.in';
 
-  // Strictly public OTP-protected tracking URL (zero UUIDs, emails, phones, or payment data)
-  const secureTrackingUrl = `${origin}/track-order`;
+  // Opaque cryptographically random tracking token (zero raw phone/UUIDs in QR URL)
+  const secureTrackingUrl = qrToken
+    ? `${origin}/track-order?token=${encodeURIComponent(qrToken)}`
+    : `${origin}/track-order`;
 
   const parsedWeight = Number(weightGramsInput);
   const labelData: ShippingLabelData = {
@@ -217,7 +247,7 @@ export default function AdminOrderShippingLabelPage() {
                 title={
                   isLabelEligible
                     ? 'Print 100 x 150 mm shipping label'
-                    : 'Shipping label printing is available only when the order is Packed or Shipped.'
+                    : 'Shipping label printing is available once an order is Confirmed (not for Cancelled orders).'
                 }
                 className="bg-[#141413] text-white hover:bg-[#9E8975] disabled:opacity-50 disabled:cursor-not-allowed text-xs h-9 px-4 inline-flex items-center gap-1.5"
               >
@@ -230,7 +260,7 @@ export default function AdminOrderShippingLabelPage() {
 
         {!isLabelEligible && (
           <div className="border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-            <strong>Shipping Label Unavailable:</strong> Printing is enabled only when the order status is <strong>PACKED</strong> or <strong>SHIPPED</strong>. Current status: <strong className="font-mono">{order.orderStatus}</strong>.
+            <strong>Shipping Label Unavailable:</strong> Printing is available once an order is <strong>CONFIRMED</strong> through <strong>DELIVERED</strong> (unavailable for cancelled or unconfirmed orders). Current status: <strong className="font-mono">{order.orderStatus}</strong>.
           </div>
         )}
 

@@ -6,7 +6,7 @@
 // Dedicated full-page route conforming to modal restriction policy.
 // ==============================================================================
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -38,6 +38,8 @@ import { useBusinessSettings } from '@/features/store-settings';
 import {
   fetchAdminOrders,
   fetchAdminOrderDateSummaries,
+  ADMIN_ORDER_STATUS_FILTERS,
+  ADMIN_LEGACY_ORDER_STATUS_FILTERS,
   type AdminOrderListItem,
   type AdminOrderDateSummary,
   type AdminOrderCustomerTypeFilter,
@@ -114,6 +116,8 @@ export default function AdminOrdersPage() {
     inTransit: 0,
     delivered: 0,
   });
+  const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
+  const requestIdRef = useRef<number>(0);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -121,6 +125,7 @@ export default function AdminOrdersPage() {
 
   const loadOrders = useCallback(
     async (targetPage = page, isBackground = false) => {
+      const reqId = ++requestIdRef.current;
       if (isBackground) setIsRefreshing(true);
       else setIsLoading(true);
       setError(null);
@@ -145,16 +150,21 @@ export default function AdminOrdersPage() {
           fetchAdminOrderDateSummaries().catch(() => null),
         ]);
 
+        if (reqId !== requestIdRef.current) return;
         setOrders(result.orders);
         setTotalCount(result.totalCount);
         setKpis(result.kpis);
+        setStatusCounts(result.statusCounts);
         if (summaries) setDateSummaries(summaries);
       } catch (err: unknown) {
+        if (reqId !== requestIdRef.current) return;
         console.error('[AdminOrders] Load error:', err);
         setError('Failed to retrieve sales orders from Supabase.');
       } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
+        if (reqId === requestIdRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
       }
     },
     [
@@ -173,6 +183,7 @@ export default function AdminOrdersPage() {
 
   useEffect(() => {
     if (isCustomDateIncompleteOrInvalid) return;
+    const reqId = ++requestIdRef.current;
     let isMounted = true;
     Promise.all([
       fetchAdminOrders({
@@ -189,15 +200,16 @@ export default function AdminOrdersPage() {
       fetchAdminOrderDateSummaries().catch(() => null),
     ])
       .then(([res, summaries]) => {
-        if (!isMounted) return;
+        if (!isMounted || reqId !== requestIdRef.current) return;
         setOrders(res.orders);
         setTotalCount(res.totalCount);
         setKpis(res.kpis);
+        setStatusCounts(res.statusCounts);
         if (summaries) setDateSummaries(summaries);
         setIsLoading(false);
       })
       .catch((err) => {
-        if (!isMounted) return;
+        if (!isMounted || reqId !== requestIdRef.current) return;
         console.error('[AdminOrders] Initial load error:', err);
         setError('Failed to initialize orders ledger.');
         setIsLoading(false);
@@ -720,6 +732,7 @@ export default function AdminOrdersPage() {
             </select>
 
             <select
+              aria-label="Order status filter"
               value={selectedStatus}
               onChange={(e) => {
                 setSelectedStatus(e.target.value);
@@ -727,20 +740,28 @@ export default function AdminOrdersPage() {
               }}
               className="text-xs border border-[#E8E5DF] bg-white px-3 py-2 text-[#141413] focus:border-[#141413] focus:outline-none"
             >
-              <option value="ALL">All Order States</option>
-              <option value="PENDING_PAYMENT">Pending Payment</option>
-              <option value="ORDER_PLACED">Order Placed</option>
-              <option value="CONFIRMED">Payment Confirmed</option>
-              <option value="PROCESSING">Processing</option>
-              <option value="ALLOCATED">Allocated</option>
-              <option value="PACKED">Packed</option>
-              <option value="SHIPPED">Shipped</option>
-              <option value="OUT_FOR_DELIVERY">Out for Delivery</option>
-              <option value="DELIVERED">Delivered</option>
-              <option value="DELIVERY_FAILED">Delivery Failed</option>
-              <option value="RTO_INITIATED">RTO Initiated</option>
-              <option value="RTO_DELIVERED">RTO Delivered</option>
-              <option value="CANCELLED">Cancelled</option>
+              {ADMIN_ORDER_STATUS_FILTERS.map((opt) => {
+                const cnt = statusCounts[opt.value];
+                const label = typeof cnt === 'number' ? `${opt.label} (${cnt})` : opt.label;
+                return (
+                  <option key={opt.value} value={opt.value}>
+                    {label}
+                  </option>
+                );
+              })}
+              {ADMIN_LEGACY_ORDER_STATUS_FILTERS.some(
+                (opt) => (statusCounts[opt.value] || 0) > 0 || selectedStatus === opt.value
+              ) && (
+                <optgroup label="Legacy / Other">
+                  {ADMIN_LEGACY_ORDER_STATUS_FILTERS.filter(
+                    (opt) => (statusCounts[opt.value] || 0) > 0 || selectedStatus === opt.value
+                  ).map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label} ({statusCounts[opt.value] || 0})
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
 
             <select
@@ -782,9 +803,32 @@ export default function AdminOrdersPage() {
             data={orders}
             isLoading={isLoading}
             rowKey={(r) => r.id}
-            emptyTitle="No customer orders found"
-            emptyDescription="There are no orders matching your current filter criteria."
+            emptyTitle={
+              selectedStatus !== 'ALL'
+                ? `No orders in "${
+                    [...ADMIN_ORDER_STATUS_FILTERS, ...ADMIN_LEGACY_ORDER_STATUS_FILTERS].find(
+                      (o) => o.value === selectedStatus
+                    )?.label || selectedStatus.replace(/_/g, ' ')
+                  }"`
+                : 'No customer orders found'
+            }
+            emptyDescription={
+              hasActiveFilters
+                ? 'No active orders match your current filter combination.'
+                : 'There are no active orders in the ledger yet.'
+            }
           />
+          {!isLoading && orders.length === 0 && hasActiveFilters && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="px-4 py-2 border border-[#141413] bg-white text-xs font-medium text-[#141413] hover:bg-[#141413] hover:text-white transition-colors cursor-pointer"
+              >
+                Show All Orders
+              </button>
+            </div>
+          )}
 
           <Pagination
             currentPage={page}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Package, ShieldCheck, Truck, LogOut, ArrowRight } from 'lucide-react';
 import { Breadcrumb, Button } from '@/components/shared';
@@ -36,6 +36,31 @@ export default function TrackOrderPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Resolve opaque QR tracking token (zero raw phone/UUID in URL) to autofill fields
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const token = new URLSearchParams(window.location.search).get('token')?.trim();
+    if (!token) return;
+    let active = true;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    supabase
+      .rpc('resolve_shipping_label_token', { p_token: token })
+      .then(({ data, error: rpcErr }) => {
+        if (!active || rpcErr || !data || typeof data !== 'object') return;
+        const res = data as { valid?: boolean; orderReference?: string; phone?: string };
+        if (res.valid) {
+          if (res.orderReference) setOrderReference(res.orderReference);
+          if (res.phone) setContact(res.phone);
+        } else {
+          setError('This tracking QR link is invalid, expired, or has been revoked.');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const invokeTracking = async (payload: Record<string, unknown>) => {
     const supabase = getSupabaseBrowserClient();

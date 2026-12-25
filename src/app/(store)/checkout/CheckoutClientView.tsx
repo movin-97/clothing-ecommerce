@@ -1287,7 +1287,7 @@ export default function CheckoutClientView() {
               <ul className="space-y-2 text-xs text-[#706E6B]">
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#047857] shrink-0 mt-0.5" />
-                  Free shipping on orders {formatINR(freeShippingThreshold || 1500)} &amp; above
+                  Free shipping all orders
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#047857] shrink-0 mt-0.5" />

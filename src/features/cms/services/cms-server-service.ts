@@ -1,14 +1,16 @@
 import 'server-only';
 
 import { cache } from 'react';
-import { unstable_cache } from 'next/cache';
 import type { Metadata } from 'next';
 import { getPublicServerClient } from '@/lib/supabase/public-server';
 import { mapCmsRow, type CmsPageRecord, type CmsPageSlug } from './cms-page-model';
 
-const fetchPublishedCmsPageCached = unstable_cache(async (
+/**
+ * Always reads fresh authoritative CMS page content (no cross-request Data Cache).
+ */
+async function fetchPublishedCmsPageFresh(
   slug: CmsPageSlug
-): Promise<CmsPageRecord | null> => {
+): Promise<CmsPageRecord | null> {
   const supabase = getPublicServerClient();
   if (!supabase) throw new Error('Public CMS data source is unavailable.');
 
@@ -25,10 +27,10 @@ const fetchPublishedCmsPageCached = unstable_cache(async (
   }
 
   return data ? mapCmsRow(data as Record<string, unknown>) : null;
-}, ['published-cms-page'], { revalidate: 300, tags: ['published-cms-pages'] });
+}
 
-/** Render deduplication layered over a five-minute public content cache. */
-export const fetchPublishedCmsPageServer = cache(fetchPublishedCmsPageCached);
+/** Per-request render deduplication only (no stale cross-request cache). */
+export const fetchPublishedCmsPageServer = cache(fetchPublishedCmsPageFresh);
 
 export async function getCmsPageMetadata(slug: CmsPageSlug, pathname: string): Promise<Metadata> {
   const page = await fetchPublishedCmsPageServer(slug);

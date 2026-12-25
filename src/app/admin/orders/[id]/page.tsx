@@ -28,9 +28,9 @@ import {
   Package,
   Copy,
   Check,
+  ChevronDown,
 } from 'lucide-react';
 import {
-  AdminPageHeader,
   StatusBadge,
   ConfirmationDialog,
   InlineAlert,
@@ -40,6 +40,7 @@ import { useStaffAuth } from '@/features/admin/context/StaffAuthContext';
 import {
   fetchAdminOrderById,
   updateAdminOrderStatus,
+  updateAdminCourierDetails,
   cancelAdminOrderWithReason,
   ALLOWED_STATUS_TRANSITIONS,
   type AdminOrderDetail,
@@ -48,6 +49,24 @@ import { Button, Modal, Textarea, toast } from '@/components/shared';
 import { executeRazorpayRefund } from '@/features/admin/services/admin-finance-service';
 import { AdminOrderRequestsTab } from '@/features/admin/components/AdminOrderRequestsTab';
 import { AdminOrderPaymentsTab } from '@/features/admin/components/AdminOrderPaymentsTab';
+import { CourierDispatchModal } from '@/features/admin/components/CourierDispatchModal';
+import {
+  prepareWhatsAppShippingNotification,
+  buildWhatsAppClickToChatUrl,
+} from '@/features/admin/utils/whatsapp-shipping';
+
+function WhatsAppIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.87 9.87 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91C21.96 6.45 17.5 2 12.04 2Zm5.79 14.01c-.24.68-1.42 1.3-1.96 1.38-.5.07-1.13.1-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.19-1.18-1.57-1.18-2.99s.75-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38Z" />
+    </svg>
+  );
+}
 
 export default function AdminOrderDetailPage() {
   const params = useParams();
@@ -61,6 +80,8 @@ export default function AdminOrderDetailPage() {
   const canCancel = isSuperAdmin || hasPermission('ORDER_CANCEL');
   const canRefund = isSuperAdmin || hasPermission('PAYMENT_REFUND_EXECUTE');
   const canManageExchanges = isSuperAdmin || hasPermission('EXCHANGE_MANAGE');
+  const canSendWhatsApp =
+    isSuperAdmin || hasPermission('ORDER_VIEW') || hasPermission('ORDER_DISPATCH');
 
   const initialTabParam = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState<'order' | 'requests' | 'payments'>(
@@ -85,6 +106,76 @@ export default function AdminOrderDetailPage() {
   // Order Reference Copy state
   const [copiedRef, setCopiedRef] = useState<boolean>(false);
   const [copyRefError, setCopyRefError] = useState<string | null>(null);
+
+  // WhatsApp Click-to-Chat preview dialog state (strictly read-only)
+  const [showWhatsAppModal, setShowWhatsAppModal] = useState<boolean>(false);
+  const [draftWhatsAppMessage, setDraftWhatsAppMessage] = useState<string>('');
+
+  // In-page Courier Dispatch modal state
+  const [showDispatchModal, setShowDispatchModal] = useState<boolean>(false);
+
+  // More Actions overflow menu state
+  const [showMoreActions, setShowMoreActions] = useState<boolean>(false);
+  const moreActionsRef = React.useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!showMoreActions) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        moreActionsRef.current &&
+        !moreActionsRef.current.contains(event.target as Node)
+      ) {
+        setShowMoreActions(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowMoreActions(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [showMoreActions]);
+
+  // Post-shipment Courier Edit state
+  const [isEditingCourier, setIsEditingCourier] = useState<boolean>(false);
+  const [editCourierName, setEditCourierName] = useState<string>('');
+  const [editTrackingNumber, setEditTrackingNumber] = useState<string>('');
+  const [editTrackingUrl, setEditTrackingUrl] = useState<string>('');
+  const [isSavingCourier, setIsSavingCourier] = useState<boolean>(false);
+
+  const handleOpenCourierEdit = () => {
+    if (!order) return;
+    setEditCourierName(order.courierName || '');
+    setEditTrackingNumber(order.trackingNumber || '');
+    setEditTrackingUrl(order.trackingUrl || '');
+    setIsEditingCourier(true);
+  };
+
+  const handleSaveCourierEdit = async () => {
+    if (!order) return;
+    setIsSavingCourier(true);
+    try {
+      await updateAdminCourierDetails(order.id, {
+        courierName: editCourierName,
+        trackingNumber: editTrackingNumber,
+        trackingUrl: editTrackingUrl || undefined,
+      });
+      toast.success('Courier details updated', {
+        description: 'Order status and issued invoice remain unchanged.',
+      });
+      setIsEditingCourier(false);
+      await loadOrderDetail();
+    } catch (err) {
+      toast.error('Update Failed', {
+        description: err instanceof Error ? err.message : 'Unable to update courier details.',
+      });
+    } finally {
+      setIsSavingCourier(false);
+    }
+  };
 
   const handleCopyOrderReference = async (referenceId: string) => {
     setCopyRefError(null);
@@ -177,13 +268,49 @@ export default function AdminOrderDetailPage() {
   }
 
   const allowedTransitions = ALLOWED_STATUS_TRANSITIONS[order.orderStatus] || [];
-  const isShippable =
-    order.orderStatus === 'ORDER_PLACED' ||
-    order.orderStatus === 'CONFIRMED' ||
-    order.orderStatus === 'PROCESSING' ||
-    order.orderStatus === 'ALLOCATED' ||
-    order.orderStatus === 'PACKED';
+  const isShippable = order.orderStatus === 'PACKED';
   const isCancellable = allowedTransitions.includes('CANCELLED');
+
+  const whatsAppNotification = prepareWhatsAppShippingNotification({
+    orderNumber: order.orderNumber,
+    orderStatus: order.orderStatus,
+    customerName: order.deliveryAddress.name,
+    customerPhone: order.deliveryAddress.phone,
+    courierName: order.courierName,
+    trackingNumber: order.trackingNumber,
+    trackingUrl: order.trackingUrl,
+    items: order.items.map((it) => ({
+      name: it.name,
+      quantity: it.quantity,
+      selectedSize: it.selectedSize,
+      selectedColor: it.selectedColor,
+    })),
+  });
+
+  const handleOpenWhatsAppPreview = () => {
+    if (!whatsAppNotification.eligible) {
+      toast.error('WhatsApp Unavailable', {
+        description: whatsAppNotification.reason,
+      });
+      return;
+    }
+    setDraftWhatsAppMessage(whatsAppNotification.message);
+    setShowWhatsAppModal(true);
+  };
+
+  const handleLaunchWhatsApp = () => {
+    if (!whatsAppNotification.eligible) return;
+    const messageToSend = draftWhatsAppMessage.trim() || whatsAppNotification.message;
+    const targetUrl = buildWhatsAppClickToChatUrl(whatsAppNotification.phone, messageToSend);
+    if (typeof window !== 'undefined') {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+    setShowWhatsAppModal(false);
+    toast.info('WhatsApp Opened', {
+      description:
+        'Please review the prefilled shipping notification in WhatsApp and send it manually.',
+    });
+  };
 
   const handleStatusTransition = async (newStatus: string, note?: string) => {
     setIsUpdatingStatus(true);
@@ -203,6 +330,8 @@ export default function AdminOrderDetailPage() {
     } catch (err: unknown) {
       console.error('[AdminOrderDetail] Transition error:', err);
       setActionError(err instanceof Error ? err.message : 'Failed to update order status.');
+      // Re-fetch authoritative state so UI never stays stale after a conflict/failure
+      await loadOrderDetail();
     } finally {
       setIsUpdatingStatus(false);
       setTargetStatus(null);
@@ -296,133 +425,357 @@ export default function AdminOrderDetailPage() {
   }
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Header */}
-      <AdminPageHeader
-        title={order.orderNumber}
-        subtitle={`Placed on ${new Date(order.createdAt).toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-        })} • Customer: ${order.deliveryAddress.name}`}
-        breadcrumbs={[
-          { label: 'Sales Operations', href: '/admin/orders' },
-          { label: 'Orders', href: '/admin/orders' },
-          { label: order.orderNumber },
-        ]}
-        actions={
-          <div className="flex items-center gap-2">
-            <Link
-              href="/admin/orders"
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E8E5DF] bg-white text-xs text-[#706E6B] hover:text-[#141413] hover:bg-[#F4F1EA] transition-colors"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Orders Ledger</span>
+    <div className="space-y-5 pb-12">
+      {/* Redesigned Clean Enterprise Header */}
+      <header className="space-y-4 border-b border-[#E8E5DF] pb-5">
+        {/* Top Row: Breadcrumb + Back link */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[#706E6B]">
+            <Link href="/admin/orders" className="hover:text-[#141413] transition-colors">
+              Sales Operations
             </Link>
-
-            <Link
-              href={`/admin/orders/${order.id}/invoice`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E8E5DF] bg-white text-xs uppercase tracking-wider font-medium text-[#141413] hover:bg-[#F4F1EA] transition-colors"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              <span>Tax Invoice (A4)</span>
+            <span aria-hidden="true">/</span>
+            <Link href="/admin/orders" className="hover:text-[#141413] transition-colors">
+              Orders
             </Link>
+            <span aria-hidden="true">/</span>
+            <span className="text-[#141413] font-medium font-mono">{order.orderNumber}</span>
+          </nav>
 
-            {['PACKED', 'SHIPPED'].includes(order.orderStatus) ? (
-              <Link
-                href={`/admin/orders/${order.id}/label`}
-                className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E8E5DF] bg-white text-xs uppercase tracking-wider font-medium text-[#141413] hover:bg-[#F4F1EA] transition-colors"
+          <Link
+            href="/admin/orders"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#706E6B] hover:text-[#141413] transition-colors"
+          >
+            <ArrowLeft className="h-3 w-3" />
+            <span>Back to Orders</span>
+          </Link>
+        </div>
+
+        {/* Main Row: Title + Metadata (Left) | Prioritized Actions (Right) */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex items-center gap-1.5">
+                <h1
+                  data-testid="admin-order-reference-id"
+                  className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-[#141413] whitespace-nowrap select-all"
+                >
+                  {order.orderNumber}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => handleCopyOrderReference(order.orderNumber)}
+                  title={copiedRef ? 'Copied!' : `Copy Order ID ${order.orderNumber}`}
+                  aria-label={`Copy Order Reference ID ${order.orderNumber}`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xs text-[#706E6B] hover:text-[#141413] hover:bg-[#F4F1EA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] transition-colors cursor-pointer shrink-0"
+                >
+                  {copiedRef ? (
+                    <Check className="h-4 w-4 text-emerald-700" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </button>
+                {copiedRef && !copyRefError && (
+                  <span role="status" className="text-[11px] font-medium text-emerald-700">
+                    Copied
+                  </span>
+                )}
+                {copyRefError && (
+                  <span role="alert" className="text-[11px] text-[#991B1B]">
+                    {copyRefError}
+                  </span>
+                )}
+              </div>
+              <span
+                className={`inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider border rounded-xs ${statusBadgeClass}`}
               >
-                <Package className="h-3.5 w-3.5" />
-                <span>Shipping Label</span>
-              </Link>
-            ) : (
+                {order.orderStatus.replace(/_/g, ' ')}
+              </span>
+              <span
+                className={`inline-flex items-center px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider border rounded-xs ${order.paymentStatus === 'PAID'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-zinc-100 text-zinc-700 border-zinc-200'
+                  }`}
+              >
+                Payment: {order.paymentStatus}
+              </span>
+            </div>
+
+            <p className="text-xs sm:text-[13px] text-[#706E6B]">
+              Placed on{' '}
+              {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric',
+              })}{' '}
+              <span className="mx-1.5 text-[#D5D1C8]" aria-hidden="true">|</span>
+              Customer:{' '}
+              <span className="text-[#141413] font-medium">{order.deliveryAddress.name}</span>
+            </p>
+          </div>
+
+          {/* Action Row: Primary Action + More Actions Menu + Destructive Cancel */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* Primary Workflow Action */}
+            {canDispatch && isShippable ? (
               <button
                 type="button"
-                disabled
-                title="Shipping label is available only when the order is Packed or Shipped."
-                className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E8E5DF] bg-[#F4F1EA] text-xs uppercase tracking-wider font-medium text-[#9A9690] cursor-not-allowed opacity-70"
-              >
-                <Package className="h-3.5 w-3.5" />
-                <span>Shipping Label</span>
-              </button>
-            )}
-
-            {canDispatch && isShippable && (
-              <Link
-                href={`/admin/orders/${order.id}/ship`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#141413] text-white text-xs uppercase tracking-wider font-medium hover:bg-[#9E8975] transition-colors"
+                disabled={isUpdatingStatus}
+                onClick={() => setShowDispatchModal(true)}
+                className="inline-flex h-9 items-center justify-center gap-1.5 px-4 bg-[#141413] text-white text-xs font-medium rounded-xs hover:bg-[#2E2E2C] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Truck className="h-3.5 w-3.5" />
                 <span>Record Courier Dispatch</span>
-              </Link>
-            )}
+              </button>
+            ) : canUpdate && allowedTransitions.some((s) => s !== 'CANCELLED' && s !== 'DELIVERY_FAILED') ? (
+              (() => {
+                const nextStatus = allowedTransitions.find(
+                  (s) => s !== 'CANCELLED' && s !== 'DELIVERY_FAILED'
+                );
+                if (!nextStatus) return null;
+                return (
+                  <button
+                    type="button"
+                    disabled={isUpdatingStatus}
+                    onClick={() => setTargetStatus(nextStatus)}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 px-4 bg-[#141413] text-white text-xs font-medium rounded-xs hover:bg-[#2E2E2C] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>
+                      {isUpdatingStatus
+                        ? 'Updating...'
+                        : `Mark as ${nextStatus.replace(/_/g, ' ')}`}
+                    </span>
+                  </button>
+                );
+              })()
+            ) : null}
 
+            {/* Secondary Actions Overflow Menu */}
+            <div ref={moreActionsRef} className="relative">
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={showMoreActions}
+                onClick={() => setShowMoreActions((prev) => !prev)}
+                className="inline-flex h-9 items-center justify-center gap-1.5 px-3.5 border border-[#D8D4CC] bg-white text-xs font-medium text-[#141413] rounded-xs hover:bg-[#F4F1EA] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>More Actions</span>
+                <ChevronDown className="h-3.5 w-3.5 text-[#706E6B]" />
+              </button>
+
+              {showMoreActions && (
+                <div
+                  role="menu"
+                  aria-label="Order secondary actions"
+                  className="absolute right-0 mt-1.5 w-60 bg-white border border-[#E8E5DF] rounded-xs shadow-lg py-1 z-40"
+                >
+                  <Link
+                    role="menuitem"
+                    href={`/admin/orders/${order.id}/invoice`}
+                    onClick={() => setShowMoreActions(false)}
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#141413] hover:bg-[#F4F1EA] transition-colors"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-[#706E6B]" />
+                    <span>Tax Invoice (A4)</span>
+                  </Link>
+
+                  {[
+                    'CONFIRMED',
+                    'PROCESSING',
+                    'PACKED',
+                    'SHIPPED',
+                    'OUT_FOR_DELIVERY',
+                    'DELIVERED',
+                  ].includes(order.orderStatus) ? (
+                    <Link
+                      role="menuitem"
+                      href={`/admin/orders/${order.id}/label`}
+                      onClick={() => setShowMoreActions(false)}
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#141413] hover:bg-[#F4F1EA] transition-colors"
+                    >
+                      <Package className="h-3.5 w-3.5 text-[#706E6B]" />
+                      <span>Shipping Label</span>
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled
+                      title="Shipping label is available once an order is Confirmed (and unavailable for Cancelled orders)."
+                      className="w-full flex items-start gap-2.5 px-3.5 py-2 text-left text-xs text-[#9A9690] cursor-not-allowed"
+                    >
+                      <Package className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                      <span>
+                        <span className="block">Shipping Label</span>
+                        <span className="block text-[10px]">
+                          Unavailable for {order.orderStatus.replace(/_/g, ' ')}
+                        </span>
+                      </span>
+                    </button>
+                  )}
+
+                  {canSendWhatsApp && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={!whatsAppNotification.eligible}
+                      onClick={() => {
+                        setShowMoreActions(false);
+                        handleOpenWhatsAppPreview();
+                      }}
+                      title={
+                        whatsAppNotification.eligible
+                          ? 'Open prefilled WhatsApp shipping notification for manual review and send'
+                          : whatsAppNotification.reason
+                      }
+                      className="w-full flex items-start gap-2.5 px-3.5 py-2 text-left text-xs transition-colors enabled:text-emerald-800 enabled:hover:bg-emerald-50 enabled:cursor-pointer disabled:text-[#9A9690] disabled:cursor-not-allowed"
+                    >
+                      <WhatsAppIcon className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                      <span>
+                        <span className="block font-medium">WhatsApp Customer</span>
+                        {!whatsAppNotification.eligible && (
+                          <span className="block text-[10px] leading-snug mt-0.5">
+                            {whatsAppNotification.reason}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  )}
+
+                  {canUpdate &&
+                    ['SHIPPED', 'OUT_FOR_DELIVERY'].includes(order.orderStatus) &&
+                    allowedTransitions.includes('DELIVERY_FAILED') && (
+                      <>
+                        <div className="my-1 border-t border-[#E8E5DF]" />
+                        <div className="px-3.5 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#9A9690]">
+                          Order Exception
+                        </div>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={isUpdatingStatus}
+                          onClick={() => {
+                            setShowMoreActions(false);
+                            handleStatusTransition('DELIVERY_FAILED');
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-xs text-red-700 hover:bg-red-50 disabled:opacity-50 transition-colors cursor-pointer"
+                        >
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                          <span>Mark as Delivery Failed</span>
+                        </button>
+                      </>
+                    )}
+
+                  <div className="my-1 border-t border-[#E8E5DF]" />
+
+                  <Link
+                    role="menuitem"
+                    href="/admin/orders"
+                    onClick={() => setShowMoreActions(false)}
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#706E6B] hover:text-[#141413] hover:bg-[#F4F1EA] transition-colors"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Orders Ledger</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Distinct Destructive Cancellation Action */}
             {canCancel && isCancellable && (
               <button
                 type="button"
                 onClick={() => setShowCancelDialog(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 border border-red-200 bg-red-50 text-red-700 text-xs uppercase tracking-wider font-medium hover:bg-red-100 transition-colors"
+                className="inline-flex h-9 items-center justify-center gap-1.5 px-3.5 border border-red-200 bg-white text-red-700 text-xs font-medium rounded-xs hover:bg-red-50 hover:border-red-300 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Ban className="h-3.5 w-3.5" />
                 <span>Cancel</span>
               </button>
             )}
           </div>
-        }
-      />
-
-      {/* Canonical Customer-Facing Order Reference Copy Card */}
-      <section
-        aria-label="Customer order reference"
-        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white border border-[#E8E5DF] px-4 py-3.5"
-      >
-        <div className="space-y-0.5 min-w-0">
-          <p className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#706E6B]">
-            Order Reference
-          </p>
-          <p
-            data-testid="admin-order-reference-id"
-            className="font-mono text-base sm:text-lg font-semibold text-[#141413] tracking-wide break-all select-all"
-          >
-            {order.orderNumber}
-          </p>
-          {copyRefError && (
-            <p role="alert" className="text-[11px] text-[#991B1B] mt-1">
-              {copyRefError}
-            </p>
-          )}
-          {copiedRef && !copyRefError && (
-            <p role="status" className="text-[11px] text-emerald-700 mt-1">
-              Order reference copied
-            </p>
-          )}
         </div>
-        <button
-          type="button"
-          onClick={() => handleCopyOrderReference(order.orderNumber)}
-          aria-label={`Copy Order Reference ID ${order.orderNumber}`}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] border border-[#141413] bg-[#FBFBF9] text-[#141413] text-xs uppercase tracking-wider font-medium hover:bg-[#141413] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141413] focus-visible:ring-offset-2 transition-colors cursor-pointer shrink-0"
-        >
-          {copiedRef ? (
-            <>
-              <Check className="h-3.5 w-3.5" />
-              <span>Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy className="h-3.5 w-3.5" />
-              <span>Copy Reference ID</span>
-            </>
-          )}
-        </button>
-      </section>
+      </header>
 
       {['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'RTO_INITIATED', 'RTO_DELIVERED'].includes(order.orderStatus) && (
-        <div className="px-4 py-2.5 bg-[#F4F1EA] border border-[#E8E5DF] text-xs text-[#141413]">
+        <div className="px-4 py-2.5 bg-[#F4F1EA] border border-[#E8E5DF] text-[0.45rem] text-[#141413]v">
           <strong>Policy Enforcement:</strong> This order has already been dispatched/delivered and cannot be cancelled through Order Management. Ordinary returns are disabled; only Defect Returns (with verified WhatsApp unboxing video) and Size Exchanges are permitted for delivered items.
         </div>
       )}
+
+      {/* Informational Fulfillment Pipeline (No Duplicate Action Buttons) */}
+      <div className="bg-[#FBFBF9] border border-[#E8E5DF] rounded-xs p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-semibold uppercase tracking-wider text-[10px] text-[#706E6B]">
+            Fulfillment Pipeline
+          </span>
+          <span className="text-[#141413]">
+            Current status: <strong>{order.orderStatus.replace(/_/g, ' ')}</strong>
+          </span>
+        </div>
+
+        {(() => {
+          const pipelineStages = [
+            'CONFIRMED',
+            'PROCESSING',
+            'PACKED',
+            'SHIPPED',
+            'OUT_FOR_DELIVERY',
+            'DELIVERED',
+          ] as const;
+          const currentIdx = pipelineStages.indexOf(
+            order.orderStatus as (typeof pipelineStages)[number]
+          );
+          const isException =
+            order.orderStatus === 'CANCELLED' ||
+            order.orderStatus === 'DELIVERY_FAILED' ||
+            order.orderStatus === 'RTO_INITIATED' ||
+            order.orderStatus === 'RTO_DELIVERED';
+
+          if (isException) {
+            return (
+              <p className="text-xs text-red-700 font-medium">
+                Order is currently in exception status:{' '}
+                <span className="font-mono">{order.orderStatus.replace(/_/g, ' ')}</span>
+              </p>
+            );
+          }
+
+          return (
+            <ol
+              aria-label="Order fulfillment stages"
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"
+            >
+              {pipelineStages.map((stage, idx) => {
+                const isAllDelivered = order.orderStatus === 'DELIVERED';
+                const completed = currentIdx > idx || (isAllDelivered && currentIdx === idx);
+                const current = !isAllDelivered && currentIdx === idx;
+                return (
+                  <li
+                    key={stage}
+                    aria-current={current ? 'step' : undefined}
+                    className={`px-2.5 py-2 border rounded-xs text-[10px] font-medium uppercase tracking-wider flex items-center gap-1.5 ${current
+                      ? 'border-[#141413] bg-[#141413] text-white'
+                      : completed
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : 'border-[#E8E5DF] bg-white text-[#9A9690]'
+                      }`}
+                  >
+                    {completed ? (
+                      <Check className="h-3 w-3 shrink-0" />
+                    ) : current ? (
+                      <Clock className="h-3 w-3 shrink-0" />
+                    ) : (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#D8D4CC] shrink-0" />
+                    )}
+                    <span className="truncate">{stage.replace(/_/g, ' ')}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          );
+        })()}
+      </div>
 
       {/* 3-Tab Consolidated Order Management Navigation */}
       <div
@@ -559,36 +912,6 @@ export default function AdminOrderDetailPage() {
             </div>
           )}
 
-          {/* Status Transition Toolbar */}
-          {canUpdate && allowedTransitions.filter((s) => s !== 'CANCELLED').length > 0 && (
-            <div className="bg-[#F4F1EA] border border-[#E8E5DF] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold uppercase tracking-wider text-[10px] text-[#706E6B]">
-                  Quick Pipeline Progression:
-                </span>
-                <span className="text-[#141413]">
-                  Current status is <strong>{order.orderStatus.replace(/_/g, ' ')}</strong>
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {allowedTransitions
-                  .filter((s) => s !== 'CANCELLED')
-                  .map((target) => (
-                    <button
-                      key={target}
-                      type="button"
-                      onClick={() => handleStatusTransition(target)}
-                      disabled={isUpdatingStatus}
-                      className="px-3 py-1.5 bg-white border border-[#E8E5DF] text-xs uppercase tracking-wider font-medium text-[#141413] hover:border-[#141413] disabled:opacity-50 transition-colors"
-                    >
-                      Mark as {target.replace(/_/g, ' ')}
-                    </button>
-                  ))}
-              </div>
-            </div>
-          )}
-
           {/* Dossier Information Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Customer & Delivery */}
@@ -631,68 +954,130 @@ export default function AdminOrderDetailPage() {
             <div className="bg-white border border-[#E8E5DF] p-6 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-[#E8E5DF]">
                 <span className="text-xs uppercase tracking-wider font-semibold text-[#706E6B]">
-                  Courier Logistics
+                  Courier / Shipping Details
                 </span>
-                <Truck className="h-4 w-4 text-[#9E8975]" />
-              </div>
-
-              <div className="space-y-2.5 text-xs">
-                <div>
-                  <span className="text-[#706E6B] text-[10px] uppercase tracking-wider block">
-                    Assigned Courier
-                  </span>
-                  <p className="font-semibold text-sm text-[#141413] mt-0.5">
-                    {order.courierName || 'Pending Courier Handover'}
-                  </p>
+                <div className="flex items-center gap-2">
+                  {canDispatch && ['SHIPPED', 'OUT_FOR_DELIVERY'].includes(order.orderStatus) && !isEditingCourier && (
+                    <button
+                      type="button"
+                      onClick={handleOpenCourierEdit}
+                      className="text-[10px] font-medium uppercase tracking-wider text-[#141413] underline hover:text-[#9E8975] cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                  )}
+                  <Truck className="h-4 w-4 text-[#9E8975]" />
                 </div>
-
-                {order.trackingNumber ? (
-                  <div className="pt-2 border-t border-[#E8E5DF]">
-                    <span className="text-[#706E6B] text-[10px] uppercase tracking-wider block">
-                      AWB Tracking Number
-                    </span>
-                    <div className="flex items-center justify-between mt-0.5">
-                      <span className="font-mono font-bold text-sm text-[#141413]">
-                        {order.trackingNumber}
-                      </span>
-                      {order.trackingUrl && (
-                        <a
-                          href={order.trackingUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] text-[#9E8975] hover:underline"
-                        >
-                          <span>Track</span>
-                          <ExternalLink className="h-2.5 w-2.5" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="pt-2 border-t border-[#E8E5DF] text-[#706E6B]">
-                    <p>No AWB tracking logged yet.</p>
-                    {canDispatch && isShippable && (
-                      <Link
-                        href={`/admin/orders/${order.id}/ship`}
-                        className="inline-flex items-center gap-1 text-xs text-[#141413] hover:text-[#9E8975] font-medium mt-1"
-                      >
-                        <span>Record Courier Dispatch &rarr;</span>
-                      </Link>
-                    )}
-                  </div>
-                )}
-
-                {order.dispatchedAt && (
-                  <div className="text-[10px] text-[#706E6B]">
-                    Dispatched:{' '}
-                    {new Date(order.dispatchedAt).toLocaleDateString('en-IN', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </div>
-                )}
               </div>
+
+              {isEditingCourier ? (
+                <div className="space-y-2.5 text-xs">
+                  <div>
+                    <label className="block text-[10px] uppercase tracking-wider text-[#706E6B] mb-1">
+                      Courier / Delivery Partner
+                    </label>
+                    <input
+                      type="text"
+                      value={editCourierName}
+                      onChange={(e) => setEditCourierName(e.target.value)}
+                      className="w-full h-9 px-2.5 border border-[#E8E5DF] bg-[#FBFBF9] text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] uppercase tracking-wider text-[#706E6B] mb-1">
+                      AWB / Tracking ID
+                    </label>
+                    <input
+                      type="text"
+                      value={editTrackingNumber}
+                      onChange={(e) => setEditTrackingNumber(e.target.value.toUpperCase())}
+                      className="w-full h-9 px-2.5 border border-[#E8E5DF] bg-[#FBFBF9] text-xs font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] uppercase tracking-wider text-[#706E6B] mb-1">
+                      Tracking URL
+                    </label>
+                    <input
+                      type="url"
+                      value={editTrackingUrl}
+                      onChange={(e) => setEditTrackingUrl(e.target.value)}
+                      placeholder="https://..."
+                      className="w-full h-9 px-2.5 border border-[#E8E5DF] bg-[#FBFBF9] text-xs"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      onClick={handleSaveCourierEdit}
+                      disabled={isSavingCourier}
+                    >
+                      {isSavingCourier ? 'Saving...' : 'Save'}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setIsEditingCourier(false)}
+                      disabled={isSavingCourier}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5 text-xs">
+                  <div>
+                    <span className="text-[#706E6B] text-[10px] uppercase tracking-wider block">
+                      Assigned Courier
+                    </span>
+                    <p className="font-semibold text-sm text-[#141413] mt-0.5">
+                      {order.courierName || 'Pending Courier Handover'}
+                    </p>
+                  </div>
+
+                  {order.trackingNumber ? (
+                    <div className="pt-2 border-t border-[#E8E5DF]">
+                      <span className="text-[#706E6B] text-[10px] uppercase tracking-wider block">
+                        AWB Tracking Number
+                      </span>
+                      <div className="flex items-center justify-between mt-0.5">
+                        <span className="font-mono font-bold text-sm text-[#141413]">
+                          {order.trackingNumber}
+                        </span>
+                        {order.trackingUrl && (
+                          <a
+                            href={order.trackingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] text-[#9E8975] hover:underline"
+                          >
+                            <span>Track</span>
+                            <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="pt-2 border-t border-[#E8E5DF] text-[#706E6B]">
+                      <p>No AWB tracking logged yet.</p>
+                    </div>
+                  )}
+
+                  {order.dispatchedAt && (
+                    <div className="text-[10px] text-[#706E6B]">
+                      Dispatched:{' '}
+                      {new Date(order.dispatchedAt).toLocaleDateString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Payment & Financial State */}
@@ -914,6 +1299,47 @@ export default function AdminOrderDetailPage() {
         </>
       )}
 
+      {/* Status Progression Confirmation Dialog (wires primary header button to Supabase update) */}
+      <ConfirmationDialog
+        isOpen={Boolean(targetStatus)}
+        onClose={() => {
+          if (!isUpdatingStatus) setTargetStatus(null);
+        }}
+        onConfirm={() => {
+          if (targetStatus) {
+            void handleStatusTransition(targetStatus);
+          }
+        }}
+        title={
+          targetStatus
+            ? `Confirm Status Update: ${targetStatus.replace(/_/g, ' ')}`
+            : 'Confirm Status Update'
+        }
+        message={
+          targetStatus
+            ? `Transition order ${order.orderNumber} from ${order.orderStatus.replace(/_/g, ' ')} to ${targetStatus.replace(/_/g, ' ')}? This change will be persisted immediately to the database.`
+            : ''
+        }
+        isDestructive={false}
+        confirmLabel={
+          targetStatus
+            ? `Mark as ${targetStatus.replace(/_/g, ' ')}`
+            : 'Confirm'
+        }
+        isLoading={isUpdatingStatus}
+      />
+
+      {/* In-Page Courier Dispatch Modal (PACKED -> SHIPPED + Auto GST Invoice) */}
+      {showDispatchModal && (
+        <CourierDispatchModal
+          key={`${order.id}-${order.orderStatus}`}
+          isOpen={showDispatchModal}
+          order={order}
+          onClose={() => setShowDispatchModal(false)}
+          onDispatched={loadOrderDetail}
+        />
+      )}
+
       {/* Cancellation Modal with Mandatory Reason */}
       <Modal
         isOpen={showCancelDialog}
@@ -975,6 +1401,100 @@ export default function AdminOrderDetailPage() {
             <p className="text-xs text-[#991B1B] font-medium">{cancelReasonError}</p>
           )}
         </div>
+      </Modal>
+
+      {/* WhatsApp Click-to-Chat Preview Modal (Read-Only, Manual Send) */}
+      <Modal
+        isOpen={showWhatsAppModal && whatsAppNotification.eligible}
+        onClose={() => setShowWhatsAppModal(false)}
+        title="WhatsApp Shipping Notification"
+        description="Review or edit the prefilled shipping notification below. Clicking Open WhatsApp launches WhatsApp Web or the mobile app so you can send it manually."
+        size="lg"
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowWhatsAppModal(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleLaunchWhatsApp}
+              className="bg-emerald-600 text-white hover:bg-emerald-700 inline-flex items-center gap-1.5"
+            >
+              <WhatsAppIcon className="h-3.5 w-3.5" />
+              <span>Open WhatsApp</span>
+            </Button>
+          </div>
+        }
+      >
+        {whatsAppNotification.eligible && (
+          <div className="space-y-4 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#FBFBF9] border border-[#E8E5DF] p-3">
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-[#706E6B] block">
+                  Customer Mobile
+                </span>
+                <span className="font-mono font-semibold text-[#141413]">
+                  +{whatsAppNotification.phone}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-[#706E6B] block">
+                  Order Number
+                </span>
+                <span className="font-mono font-semibold text-[#141413]">
+                  {whatsAppNotification.orderNumber}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-[#706E6B] block">
+                  Courier &amp; AWB
+                </span>
+                <span className="font-medium text-[#141413]">
+                  {whatsAppNotification.courierName} •{' '}
+                  <span className="font-mono">{whatsAppNotification.trackingNumber}</span>
+                </span>
+              </div>
+              <div className="min-w-0">
+                <span className="text-[10px] uppercase tracking-wider text-[#706E6B] block">
+                  Tracking Link
+                </span>
+                <a
+                  href={whatsAppNotification.trackingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#5A1E2B] underline break-all"
+                >
+                  {whatsAppNotification.trackingUrl}
+                </a>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="whatsapp-shipping-message"
+                className="block text-[10px] font-semibold uppercase tracking-wider text-[#141413]"
+              >
+                Prefilled Message (Editable)
+              </label>
+              <Textarea
+                id="whatsapp-shipping-message"
+                rows={12}
+                value={draftWhatsAppMessage}
+                onChange={(e) => setDraftWhatsAppMessage(e.target.value)}
+                className="font-sans text-xs leading-relaxed"
+              />
+              <p className="text-[11px] text-[#706E6B]">
+                No message is sent automatically and no order, payment, or invoice data is modified.
+              </p>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

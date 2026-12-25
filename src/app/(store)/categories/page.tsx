@@ -6,6 +6,8 @@ import { ArrowUpRight } from 'lucide-react';
 import { Breadcrumb } from '@/components/shared';
 import { getAllCategoriesForRender } from '@/features/products/services/product-server-service';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Wardrobe Categories | Elavin Fashion Hub',
   description:

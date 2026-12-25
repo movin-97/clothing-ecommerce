@@ -88,15 +88,18 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const routeDecision = isExemptRoute ? { allowed: true, requiredPermissions: [], label: '' } : canAccessRoute(normalizedPath);
 
   return (
-    <div className="fixed inset-0 overflow-hidden flex bg-[#FBFBF9] admin-typography text-[#141413]">
+    <div className="fixed inset-0 overflow-hidden flex bg-[#FBFBF9] admin-typography text-[#141413] print:static print:inset-auto print:overflow-visible print:block print:h-auto print:bg-white">
       {/* Desktop Persistent Sidebar (Fixed 100%, Independent Scroll) */}
-      <div className="hidden lg:flex shrink-0 h-full">
+      <div
+        data-admin-sidebar
+        className="hidden lg:flex shrink-0 h-full print:hidden"
+      >
         <AdminSidebar />
       </div>
 
       {/* Mobile Sidebar Overlay & Drawer */}
       {mobileSidebarOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 lg:hidden flex print:hidden">
           {/* Backdrop */}
           <div
             className="fixed inset-0 bg-[#141413]/60 backdrop-blur-xs transition-opacity"
@@ -112,9 +115,9 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main Administrative Surface (Independent Scroll Region) */}
-      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden print:block print:h-auto print:overflow-visible">
         <AdminTopbar onToggleMobileSidebar={() => setMobileSidebarOpen(true)} />
-        <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+        <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6 print:p-0 print:m-0 print:max-w-none print:overflow-visible print:space-y-0">
           {routeDecision.allowed ? (
             children
           ) : (

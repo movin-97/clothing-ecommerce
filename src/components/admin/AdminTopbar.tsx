@@ -18,7 +18,10 @@ export function AdminTopbar({ onToggleMobileSidebar }: AdminTopbarProps) {
   const { storeName } = useBusinessSettings();
 
   return (
-    <header className="h-16 bg-white border-b border-[#E8E5DF] px-4 sm:px-6 lg:px-8 flex items-center justify-between shrink-0 sticky top-0 z-30">
+    <header
+      data-admin-header
+      className="print:hidden h-16 bg-white border-b border-[#E8E5DF] px-4 sm:px-6 lg:px-8 flex items-center justify-between shrink-0 sticky top-0 z-30"
+    >
       {/* Left: Mobile Menu Trigger & System Tag */}
       <div className="flex items-center gap-3">
         <button

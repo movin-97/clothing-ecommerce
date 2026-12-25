@@ -8,6 +8,8 @@ import {
 } from '@/features/products/services/product-server-service';
 import { CollectionClientView } from './CollectionClientView';
 
+export const dynamic = 'force-dynamic';
+
 interface CollectionPageProps {
   params: Promise<{ slug: string }>;
 }

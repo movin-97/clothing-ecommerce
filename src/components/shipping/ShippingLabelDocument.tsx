@@ -1,9 +1,9 @@
 'use client';
 
 // ==============================================================================
-// ELAVIN FASHION HUB — 4x6" (100x150mm) Direct Thermal Shipping Label
-// Pure black-on-white print-optimized layout with crisp SVG QR tracking code.
-// QR encodes ONLY the public OTP-protected tracking URL (zero UUIDs/PII).
+// Standalone 4x6" (100x150mm) Direct Thermal Shipping Label
+// Pure black-on-white courier layout — zero Admin/website header or brand logo.
+// Large 39mm high-contrast SVG QR code encodes opaque secure tracking token.
 // ==============================================================================
 
 import React, { useEffect, useState } from 'react';
@@ -70,7 +70,7 @@ export function ShippingLabelDocument({ data }: ShippingLabelDocumentProps) {
     let active = true;
     QRCode.toString(data.trackingUrl, {
       type: 'svg',
-      margin: 0,
+      margin: 1,
       color: {
         dark: '#000000',
         light: '#FFFFFF',
@@ -88,55 +88,49 @@ export function ShippingLabelDocument({ data }: ShippingLabelDocumentProps) {
     };
   }, [data.trackingUrl]);
 
-  const visibleItems = data.items.slice(0, 5);
+  const visibleItems = data.items.slice(0, 4);
   const extraCount = Math.max(0, data.items.length - visibleItems.length);
 
   return (
     <article
       aria-label={`Shipping Label for ${data.orderNumber}`}
-      className="shipping-label-sheet mx-auto bg-white text-black border border-black p-[3mm] shadow-sm font-sans flex flex-col justify-between overflow-hidden"
+      className="shipping-label-sheet mx-auto bg-white text-black border border-black p-[3mm] shadow-sm font-sans flex flex-col justify-between gap-[1.5mm] overflow-hidden box-border"
     >
-      {/* 1. Header: Brand + Payment Mode */}
-      <div className="flex items-start justify-between gap-2 pb-2 border-b-2 border-black">
+      {/* 1. Top Delivery Type Strip (No logo / No website header) */}
+      <div className="flex items-center justify-between gap-2 pb-[2mm] border-b-2 border-black">
         <div className="min-w-0">
-          {data.sender.logoUrl ? (
-            <div className="mb-0.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={data.sender.logoUrl}
-                alt={data.sender.brandName}
-                className="h-6 w-auto object-contain grayscale contrast-200"
-              />
-            </div>
-          ) : null}
-          <p className="text-[12px] font-extrabold uppercase tracking-wider leading-tight">
-            {data.sender.brandName}
+          <p className="text-[16px] font-black uppercase tracking-[0.14em] leading-none">
+            {data.isCod ? 'COD' : 'PREPAID'}
           </p>
           {data.courierName && (
-            <p className="text-[8.5px] font-semibold uppercase tracking-wide mt-0.5">
-              Via: {data.courierName}
+            <p className="text-[8.5px] font-bold uppercase tracking-wide mt-1 truncate">
+              {data.courierName}
             </p>
           )}
         </div>
 
-        <div className="shrink-0 text-right border-2 border-black px-2 py-1">
-          <p className="text-[11px] font-black uppercase tracking-widest leading-none">
-            {data.isCod ? 'COD' : 'PREPAID'}
-          </p>
-          {data.isCod && (
-            <p className="text-[9px] font-extrabold tabular-nums mt-0.5 leading-none">
-              COLLECT {formatINR(data.codAmount)}
-            </p>
+        <div className="shrink-0 text-right">
+          {data.isCod ? (
+            <div className="border-2 border-black px-2 py-1">
+              <p className="text-[7px] font-bold uppercase leading-none">Collect Cash</p>
+              <p className="text-[12px] font-black tabular-nums leading-tight mt-0.5">
+                {formatINR(data.codAmount)}
+              </p>
+            </div>
+          ) : (
+            <div className="border border-black px-2 py-1 text-[8px] font-bold uppercase tracking-wider">
+              PKG {data.packageIndex}/{data.packageTotal}
+            </div>
           )}
         </div>
       </div>
 
       {/* 2. SHIP TO — Recipient */}
-      <div className="py-2 border-b-2 border-black space-y-0.5">
-        <p className="text-[8px] font-black uppercase tracking-[0.18em]">
+      <div className="py-[1.5mm] border-b-2 border-black space-y-0.5">
+        <p className="text-[7.5px] font-black uppercase tracking-[0.18em]">
           SHIP TO
         </p>
-        <p className="text-[12px] font-extrabold leading-snug break-words">
+        <p className="text-[12.5px] font-extrabold leading-tight break-words">
           {data.recipient.name}
         </p>
         <p className="text-[9.5px] leading-snug break-words">
@@ -158,7 +152,7 @@ export function ShippingLabelDocument({ data }: ShippingLabelDocumentProps) {
             PIN: {data.recipient.pincode}
           </p>
           {data.recipient.phone && (
-            <p className="text-[9.5px] font-bold font-mono leading-none">
+            <p className="text-[10px] font-bold font-mono leading-none">
               Ph: {data.recipient.phone}
             </p>
           )}
@@ -166,33 +160,33 @@ export function ShippingLabelDocument({ data }: ShippingLabelDocumentProps) {
       </div>
 
       {/* 3. Order & Shipment Metadata */}
-      <div className="grid grid-cols-2 gap-x-2 gap-y-1 py-1.5 border-b border-black text-[8.5px] leading-tight">
+      <div className="grid grid-cols-2 gap-x-2 gap-y-1 py-[1.5mm] border-b border-black text-[8.5px] leading-tight">
         <div>
-          <span className="font-semibold uppercase block text-[7.5px]">Order Number</span>
+          <span className="font-semibold uppercase block text-[7px]">Order Number</span>
           <span className="font-mono font-extrabold text-[9.5px] break-all">
             {data.orderNumber}
           </span>
         </div>
         <div>
-          <span className="font-semibold uppercase block text-[7.5px]">Order Date</span>
+          <span className="font-semibold uppercase block text-[7px]">Order Date</span>
           <span className="font-bold">{data.orderDate}</span>
         </div>
         <div>
-          <span className="font-semibold uppercase block text-[7.5px]">Shipment Ref / AWB</span>
+          <span className="font-semibold uppercase block text-[7px]">AWB / Tracking ID</span>
           <span className="font-mono font-bold break-all">
             {data.shipmentReference || 'Pending Dispatch'}
           </span>
         </div>
         <div className="flex items-start justify-between gap-1">
           <div>
-            <span className="font-semibold uppercase block text-[7.5px]">Package</span>
+            <span className="font-semibold uppercase block text-[7px]">Package</span>
             <span className="font-bold">
               {data.packageIndex} of {data.packageTotal}
             </span>
           </div>
           {data.totalWeightGrams && data.totalWeightGrams > 0 ? (
             <div className="text-right">
-              <span className="font-semibold uppercase block text-[7.5px]">Weight</span>
+              <span className="font-semibold uppercase block text-[7px]">Weight</span>
               <span className="font-mono font-bold">
                 {(data.totalWeightGrams / 1000).toFixed(2)} kg
               </span>
@@ -202,8 +196,8 @@ export function ShippingLabelDocument({ data }: ShippingLabelDocumentProps) {
       </div>
 
       {/* 4. Package Contents */}
-      <div className="py-1.5 border-b border-black flex-1 min-h-0 overflow-hidden">
-        <p className="text-[7.5px] font-black uppercase tracking-[0.16em] mb-0.5">
+      <div className="py-[1.5mm] border-b border-black overflow-hidden">
+        <p className="text-[7px] font-black uppercase tracking-[0.16em] mb-0.5">
           Contents — Clothing / Women&apos;s Wear
         </p>
         <ul className="space-y-0.5 text-[8px] leading-snug">
@@ -227,13 +221,13 @@ export function ShippingLabelDocument({ data }: ShippingLabelDocumentProps) {
         </ul>
       </div>
 
-      {/* 5. Footer: Sender Return Address + Tracking QR Code */}
-      <div className="pt-1.5 flex items-end justify-between gap-2">
-        <div className="min-w-0 space-y-0.5 text-[7.5px] leading-snug">
-          <p className="font-black uppercase tracking-[0.14em] text-[7.5px]">
+      {/* 5. Bottom: Compact RETURN / SENDER + Large 39mm QR Code */}
+      <div className="pt-[1mm] flex items-end justify-between gap-2">
+        <div className="min-w-0 flex-1 space-y-0.5 text-[7.5px] leading-snug">
+          <p className="font-black uppercase tracking-[0.14em] text-[7px]">
             RETURN / SENDER
           </p>
-          <p className="font-bold">{data.sender.senderName}</p>
+          <p className="font-bold break-words">{data.sender.senderName}</p>
           {data.sender.address && (
             <p className="break-words">{data.sender.address}</p>
           )}
@@ -244,12 +238,12 @@ export function ShippingLabelDocument({ data }: ShippingLabelDocumentProps) {
 
         <div className="shrink-0 text-center">
           <div
-            className="w-[21mm] h-[21mm] border border-black p-[1mm] bg-white flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+            className="w-[39mm] h-[39mm] border border-black p-[1mm] bg-white flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
             aria-label="QR code to track order"
             dangerouslySetInnerHTML={qrSvg ? { __html: qrSvg } : undefined}
           />
-          <p className="text-[6.5px] font-bold uppercase tracking-wider mt-0.5 leading-none">
-            Scan to Track
+          <p className="text-[7px] font-black uppercase tracking-[0.16em] mt-1 leading-none">
+            SCAN TO TRACK
           </p>
         </div>
       </div>

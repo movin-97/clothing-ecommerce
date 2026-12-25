@@ -6,6 +6,8 @@ import { Breadcrumb } from '@/components/shared';
 import { EmptyCollectionState } from '@/components/storefront/common/EmptyCollectionState';
 import { getAllCollectionsForRender } from '@/features/products/services/product-server-service';
 
+export const dynamic = 'force-dynamic';
+
 export default async function CollectionsOverviewPage() {
   const collections = await getAllCollectionsForRender();
 
