@@ -241,6 +241,7 @@ export const ADMIN_ROUTE_PERMISSIONS: readonly AdminRouteRequirement[] = [
 
   // Orders & Fulfillment
   { pattern: '/admin/orders/:id/ship', anyOf: ['ORDER_DISPATCH', 'SHIPPING_AWB_RECORD'], label: 'Order Dispatch' },
+  { pattern: '/admin/orders/:id/label', anyOf: ['ORDER_DISPATCH', 'ORDER_VIEW'], label: 'Shipping Label' },
   { pattern: '/admin/orders/:id/invoice', anyOf: ['ORDER_VIEW', 'PAYMENT_VIEW', 'FINANCE_REPORT_VIEW'], label: 'Order Invoice' },
   { pattern: '/admin/orders/:id', anyOf: ['ORDER_VIEW'], label: 'Order Detail' },
   { pattern: '/admin/orders', anyOf: ['ORDER_VIEW'], label: 'Orders Management' },

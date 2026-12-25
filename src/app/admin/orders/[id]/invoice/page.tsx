@@ -159,6 +159,14 @@ export default function AdminOrderInvoicePage() {
                 <span>Order Details</span>
               </Link>
 
+              <Link
+                href={`/admin/orders/${orderId}/label`}
+                className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E8E5DF] bg-white text-xs uppercase tracking-wider font-medium text-[#141413] hover:bg-[#F4F1EA] transition-colors"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Shipping Label</span>
+              </Link>
+
               {!issuedInvoice ? (
                 <Button
                   type="button"
@@ -182,7 +190,7 @@ export default function AdminOrderInvoicePage() {
                     className="text-xs h-9 px-3.5 inline-flex items-center gap-1.5"
                   >
                     <Printer className="h-3.5 w-3.5" />
-                    <span>Print Invoice</span>
+                    <span>Print GST Tax Invoice (A4)</span>
                   </Button>
                   <Button
                     type="button"

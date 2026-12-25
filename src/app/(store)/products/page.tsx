@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getStorefrontProductPageForRender } from '@/features/products/services/product-server-service';
 import { AllProductsClientView } from './AllProductsClientView';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'All Products | Elavin Fashion Hub',
   description:

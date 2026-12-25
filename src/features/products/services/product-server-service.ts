@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { cache } from 'react';
-import { unstable_cache } from 'next/cache';
 import {
   FALLBACK_PRODUCTS,
   getCategoryBySlug,
@@ -32,8 +31,8 @@ function findFallbackProduct(identifier: string): ProductReadResult {
 }
 
 /**
- * Uses a public anon GET. Next memoizes the identical metadata/page request
- * during one render and keeps successful responses for at most 60 seconds.
+ * Always fetches live authoritative product data (no-store) so Admin price,
+ * stock, and variant updates appear immediately in normal browser sessions.
  */
 async function fetchProductForRender(identifier: string): Promise<ProductReadResult> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -60,10 +59,7 @@ async function fetchProductForRender(identifier: string): Promise<ProductReadRes
           Authorization: `Bearer ${anonKey}`,
           Accept: 'application/vnd.pgrst.object+json',
         },
-        next: {
-          revalidate: 60,
-          tags: ['storefront-products', `storefront-product:${identifier}`],
-        },
+        cache: 'no-store',
       }),
       new Promise<never>((_, reject) => {
         timeoutId = setTimeout(
@@ -94,53 +90,28 @@ async function fetchProductForRender(identifier: string): Promise<ProductReadRes
   }
 }
 
-/** Per-render deduplication for public product data used by metadata and the page. */
+/** Per-request deduplication only (no cross-request stale Data Cache). */
 export const getProductBySlugOrIdForRender = cache(fetchProductForRender);
-
-/** Per-render deduplication for public category metadata. */
-const fetchCategoryForRender = unstable_cache(
-  async (slug: string) => getCategoryBySlug(slug),
-  ['storefront-category'],
-  { revalidate: 60, tags: ['storefront-categories'] }
+export const getCategoryBySlugForRender = cache(
+  async (slug: string) => getCategoryBySlug(slug)
 );
-export const getCategoryBySlugForRender = cache(fetchCategoryForRender);
-
-/** Per-render deduplication for public collection metadata. */
-const fetchCollectionForRender = unstable_cache(
-  async (slug: string) => getCollectionBySlug(slug),
-  ['storefront-collection'],
-  { revalidate: 60, tags: ['storefront-collections'] }
+export const getCollectionBySlugForRender = cache(
+  async (slug: string) => getCollectionBySlug(slug)
 );
-export const getCollectionBySlugForRender = cache(fetchCollectionForRender);
-
-export const getStorefrontProductPageForRender = unstable_cache(
+export const getStorefrontProductPageForRender = cache(
   async (filters: Partial<ProductFilterState>, options: StorefrontProductPageOptions) =>
-    getStorefrontProductPage(filters, options),
-  ['storefront-product-page'],
-  { revalidate: 60, tags: ['storefront-products'] }
+    getStorefrontProductPage(filters, options)
 );
-
-export const getAllCategoriesForRender = unstable_cache(
-  async () => getAllCategories(),
-  ['storefront-categories'],
-  { revalidate: 60, tags: ['storefront-categories'] }
+export const getAllCategoriesForRender = cache(
+  async () => getAllCategories()
 );
-
-export const getAllCollectionsForRender = unstable_cache(
-  async () => getAllCollections(),
-  ['storefront-collections'],
-  { revalidate: 60, tags: ['storefront-collections'] }
+export const getAllCollectionsForRender = cache(
+  async () => getAllCollections()
 );
-
-export const getVarietiesByCategoryForRender = unstable_cache(
-  async (categorySlug: string) => getVarietiesByCategorySlug(categorySlug),
-  ['storefront-category-varieties'],
-  { revalidate: 60, tags: ['storefront-categories'] }
+export const getVarietiesByCategoryForRender = cache(
+  async (categorySlug: string) => getVarietiesByCategorySlug(categorySlug)
 );
-
-export const getRelatedProductsForRender = unstable_cache(
+export const getRelatedProductsForRender = cache(
   async (productId: string, categoryId: string, limit: number) =>
-    getRelatedProducts(productId, categoryId, limit),
-  ['storefront-related-products'],
-  { revalidate: 60, tags: ['storefront-products'] }
+    getRelatedProducts(productId, categoryId, limit)
 );

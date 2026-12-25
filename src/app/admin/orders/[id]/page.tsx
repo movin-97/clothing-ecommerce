@@ -325,8 +325,28 @@ export default function AdminOrderDetailPage() {
               className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E8E5DF] bg-white text-xs uppercase tracking-wider font-medium text-[#141413] hover:bg-[#F4F1EA] transition-colors"
             >
               <FileText className="h-3.5 w-3.5" />
-              <span>Tax Invoice</span>
+              <span>Tax Invoice (A4)</span>
             </Link>
+
+            {['PACKED', 'SHIPPED'].includes(order.orderStatus) ? (
+              <Link
+                href={`/admin/orders/${order.id}/label`}
+                className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E8E5DF] bg-white text-xs uppercase tracking-wider font-medium text-[#141413] hover:bg-[#F4F1EA] transition-colors"
+              >
+                <Package className="h-3.5 w-3.5" />
+                <span>Shipping Label</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                title="Shipping label is available only when the order is Packed or Shipped."
+                className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#E8E5DF] bg-[#F4F1EA] text-xs uppercase tracking-wider font-medium text-[#9A9690] cursor-not-allowed opacity-70"
+              >
+                <Package className="h-3.5 w-3.5" />
+                <span>Shipping Label</span>
+              </button>
+            )}
 
             {canDispatch && isShippable && (
               <Link

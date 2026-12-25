@@ -33,11 +33,9 @@ export function CartSummary({
   isDrawer = false,
   onCloseDrawer,
 }: CartSummaryProps) {
-  const { appliedCoupon, applyCoupon, removeCoupon } = useCart();
+  const { appliedCoupon, removeCoupon } = useCart();
   const { freeShippingThreshold, maxShippingCap } =
     useBusinessSettings();
-  const [couponCode, setCouponCode] = useState('');
-  const [isApplying, setIsApplying] = useState(false);
 
   const [pincode, setPincode] = useState('');
   const [checkedPincode, setCheckedPincode] = useState('');
@@ -72,15 +70,6 @@ export function CartSummary({
       isMounted = false;
     };
   }, [postDiscountSubtotal, summary.itemCount, checkedPincode]);
-
-  const handleApplyCoupon = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!couponCode.trim()) return;
-    setIsApplying(true);
-    await applyCoupon(couponCode);
-    setCouponCode('');
-    setIsApplying(false);
-  };
 
   const handleEstimateShipping = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -163,7 +152,7 @@ export function CartSummary({
         </div>
       )}
 
-      {/* Compact Coupon Input */}
+      {/* Coupons are applied exclusively on the Checkout page */}
       {hasItems && (
         <div className="border border-[#E8E5DF] p-2.5 bg-[#FBFBF9]">
           {appliedCoupon ? (
@@ -188,26 +177,10 @@ export function CartSummary({
               </button>
             </div>
           ) : (
-            <form onSubmit={handleApplyCoupon} className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Coupon code"
-                value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono uppercase bg-white border border-[#E8E5DF] focus:outline-none focus:border-[#141413]"
-              />
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                isLoading={isApplying}
-                loadingText="..."
-                disabled={!couponCode.trim()}
-                className="shrink-0"
-              >
-                Apply
-              </Button>
-            </form>
+            <p className="flex items-center gap-1.5 text-[11px] text-[#706E6B]">
+              <Tag className="w-3.5 h-3.5 text-[#9E8975] shrink-0" />
+              <span>Coupon codes can be applied on the <strong>Checkout</strong> page.</span>
+            </p>
           )}
         </div>
       )}

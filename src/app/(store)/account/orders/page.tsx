@@ -12,6 +12,7 @@ import {
   type OrderFilterTab,
 } from '@/features/orders';
 import { fetchIssuedInvoicesForOrderIds, type InvoiceRecord } from '@/features/invoices';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { Button, Spinner } from '@/components/shared';
 
 const TABS: { key: OrderFilterTab; label: string }[] = [
@@ -34,8 +35,28 @@ export default function CustomerOrdersPage() {
   const [page, setPage] = useState<number>(1);
   const [eligibilityClock, setEligibilityClock] = useState(0);
   const [claimOrderRef, setClaimOrderRef] = useState<string>('');
+  const [hasUnclaimedGuestOrders, setHasUnclaimedGuestOrders] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user || isAnonymous) {
+      queueMicrotask(() => setHasUnclaimedGuestOrders(false));
+      return;
+    }
+    let active = true;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    supabase
+      .rpc('has_unclaimed_guest_orders')
+      .then(({ data, error: rpcErr }) => {
+        if (!active) return;
+        setHasUnclaimedGuestOrders(!rpcErr && data === true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, isAnonymous, orders.length]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -176,8 +197,8 @@ export default function CustomerOrdersPage() {
         })}
       </div>
 
-      {/* Secure Guest Order Claiming (Permanent Authenticated Accounts Only) */}
-      {user && !isAnonymous && (
+      {/* Secure Guest Order Claiming (Authoritative RPC only — ?claim= never bypasses eligibility) */}
+      {user && !isAnonymous && hasUnclaimedGuestOrders && (
         <ClaimGuestOrderCard
           key={claimOrderRef || 'default'}
           accountEmail={user.email || ''}

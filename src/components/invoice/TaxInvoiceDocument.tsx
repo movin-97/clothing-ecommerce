@@ -23,12 +23,21 @@ function formatINR(amount: number): string {
 
 export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoiceDocumentProps) {
   const { seller, billingAddress, shippingAddress, items, summary, paymentDetails } = invoice;
+  const exceedsSinglePageLimit = items.length > 10;
 
   return (
-    <article
-      aria-label={`Tax Invoice ${invoice.invoiceNumber}`}
-      className="bg-white border border-[#D8D5CF] max-w-[210mm] mx-auto p-6 sm:p-8 shadow-sm print:shadow-none print:border-none print:p-0 print:max-w-none text-[#141413] font-sans"
-    >
+    <div className="space-y-3">
+      {exceedsSinglePageLimit && (
+        <div className="print:hidden max-w-[210mm] mx-auto px-3 py-2 bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+          <strong>Single-Page A4 Warning:</strong> This invoice contains{' '}
+          <strong>{items.length}</strong> line items and may spill onto a second page at readable print size. Please inspect Print Preview carefully before printing.
+        </div>
+      )}
+
+      <article
+        aria-label={`Tax Invoice ${invoice.invoiceNumber}`}
+        className="invoice-a4-sheet bg-white border border-[#D8D5CF] max-w-[210mm] mx-auto p-5 sm:p-6 shadow-sm print:shadow-none print:border-none print:p-0 print:max-w-[194mm] text-[#141413] font-sans text-[11px] leading-snug"
+      >
       {/* Draft Watermark Banner (Screen & Draft Print only) */}
       {isDraftPreview && (
         <div className="mb-4 px-3 py-2 bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center justify-between">
@@ -40,7 +49,7 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
       )}
 
       {/* 1. Invoice Header (Two-Column) */}
-      <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-5 pb-5 border-b-2 border-[#141413]">
+      <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-3 border-b-2 border-[#141413] invoice-avoid-break">
         <div className="space-y-1.5 max-w-md">
           {seller.logoUrl ? (
             <div className="mb-1">
@@ -117,7 +126,7 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
       </header>
 
       {/* 2. Supply & Payment Reference Strip */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 py-3.5 px-4 my-4 bg-[#F9F8F6] border border-[#E5E2DC] text-xs">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 py-2.5 px-3 my-2.5 bg-[#F9F8F6] border border-[#E5E2DC] text-[11px] invoice-avoid-break">
         <div>
           <span className="text-[10px] uppercase tracking-wider text-[#5C5A56] block">
             Place of Supply
@@ -149,7 +158,7 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
       </section>
 
       {/* 3. Billing & Shipping Addresses */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-4 border-b border-[#E5E2DC] text-xs leading-relaxed">
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2.5 border-b border-[#E5E2DC] text-[11px] leading-snug invoice-avoid-break">
         <div>
           <h2 className="text-[10px] uppercase tracking-[0.14em] font-semibold text-[#5C5A56] mb-1.5">
             Billing Address
@@ -195,8 +204,8 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
       </section>
 
       {/* 4. Itemized Product & GST Breakdown Table */}
-      <section className="py-5 border-b border-[#E5E2DC] overflow-x-auto">
-        <table className="w-full text-left text-xs border-collapse invoice-print-table">
+      <section className="py-2.5 border-b border-[#E5E2DC] overflow-x-auto">
+        <table className="w-full text-left text-[10.5px] border-collapse invoice-print-table">
           <thead>
             <tr className="bg-[#141413] text-white uppercase tracking-wider text-[10px]">
               <th className="py-2.5 px-2 font-semibold text-center w-8">Sl.</th>
@@ -287,7 +296,7 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
       </section>
 
       {/* 5. GST Summary, Order Financial Summary & Payment Ledger */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-8 py-5 border-b border-[#E5E2DC] text-xs invoice-avoid-break">
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-5 py-3 border-b border-[#E5E2DC] text-[11px] invoice-avoid-break">
         <div className="space-y-4">
           <div>
             <span className="text-[10px] uppercase tracking-wider font-semibold text-[#5C5A56] block mb-1">
@@ -427,7 +436,7 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
       </section>
 
       {/* 6. Declaration & Company Authorization Footer */}
-      <footer className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pt-6 text-xs invoice-avoid-break">
+      <footer className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-3 text-[11px] invoice-avoid-break">
         <div className="text-[11px] text-[#5C5A56] space-y-1 max-w-md">
           <p className="font-semibold text-[#141413]">Declaration:</p>
           <p>
@@ -460,6 +469,7 @@ export function TaxInvoiceDocument({ invoice, isDraftPreview = false }: TaxInvoi
           )}
         </div>
       </footer>
-    </article>
+      </article>
+    </div>
   );
 }

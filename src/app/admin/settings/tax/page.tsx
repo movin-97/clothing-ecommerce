@@ -5,7 +5,7 @@
 // Admin Settings: GST & Statutory Tax Settings (Rule 46 CGST Rules, 2017)
 // ==============================================================================
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Building2, FileText, Percent, Save, AlertTriangle } from 'lucide-react';
 import { AdminPageHeader, ErrorState, InlineAlert } from '@/components/admin';
 import { Button, Input, Textarea, Spinner } from '@/components/shared';
@@ -20,6 +20,8 @@ import {
 import {
   GST_STATES,
   formatGstInvoiceNumber,
+  getGstStateByCode,
+  normalizeGstState,
   validateGstStatePair,
   validateGstin,
   type GstRegistrationType,
@@ -31,18 +33,61 @@ export default function AdminTaxSettingsPage() {
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [normalizedNotice, setNormalizedNotice] = useState<string | null>(null);
+  const requestIdRef = useRef<number>(0);
+
+  const applyNormalizedSettings = useCallback((data: TaxSettings) => {
+    const normalized = normalizeGstState(data.registeredState, data.stateCode);
+    if (normalized.valid) {
+      if (normalized.wasNormalized && (data.registeredState ?? '').trim() !== normalized.name) {
+        setNormalizedNotice(
+          `Loaded state name "${data.registeredState}" was normalized to official GST name "${normalized.name}" for state code ${normalized.code}. Click "Save GST Rules" to persist the correction.`
+        );
+      } else {
+        setNormalizedNotice(null);
+      }
+      setSettings({
+        ...data,
+        stateCode: normalized.code,
+        registeredState: normalized.name,
+      });
+    } else {
+      setNormalizedNotice(null);
+      setSettings(data);
+    }
+  }, []);
+
+  const loadSettings = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await fetchStoreSettings<TaxSettings>('tax');
+      if (requestId !== requestIdRef.current) return;
+      applyNormalizedSettings(data);
+    } catch (err) {
+      if (requestId !== requestIdRef.current) return;
+      console.error('[TaxSettingsPage] Load error:', err);
+      setError('Unable to load GST & tax settings from database.');
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [applyNormalizedSettings]);
 
   useEffect(() => {
     let isMounted = true;
+    const requestId = ++requestIdRef.current;
     fetchStoreSettings<TaxSettings>('tax')
       .then((data) => {
-        if (!isMounted) return;
-        setSettings(data);
+        if (!isMounted || requestId !== requestIdRef.current) return;
+        applyNormalizedSettings(data);
         setError(null);
         setIsLoading(false);
       })
       .catch((err) => {
-        if (!isMounted) return;
+        if (!isMounted || requestId !== requestIdRef.current) return;
         console.error('[TaxSettingsPage] Load error:', err);
         setError('Unable to load GST & tax settings from database.');
         setIsLoading(false);
@@ -51,7 +96,7 @@ export default function AdminTaxSettingsPage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [applyNormalizedSettings]);
 
   const handleFieldChange = (field: keyof TaxSettings, value: unknown) => {
     setSettings((prev) => ({
@@ -68,19 +113,31 @@ export default function AdminTaxSettingsPage() {
     setSuccessMessage(null);
 
     try {
-      const gstinCheck = validateGstin(settings.gstin, settings.stateCode);
+      const normalized = normalizeGstState(settings.registeredState, settings.stateCode);
+      const effectiveCode = normalized.valid ? normalized.code : settings.stateCode;
+      const effectiveState = normalized.valid ? normalized.name : settings.registeredState;
+      const gstinCheck = validateGstin(settings.gstin, effectiveCode);
       if (!gstinCheck.valid) {
         throw new Error(gstinCheck.error || 'Invalid GSTIN.');
       }
-      const stateCheck = validateGstStatePair(settings.registeredState, settings.stateCode);
+      const stateCheck = validateGstStatePair(effectiveState, effectiveCode);
       if (!stateCheck.valid) {
         throw new Error(stateCheck.error || 'Registered state does not match state code.');
       }
       await updateStoreSettings<TaxSettings>('tax', {
         ...settings,
         gstin: settings.gstin.trim().toUpperCase(),
+        stateCode: effectiveCode,
+        registeredState: effectiveState,
         registrationType: settings.registrationType ?? 'REGULAR',
       });
+      setSettings((prev) => ({
+        ...prev,
+        gstin: prev.gstin.trim().toUpperCase(),
+        stateCode: effectiveCode,
+        registeredState: effectiveState,
+      }));
+      setNormalizedNotice(null);
       setSuccessMessage('Statutory GST and Rule 46 tax invoice parameters updated successfully.');
     } catch (err: unknown) {
       console.error('[TaxSettingsPage] Save error:', err);
@@ -133,18 +190,17 @@ export default function AdminTaxSettingsPage() {
           </InlineAlert>
         )}
 
+        {normalizedNotice && !successMessage && (
+          <InlineAlert variant="info" title="State Name Normalized">
+            {normalizedNotice}
+          </InlineAlert>
+        )}
+
         {error && !isLoading && (
           <ErrorState
             title="Configuration Error"
             message={error}
-            onRetry={() => {
-              setIsLoading(true);
-              fetchStoreSettings<TaxSettings>('tax').then((data) => {
-                setSettings(data);
-                setIsLoading(false);
-                setError(null);
-              });
-            }}
+            onRetry={loadSettings}
           />
         )}
 
@@ -229,7 +285,16 @@ export default function AdminTaxSettingsPage() {
                 <Input
                   label="State Jurisdictional Code"
                   value={settings.stateCode}
-                  onChange={(e) => handleFieldChange('stateCode', e.target.value.replace(/\D/g, '').slice(0, 2))}
+                  onChange={(e) => {
+                    const nextCode = e.target.value.replace(/\D/g, '').slice(0, 2);
+                    const matched = nextCode.length === 2 ? getGstStateByCode(nextCode) : undefined;
+                    setSettings((prev) => ({
+                      ...prev,
+                      stateCode: nextCode,
+                      registeredState: matched ? matched.name : prev.registeredState,
+                    }));
+                    setSuccessMessage(null);
+                  }}
                   required
                 />
 

@@ -12,6 +12,8 @@ import {
 } from '@/features/products/services/product-server-service';
 import { getSiteUrl } from '@/lib/config/site-url';
 
+export const dynamic = 'force-dynamic';
+
 interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
 }

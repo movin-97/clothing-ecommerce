@@ -336,14 +336,13 @@ export interface StatutoryTaxInvoiceData {
 // ------------------------------------------------------------------------------
 
 export const ALLOWED_STATUS_TRANSITIONS: Record<string, string[]> = {
-  PENDING_PAYMENT: ['ORDER_PLACED', 'CONFIRMED', 'CANCELLED'],
-  ORDER_PLACED: ['CONFIRMED', 'PROCESSING', 'CANCELLED'],
-  CONFIRMED: ['PROCESSING', 'ALLOCATED', 'PACKED', 'CANCELLED'],
-  PROCESSING: ['PACKED', 'ALLOCATED', 'CANCELLED'],
-  ALLOCATED: ['PACKED', 'CANCELLED'],
+  PENDING_PAYMENT: ['CONFIRMED', 'CANCELLED'],
+  ORDER_PLACED: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['PROCESSING', 'CANCELLED'],
+  PROCESSING: ['PACKED', 'CANCELLED'],
   PACKED: ['SHIPPED', 'CANCELLED'],
-  SHIPPED: ['OUT_FOR_DELIVERY', 'DELIVERY_FAILED', 'RTO_INITIATED'],
-  OUT_FOR_DELIVERY: ['DELIVERED', 'DELIVERY_FAILED', 'RTO_INITIATED'],
+  SHIPPED: ['OUT_FOR_DELIVERY', 'DELIVERY_FAILED'],
+  OUT_FOR_DELIVERY: ['DELIVERED', 'DELIVERY_FAILED'],
   DELIVERY_FAILED: ['OUT_FOR_DELIVERY', 'RTO_INITIATED'],
   RTO_INITIATED: ['RTO_DELIVERED'],
   DELIVERED: [],
@@ -567,6 +566,7 @@ export async function fetchAdminOrders(filters: {
   let query = supabase
     .from('orders')
     .select('*', { count: 'exact' })
+    .is('archived_at', null)
     .order('created_at', { ascending: false });
 
   if (filters.status && filters.status !== 'ALL') {
@@ -1631,4 +1631,30 @@ function convertNumberToWordsINR(amount: number): string {
   if (remainder > 0) words += helper(remainder);
 
   return `${words.trim()} Rupees Only`;
+}
+
+/**
+ * Safely archive a DELIVERED order that is at least 7 complete days old and has
+ * no unresolved return/exchange requests. Calls the atomic DB RPC which enforces
+ * staff RBAC, 7-day window, and zero cascade deletion of financial/GST records.
+ */
+export async function archiveAdminOrder(
+  orderId: string,
+  reason?: string
+): Promise<{ archived: boolean; alreadyArchived: boolean }> {
+  const supabase = getClient();
+  const { data, error } = await supabase.rpc('archive_order', {
+    p_order_id: orderId,
+    p_reason: reason?.trim() || null,
+  });
+
+  if (error) {
+    throw new Error(error.message || 'Unable to archive order.');
+  }
+
+  const res = (data ?? {}) as { archived?: boolean; alreadyArchived?: boolean };
+  return {
+    archived: Boolean(res.archived),
+    alreadyArchived: Boolean(res.alreadyArchived),
+  };
 }

@@ -25,6 +25,7 @@ import {
   type StaffRoleRowLike,
 } from '@/lib/rbac/admin-permissions';
 import {
+  getGstStateByCode,
   validateGstStatePair,
   validateGstin,
   type GstRegistrationType,
@@ -516,11 +517,12 @@ export async function updateStoreSettings<T>(
     if (!stateCheck.valid) {
       throw new Error(stateCheck.error || 'Registered state does not match state code.');
     }
+    const officialState = getGstStateByCode(stateCodeRaw);
     sanitizedValue = {
       ...sanitizedValue,
       gstin: gstinRaw,
-      stateCode: stateCodeRaw,
-      registeredState: stateNameRaw,
+      stateCode: officialState ? officialState.code : stateCodeRaw,
+      registeredState: officialState ? officialState.name : stateNameRaw,
     };
   }
 

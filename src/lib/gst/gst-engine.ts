@@ -79,6 +79,43 @@ export function getGstStateByName(name: string | undefined | null): GstStateEntr
   return STATE_BY_NAME.get(name.trim().toLowerCase());
 }
 
+export interface NormalizedGstState {
+  code: string;
+  name: string;
+  valid: boolean;
+  wasNormalized: boolean;
+}
+
+/**
+ * Resolves a GST state pair to its authoritative official GST state entry when
+ * the state code is valid. Keeps `validateGstStatePair` strict for API/save checks.
+ */
+export function normalizeGstState(
+  stateName: string | undefined | null,
+  stateCode: string | undefined | null
+): NormalizedGstState {
+  const rawCode = (stateCode ?? '').trim();
+  const rawName = (stateName ?? '').trim();
+  const paddedCode = rawCode ? rawCode.padStart(2, '0') : '';
+  const entryByCode = paddedCode ? STATE_BY_CODE.get(paddedCode) : undefined;
+
+  if (entryByCode) {
+    return {
+      code: entryByCode.code,
+      name: entryByCode.name,
+      valid: true,
+      wasNormalized: rawName !== entryByCode.name || rawCode !== entryByCode.code,
+    };
+  }
+
+  return {
+    code: paddedCode,
+    name: rawName,
+    valid: false,
+    wasNormalized: false,
+  };
+}
+
 export interface ValidationResult {
   valid: boolean;
   error?: string;

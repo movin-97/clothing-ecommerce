@@ -102,14 +102,30 @@ export default function OrderDetailsPage() {
   const [isExchangeModalOpen, setIsExchangeModalOpen] = useState(false);
   const [isDefectReturnModalOpen, setIsDefectReturnModalOpen] = useState(false);
   const [defectReturnInitialItem, setDefectReturnInitialItem] = useState<OrderItemDetail | null>(null);
-  const isOrderLockedAfterReturn = order?.orderStatus === 'RETURNED' && orderRequests.some((request) => {
-    if (request.requestType !== 'RETURN' || request.status !== 'COMPLETED') return false;
-    if (request.refundAmount <= 0) return true;
-    const settledForRequest = refundTransactions
-      .filter((refund) => refund.orderRequestId === request.id && refund.status === 'SUCCESSFUL')
-      .reduce((sum, refund) => sum + refund.amount, 0);
-    return settledForRequest >= request.refundAmount;
-  });
+  const isOrderLockedAfterReturn = Boolean(
+    order &&
+      (order.orderStatus === 'RETURNED' ||
+        (order.items.length > 0 &&
+          order.items.every((item) =>
+            orderRequests.some((request) => {
+              if (request.requestType !== 'RETURN' || request.status !== 'COMPLETED') return false;
+              const includesItem = request.items.some(
+                (reqItem) =>
+                  reqItem.sku === item.sku &&
+                  (reqItem.selectedSize || '') === (item.selectedSize || '')
+              );
+              if (!includesItem) return false;
+              if (request.refundAmount <= 0) return true;
+              const settledForRequest = refundTransactions
+                .filter(
+                  (refund) =>
+                    refund.orderRequestId === request.id && refund.status === 'SUCCESSFUL'
+                )
+                .reduce((sum, refund) => sum + refund.amount, 0);
+              return settledForRequest >= request.refundAmount - 0.01;
+            })
+          )))
+  );
 
   const returnEligibility = order && eligibilityClock > 0
     ? getReturnExchangeEligibility(order.orderStatus, order.deliveredAt, eligibilityClock)
@@ -814,53 +830,55 @@ export default function OrderDetailsPage() {
       {/* Returns & Exchanges Tab Panel */}
       {activeTab === 'requests' && (
         <div className="space-y-6">
-          {/* Policy & Eligibility Banner */}
-          <div className="border border-[#E8E5DF] bg-[#FBFBF9] p-5 space-y-3">
-            <h2 className="font-serif text-lg text-[#141413]">
-              Post-Purchase Eligibility &amp; Policy
-            </h2>
-            <p className="text-xs text-[#52504D] leading-relaxed">
-              Defect-related returns are accepted only for products received in defective or damaged
-              condition. A complete unboxing video is mandatory for verification. After submitting
-              your return request, please send the complete unboxing video to our official WhatsApp
-              support number. Our team will verify the evidence and, if approved, process the refund.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              {isCancellable && !hasPendingCancellation && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsCancelModalOpen(true)}
-                  className="text-[#991B1B] border-[#FECACA]"
-                >
-                  Request Cancellation
-                </Button>
-              )}
-              {order.orderStatus === 'DELIVERED' && (
-                <>
+          {/* Policy & Eligibility Banner — hidden completely when all items are returned & refunded */}
+          {!isOrderLockedAfterReturn && (
+            <div className="border border-[#E8E5DF] bg-[#FBFBF9] p-5 space-y-3">
+              <h2 className="font-serif text-lg text-[#141413]">
+                Post-Purchase Eligibility &amp; Policy
+              </h2>
+              <p className="text-xs text-[#52504D] leading-relaxed">
+                Defect-related returns are accepted only for products received in defective or damaged
+                condition. A complete unboxing video is mandatory for verification. After submitting
+                your return request, please send the complete unboxing video to our official WhatsApp
+                support number. Our team will verify the evidence and, if approved, process the refund.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {isCancellable && !hasPendingCancellation && (
                   <Button
-                    variant="primary"
+                    variant="outline"
                     size="sm"
-                    onClick={() => {
-                      setDefectReturnInitialItem(null);
-                      setIsDefectReturnModalOpen(true);
-                    }}
-                    leftIcon={<ShieldAlert className="h-3.5 w-3.5" />}
+                    onClick={() => setIsCancelModalOpen(true)}
+                    className="text-[#991B1B] border-[#FECACA]"
                   >
-                    Return
+                    Request Cancellation
                   </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setIsExchangeModalOpen(true)}
-                    leftIcon={<Scissors className="h-3.5 w-3.5" />}
-                  >
-                    Size Exchange
-                  </Button>
-                </>
-              )}
+                )}
+                {order.orderStatus === 'DELIVERED' && returnEligibility.eligible && (
+                  <>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setDefectReturnInitialItem(null);
+                        setIsDefectReturnModalOpen(true);
+                      }}
+                      leftIcon={<ShieldAlert className="h-3.5 w-3.5" />}
+                    >
+                      Return
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setIsExchangeModalOpen(true)}
+                      leftIcon={<Scissors className="h-3.5 w-3.5" />}
+                    >
+                      Size Exchange
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Existing & Historical Requests */}
           <div className="border border-[#E8E5DF] bg-white p-5 sm:p-6 space-y-4">

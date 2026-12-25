@@ -133,6 +133,16 @@ export async function validateCoupon(
       };
     }
 
+    const rawMaxOrder =
+      coupon.max_order_value ?? coupon.max_order_amount ?? coupon.max_eligible_amount;
+    const maxOrder = rawMaxOrder !== null && rawMaxOrder !== undefined ? Number(rawMaxOrder) : 0;
+    if (maxOrder > 0 && orderSubtotal > maxOrder) {
+      return {
+        valid: false,
+        error: `This coupon is valid only for orders up to ₹${maxOrder.toLocaleString('en-IN')}.`,
+      };
+    }
+
     let discount = 0;
     const discountVal = Number(coupon.discount_value || 0);
     if (coupon.discount_type === 'PERCENTAGE') {
